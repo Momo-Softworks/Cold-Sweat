@@ -163,7 +163,7 @@ public class EntityRequirement
                 Codec.unboundedMap(Temperature.Trait.CODEC, DoubleBounds.CODEC).optionalFieldOf("temperature", new HashMap<>()).forGetter(requirement -> requirement.temperature)
         ).apply(instance, EntityRequirement::new));
 
-        REQUIREMENT_CODEC_STACK.add(codec);
+        REQUIREMENT_CODEC_STACK.add(Codec.of(codec, codec, "EntityRequirement"));
     }
 
     public NegatableList<Either<ITag<EntityType<?>>, EntityType<?>>> entities()
