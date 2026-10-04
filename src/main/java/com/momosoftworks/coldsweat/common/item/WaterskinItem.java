@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.item;
 
+import com.momosoftworks.coldsweat.api.event.common.item.WaterskinEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.Optional;
@@ -97,7 +99,7 @@ public class WaterskinItem extends Item
                                 if (cap.extract(i, resource, FLUID_VALUE_MB, transaction) == FLUID_VALUE_MB)
                                 {
                                     transaction.commit();
-                                    WaterskinItem.handleFillWaterskin(player, context.getItemInHand(), context.getHand(), pos);
+                                    WaterskinItem.handleFillWaterskin(player, context.getItemInHand(), context.getHand(), pos, resource.toStack(FLUID_VALUE_MB));
                                     break;
                                 }
                             }
@@ -150,9 +152,15 @@ public class WaterskinItem extends Item
     }
 
     public static void handleFillWaterskin(Player player, ItemStack thisStack, InteractionHand usedHand, BlockPos filledAtPos)
+    {   handleFillWaterskin(player, thisStack, usedHand, filledAtPos, new FluidStack(Fluids.WATER, FLUID_VALUE_MB));
+    }
+    public static void handleFillWaterskin(Player player, ItemStack thisStack, InteractionHand usedHand, BlockPos filledAtPos, FluidStack filledFluid)
     {
         Level level = player.level();
         ItemStack filledWaterskin = getFilledItem(thisStack, level, filledAtPos);
+        WaterskinEvent.Fill event = new WaterskinEvent.Fill(thisStack, filledWaterskin, player, level, filledAtPos, filledFluid);
+        NeoForge.EVENT_BUS.post(event);
+        filledWaterskin = event.getResultWaterskin();
 
         //Replace 1 of the stack with a FilledWaterskinItem
         if (thisStack.getCount() > 1 || player.getAbilities().instabuild)

@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.item;
 
+import com.momosoftworks.coldsweat.api.event.common.item.WaterskinEvent;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import com.momosoftworks.coldsweat.util.entity.EntityHelper;
 import net.minecraft.world.item.ItemInstance;
@@ -172,6 +173,9 @@ public class FilledWaterskinItem extends Item
     {
         // Create empty waterskin item
         ItemStack emptyStack = ItemStackHelper.getCraftingRemainder(stack);
+        WaterskinEvent.Empty event = new WaterskinEvent.Empty(stack, emptyStack, entity instanceof Player player ? player : null);
+        NeoForge.EVENT_BUS.post(event);
+        emptyStack = event.getResultWaterskin();
 
         // Add the item to the player's inventory
         if (entity instanceof Player player && player.getInventory().contains(emptyStack))
