@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.item;
 
+import com.momosoftworks.coldsweat.api.event.common.item.WaterskinEvent;
 import com.momosoftworks.coldsweat.api.temperature.modifier.WaterTempModifier;
 import com.momosoftworks.coldsweat.api.temperature.modifier.WaterskinTempModifier;
 import com.momosoftworks.coldsweat.api.util.placement.Matcher;
@@ -16,7 +17,6 @@ import com.momosoftworks.coldsweat.core.event.TaskScheduler;
 import com.momosoftworks.coldsweat.core.init.ItemInit;
 import com.momosoftworks.coldsweat.core.itemgroup.ColdSweatGroup;
 import com.momosoftworks.coldsweat.core.network.message.ParticleBatchMessage;
-import com.momosoftworks.coldsweat.compat.CompatManager;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.registries.ModItems;
 import com.momosoftworks.coldsweat.util.registries.ModSounds;
@@ -164,6 +164,9 @@ public class FilledWaterskinItem extends Item
     {
         // Create empty waterskin item
         ItemStack emptyStack = stack.getContainerItem();
+        WaterskinEvent.Empty event = new WaterskinEvent.Empty(stack, emptyStack, entity instanceof Player player ? player : null);
+        MinecraftForge.EVENT_BUS.post(event);
+        emptyStack = event.getResultWaterskin();
 
         // Add the item to the player's inventory
         if (entity instanceof Player player && player.getInventory().contains(emptyStack))
