@@ -8,8 +8,10 @@ import com.momosoftworks.coldsweat.compat.jei.category.SewingCategory;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
+import com.momosoftworks.coldsweat.core.init.ModItems;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.resources.ResourceLocation;
@@ -28,6 +30,15 @@ public class JeiPlugin implements IModPlugin
     @Override
     public ResourceLocation getPluginUid()
     {   return ColdSweat.createKey("jei_plugin");
+    }
+
+    @Override
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration)
+    {
+        registration.addRecipeCatalyst(ModItems.HEARTH.value(), HEARTH_RECIPE_TYPE);
+        registration.addRecipeCatalyst(ModItems.BOILER.value(), BOILER_RECIPE_TYPE);
+        registration.addRecipeCatalyst(ModItems.ICEBOX.value(), ICEBOX_RECIPE_TYPE);
+        registration.addRecipeCatalyst(ModItems.SEWING_TABLE.value(), SEWING_RECIPE_TYPE);
     }
 
     @Override
