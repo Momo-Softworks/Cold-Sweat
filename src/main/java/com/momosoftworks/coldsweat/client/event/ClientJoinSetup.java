@@ -2,6 +2,7 @@ package com.momosoftworks.coldsweat.client.event;
 
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.momosoftworks.coldsweat.api.event.core.registry.EdiblesRegisterEvent;
+import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
 import com.momosoftworks.coldsweat.core.init.TempModifierInit;
 import com.momosoftworks.coldsweat.core.network.message.ClientConfigAskMessage;
@@ -27,7 +28,7 @@ public class ClientJoinSetup
         // Get configs
         ClientPacketDistributor.sendToServer(new ClientConfigAskMessage());
         // Rebuild TempModifier registries
-        TempModifierInit.buildModifierRegistries();
+        TempModifierRegistry.rebuild();
         NeoForge.EVENT_BUS.post(new EdiblesRegisterEvent());
     }
 
