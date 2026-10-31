@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEven
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
 import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
+import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
 import dev.architectury.event.Event;
 import dev.architectury.event.EventFactory;
 import dev.architectury.event.EventResult;
@@ -12,6 +13,7 @@ import dev.architectury.event.EventResult;
 public interface KubeEventSignatures
 {
     Event<KubeEventSignatures.Registries> REGISTRIES = EventFactory.createEventResult();
+    Event<KubeEventSignatures.RegisterModifiers> REGISTER_MODIFIERS = EventFactory.createEventResult();
     Event<KubeEventSignatures.GatherModifiers> GATHER_MODIFIERS = EventFactory.createEventResult();
     Event<TemperatureChanged> TEMPERATURE_CHANGED = EventFactory.createEventResult();
     Event<KubeEventSignatures.InsulateItem> INSULATE_ITEM = EventFactory.createEventResult();
@@ -19,6 +21,9 @@ public interface KubeEventSignatures
 
     interface Registries
     {   void buildRegistries(LoadRegistriesEvent.Pre event);
+    }
+    interface RegisterModifiers
+    {   void registerTempModifiers(TempModifierRegisterEvent event);
     }
     interface GatherModifiers
     {   void gatherDefaultModifiers(DefaultTempModifiersEvent event);

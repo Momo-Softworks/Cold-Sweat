@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEven
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
 import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
+import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
 import dev.architectury.event.EventResult;
 import dev.latvian.mods.kubejs.KubeJSPlugin;
 import dev.latvian.mods.kubejs.script.BindingsEvent;
@@ -29,6 +30,11 @@ public class KubePlugin extends KubeJSPlugin
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void fireRegistries(LoadRegistriesEvent.Pre event)
     {   KubeEventSignatures.REGISTRIES.invoker().buildRegistries(event);
+    }
+
+    @SubscribeEvent
+    public static void registerTempModifiers(TempModifierRegisterEvent event)
+    {   KubeEventSignatures.REGISTER_MODIFIERS.invoker().registerTempModifiers(event);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
