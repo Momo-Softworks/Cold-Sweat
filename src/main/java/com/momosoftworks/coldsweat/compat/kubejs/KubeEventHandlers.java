@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEven
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
 import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
+import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
 import com.momosoftworks.coldsweat.compat.kubejs.event.*;
 import dev.latvian.kubejs.script.ScriptType;
 import me.shedaniel.architectury.event.EventResult;
@@ -15,6 +16,7 @@ public class KubeEventHandlers
     public static final String COLD_SWEAT = "cs:";
 
     public static final String REGISTER = event("registries");
+    public static final String REGISTER_MODIFIERS = event("registerTempModifiers");
     public static final String GATHER_DEFAULT_MODIFIERS = event("gatherDefaultModifiers");
 
     public static final String TEMP_CHANGED = event("temperatureChanged");
@@ -26,6 +28,7 @@ public class KubeEventHandlers
     public static void init()
     {
         KubeEventSignatures.REGISTRIES.register(KubeEventHandlers::buildRegistries);
+        KubeEventSignatures.REGISTER_MODIFIERS.register(KubeEventHandlers::registerTempModifiers);
         KubeEventSignatures.GATHER_MODIFIERS.register(KubeEventHandlers::gatherDefaultModifiers);
         KubeEventSignatures.TEMPERATURE_CHANGED.register(KubeEventHandlers::onTemperatureChanged);
         KubeEventSignatures.INSULATE_ITEM.register(KubeEventHandlers::onInsulateItem);
@@ -34,6 +37,10 @@ public class KubeEventHandlers
 
     private static void buildRegistries(LoadRegistriesEvent.Pre event)
     {   new ModRegistriesEventJS(event).post(ScriptType.SERVER, REGISTER);
+    }
+
+    private static void registerTempModifiers(TempModifierRegisterEvent event)
+    {   new TempModifierRegisterEventJS(event).post(ScriptType.SERVER, REGISTER_MODIFIERS);
     }
 
     private static void gatherDefaultModifiers(DefaultTempModifiersEvent event)

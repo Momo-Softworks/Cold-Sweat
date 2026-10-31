@@ -5,10 +5,10 @@ import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
 import com.momosoftworks.coldsweat.api.registry.BlockTempRegistry;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
-import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.compat.kubejs.event.builder.*;
 import com.momosoftworks.coldsweat.compat.kubejs.util.TempModifierDataJS;
+import com.momosoftworks.coldsweat.compat.kubejs.util.TempModifierJS;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.configuration.*;
@@ -18,7 +18,6 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import dev.latvian.kubejs.event.StartupEventJS;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.Registry;
@@ -326,6 +325,10 @@ public class ModRegistriesEventJS extends StartupEventJS
      TempModifier
      */
 
+    /**
+     * @deprecated Use the {@code cs:registerTempModifiers} event instead.
+     */
+    @Deprecated
     public void addTempModifier(String id, Function<TempModifierDataJS, Function<Double, Double>> constructor)
     {
         ResourceLocation key = new ResourceLocation(id);
@@ -333,22 +336,7 @@ public class ModRegistriesEventJS extends StartupEventJS
         {   ColdSweat.LOGGER.error("KubeJS: Non-Minecraft namespace required for TempModifier IDs (i.e. mymod:my_modifier)");
             return;
         }
-
+        ColdSweat.LOGGER.warn("KubeJS: Registering TempModifier {} through the cs:registries event is deprecated. Use cs:registerTempModifiers instead.", key);
         TempModifierRegistry.register(key, () -> new TempModifierJS(constructor));
-    }
-
-    static class TempModifierJS extends TempModifier
-    {
-        Function<TempModifierDataJS, Function<Double, Double>> constructor;
-
-        public TempModifierJS(Function<TempModifierDataJS, Function<Double, Double>> constructor)
-        {   this.constructor = constructor;
-        }
-
-        @Override
-        protected Function<Double, Double> calculate(LivingEntity entity, Temperature.Trait trait)
-        {
-            return constructor.apply(new TempModifierDataJS(entity, trait));
-        }
     }
 }
