@@ -6,6 +6,7 @@ import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEven
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
 import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
+import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
 import com.momosoftworks.coldsweat.compat.kubejs.event.*;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import dev.architectury.event.EventResult;
@@ -23,6 +24,7 @@ public class KubeEventHandlers
     public static final EventGroup COLD_SWEAT = EventGroup.of("ColdSweatEvents");
 
     public static final EventHandler REGISTER = COLD_SWEAT.server("registries", () -> ModRegistriesEventJS.class);
+    public static final EventHandler REGISTER_MODIFIERS = COLD_SWEAT.server("registerTempModifiers", () -> TempModifierRegisterEventJS.class);
     public static final EventHandler GATHER_DEFAULT_MODIFIERS = COLD_SWEAT.server("gatherDefaultModifiers", () -> DefaultModifiersEventJS.class);
 
     public static final EventHandler TEMP_CHANGED = COLD_SWEAT.common("temperatureChanged", () -> TempChangedEventJS.class);
@@ -34,6 +36,7 @@ public class KubeEventHandlers
     public static void init()
     {
         KubeEventSignatures.REGISTRIES.register(KubeEventHandlers::buildRegistries);
+        KubeEventSignatures.REGISTER_MODIFIERS.register(KubeEventHandlers::registerTempModifiers);
         KubeEventSignatures.GATHER_MODIFIERS.register(KubeEventHandlers::gatherDefaultModifiers);
         KubeEventSignatures.TEMPERATURE_CHANGED.register(KubeEventHandlers::onTemperatureChanged);
         KubeEventSignatures.INSULATE_ITEM.register(KubeEventHandlers::onInsulateItem);
@@ -44,6 +47,13 @@ public class KubeEventHandlers
     {
         if (REGISTER.hasListeners())
         {   REGISTER.post(new ModRegistriesEventJS(event));
+        }
+    }
+
+    private static void registerTempModifiers(TempModifierRegisterEvent event)
+    {
+        if (REGISTER_MODIFIERS.hasListeners())
+        {   REGISTER_MODIFIERS.post(new TempModifierRegisterEventJS(event));
         }
     }
 

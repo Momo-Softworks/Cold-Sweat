@@ -12,7 +12,6 @@ import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
 import com.momosoftworks.coldsweat.config.spec.WorldSettingsConfig;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
-import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
@@ -29,20 +28,7 @@ public class TempModifierInit
 {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void fireRegisterModifiers(ServerAboutToStartEvent event)
-    {   buildModifierRegistries();
-    }
-
-    // Trigger registry events
-    public static void buildModifierRegistries()
-    {
-        TempModifierRegistry.flush();
-
-        try { MinecraftForge.EVENT_BUS.post(new TempModifierRegisterEvent()); }
-        catch (Exception e)
-        {
-            ColdSweat.LOGGER.error("Registering TempModifiers failed!");
-            throw e;
-        }
+    {   TempModifierRegistry.rebuild();
     }
 
     public static void buildBlockRegistries()
