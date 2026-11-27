@@ -309,6 +309,39 @@ public class ValueGetter<T>
                 default  : throw new IllegalArgumentException("Unknown operator: " + op);
             }
         }
+
+        static Expression function(String name, List<Expression> args)
+        {
+            Expression[] argArray = args.toArray(new Expression[0]);
+            return switch (name)
+            {
+                case "min" ->
+                {
+                    if (argArray.length < 1) throw new IllegalArgumentException("min() requires at least 1 argument");
+                    yield sources ->
+                    {
+                        double result = argArray[0].evaluate(sources);
+                        for (int i = 1; i < argArray.length; i++)
+                        {   result = Math.min(result, argArray[i].evaluate(sources));
+                        }
+                        return result;
+                    };
+                }
+                case "max" ->
+                {
+                    if (argArray.length < 1) throw new IllegalArgumentException("max() requires at least 1 argument");
+                    yield sources ->
+                    {
+                        double result = argArray[0].evaluate(sources);
+                        for (int i = 1; i < argArray.length; i++)
+                        {   result = Math.max(result, argArray[i].evaluate(sources));
+                        }
+                        return result;
+                    };
+                }
+                default -> throw new IllegalArgumentException("Unknown function: " + name);
+            };
+        }
     }
 
     private static class ExpressionParser
@@ -415,6 +448,36 @@ public class ValueGetter<T>
                     throw new IllegalArgumentException("Expected closing ')'");
                 pos++;
                 return inner;
+            }
+
+            if (Character.isLetter(c))
+            {
+                int start = pos;
+                while (pos < s.length() && Character.isLetterOrDigit(s.charAt(pos))) pos++;
+                String name = s.substring(start, pos).toLowerCase(Locale.ROOT);
+                skipWS();
+                if (pos >= s.length() || s.charAt(pos) != '(')
+                    throw new IllegalArgumentException("Expected '(' after function '" + name + "'");
+                pos++;
+                List<Expression> args = new ArrayList<>();
+                skipWS();
+                if (pos < s.length() && s.charAt(pos) != ')')
+                {
+                    while (true)
+                    {
+                        args.add(parseAddSub());
+                        skipWS();
+                        if (pos < s.length() && s.charAt(pos) == ',')
+                        {   pos++;
+                            continue;
+                        }
+                        break;
+                    }
+                }
+                if (pos >= s.length() || s.charAt(pos) != ')')
+                    throw new IllegalArgumentException("Expected closing ')' for function '" + name + "'");
+                pos++;
+                return Expression.function(name, args);
             }
 
             throw new IllegalArgumentException("Unexpected character '" + c + "' at position " + pos);
