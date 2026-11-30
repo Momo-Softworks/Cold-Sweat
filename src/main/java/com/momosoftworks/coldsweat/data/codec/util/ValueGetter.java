@@ -238,6 +238,7 @@ public record ValueGetter<T>(Type type, String path, Function<Map<String, Object
         if (source instanceof Entity e)       return EntityHelper.getFullData(e);
         if (source instanceof ItemStack i)    return i.getOrCreateTag();
         if (source instanceof BlockEntity be) return WorldHelper.getFullData(be);
+        if (source instanceof CompoundTag tag) return tag;
         return null;
     }
 

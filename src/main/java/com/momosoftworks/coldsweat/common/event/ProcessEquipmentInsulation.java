@@ -1,20 +1,18 @@
 package com.momosoftworks.coldsweat.common.event;
 
 import com.mojang.datafixers.util.Pair;
-import com.momosoftworks.coldsweat.api.event.common.insulation.InsulationTickEvent;
-import com.momosoftworks.coldsweat.api.event.vanilla.ItemBreakEvent;
-import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulation;
+import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
-import com.momosoftworks.coldsweat.api.temperature.modifier.ArmorInsulationTempModifier;
-import com.momosoftworks.coldsweat.api.util.placement.Matcher;
-import com.momosoftworks.coldsweat.api.util.Temperature;
-import com.momosoftworks.coldsweat.common.capability.insulation.IInsulatableCap;
-import com.momosoftworks.coldsweat.common.capability.insulation.ItemInsulationCap;
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
+import com.momosoftworks.coldsweat.api.event.vanilla.ItemBreakEvent;
+import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulationBehavior;
+import com.momosoftworks.coldsweat.api.insulation.InsulationBehavior;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
+import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
-import com.momosoftworks.coldsweat.config.ConfigSettings;
-import com.momosoftworks.coldsweat.compat.CompatManager;
-import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
-import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
+import com.momosoftworks.coldsweat.common.capability.insulation.IInsulatableCap;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
+import com.momosoftworks.coldsweat.util.math.SidedMappedCache;
 import com.momosoftworks.coldsweat.util.registries.ModItems;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
 import net.minecraft.advancements.Advancement;
@@ -26,183 +24,229 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.*;
+import java.util.function.Consumer;
 
 @Mod.EventBusSubscriber
 public class ProcessEquipmentInsulation
 {
+    private static final Map<LivingEntity, Map<UUID, AppliedModifier>> APPLIED_MODIFIERS = new WeakHashMap<>();
+    private static final SidedMappedCache<LivingEntity, Map<String, InsulationContext>> ACTIVE_INSTANCES = new SidedMappedCache<>(entity -> Map.of(), LivingEntity::isRemoved);
+
+    private record AppliedModifier(Attribute attribute, AttributeModifier modifier)
+    {
+        boolean isEquivalent(AppliedModifier other)
+        {   return attribute == other.attribute
+                && modifier.getAmount() == other.modifier.getAmount()
+                && modifier.getOperation() == other.modifier.getOperation();
+        }
+    }
+
     @SubscribeEvent
-    public static void applyArmorInsulation(TickEvent.PlayerTickEvent event)
+    public static void tickArmorInsulation(TickEvent.PlayerTickEvent event)
     {
         Player player = event.player;
-        if (event.phase == TickEvent.Phase.END && player instanceof ServerPlayer serverPlayer
-        && player.tickCount % 20 == 0 && !player.level().isClientSide)
+        if (event.phase != TickEvent.Phase.END || player.tickCount % 20 != 0)
+        {   return;
+        }
+        if (player.level().isClientSide())
         {
-            AtomicInteger fullyInsulatedSlots = new AtomicInteger(0);
-            Map<String, Double> armorInsulation = new HashMap<>();
+            if (player.isLocalPlayer())
+            {   updateInsulation(player, true);
+            }
+            return;
+        }
+        if (player instanceof ServerPlayer serverPlayer)
+        {
+            updateInsulation(player, true);
 
-            double worldTemp = Temperature.get(player, Temperature.Trait.WORLD);
-            double minTemp = Temperature.get(player, Temperature.Trait.FREEZING_POINT);
-            double maxTemp = Temperature.get(player, Temperature.Trait.BURNING_POINT);
-
+            int fullyInsulatedSlots = 0;
             for (ItemStack armorStack : player.getArmorSlots())
             {
-                if (armorStack.getItem() instanceof ArmorItem)
-                {
-                    // Add the armor's built-in insulation value
-                    applyBuiltinArmorInsulation(armorInsulation, armorStack, player, worldTemp, minTemp, maxTemp);
-                    // Add the armor's insulation value from the Sewing Table
-                    applySewnArmorInsulation(armorInsulation, armorStack, player, worldTemp, minTemp, maxTemp, fullyInsulatedSlots);
-
-                    // Add the armor's defense value to the insulation value.
-                    double armorAmount = armorStack.getAttributeModifiers(LivingEntity.getEquipmentSlotForItem(armorStack)).entries()
-                                         .stream().filter(entry -> entry.getKey().equals(Attributes.ARMOR))
-                                         .map(entry -> entry.getValue().getAmount())
-                                         .mapToDouble(Double::doubleValue).sum();
-                    mapAdd(armorInsulation, "cold_protection", Math.min(armorAmount, 20));
-                    mapAdd(armorInsulation, "heat_protection", Math.min(armorAmount, 20));
-                }
-            }
-
-            // Get insulation from curios
-            for (ItemStack curio : CompatManager.Curios.getCurios(player))
-            {
-                for (InsulatorData insulator : ConfigSettings.INSULATING_CURIOS.get().get(curio.getItem()))
-                {
-                    if (insulator.test(player, curio))
-                    {
-                        mapAdd(armorInsulation, "cold_curios", insulator.getCold());
-                        mapAdd(armorInsulation, "heat_curios", insulator.getHeat());
-                    }
-                }
-            }
-
-            // Post insulation event
-            InsulationTickEvent insulationEvent = new InsulationTickEvent(player, armorInsulation);
-            MinecraftForge.EVENT_BUS.post(insulationEvent);
-            // Apply final insulation TempModifier
-            if (!insulationEvent.isCanceled())
-            {
-                double cold = insulationEvent.getProperty("cold");
-                double heat = insulationEvent.getProperty("heat");
-
-                if (cold > 0 || heat > 0)
-                {   Temperature.replaceOrAddModifier(player, new ArmorInsulationTempModifier(cold, heat).tickRate(20).expires(20), Temperature.Trait.RATE, Matcher.SAME_CLASS);
+                if (!(armorStack.getItem() instanceof ArmorItem)) continue;
+                int slots = ItemInsulationManager.getInsulationSlots(armorStack);
+                ItemInsulationManager.getInsulationCap(armorStack).ifPresent(cap -> popExtraInsulation(cap, armorStack, player));
+                // Used for tracking "fully_insulated" advancement
+                if (slots > 0 && ItemInsulationManager.getSewnSlotsFilled(armorStack) >= slots)
+                {   fullyInsulatedSlots++;
                 }
             }
 
             // Award advancement for full insulation
-            if (fullyInsulatedSlots.get() >= 4)
+            if (fullyInsulatedSlots >= 4 && serverPlayer.getServer() != null)
             {
-                if (serverPlayer.getServer() != null)
-                {
-                    Advancement advancement = serverPlayer.getServer().getAdvancements().getAdvancement(new ResourceLocation("cold_sweat:full_insulation"));
-                    if (advancement != null)
-                    {   serverPlayer.getAdvancements().award(advancement, "requirement");
-                    }
+                Advancement advancement = serverPlayer.getServer().getAdvancements().getAdvancement(new ResourceLocation("cold_sweat:full_insulation"));
+                if (advancement != null)
+                {   serverPlayer.getAdvancements().award(advancement, "requirement");
                 }
             }
         }
     }
 
-    private static void applyBuiltinArmorInsulation(Map<String, Double> armorInsulation, ItemStack armorStack, Player player, double worldTemp, double minTemp, double maxTemp)
+    @SubscribeEvent
+    public static void tickMobInsulation(LivingEvent.LivingTickEvent event)
     {
-        List<InsulatorData> armorInsulators = new ArrayList<>(ConfigSettings.INSULATING_ARMORS.get().get(armorStack.getItem()));
-        if (!armorInsulators.isEmpty()) // Add the armor's builtin insulation value (mutually exclusive with sewn insulation)
+        LivingEntity entity = event.getEntity();
+        if (entity instanceof Player || entity.level().isClientSide() || entity.tickCount % 20 != 0) return;
+        if (EntityTempManager.isTemperatureEnabled(entity))
+        {   updateInsulation(entity, true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event)
+    {   ACTIVE_INSTANCES.remove(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event)
+    {
+        if (event.getEntity() instanceof LivingEntity entity && !(entity instanceof Player))
+        {   ACTIVE_INSTANCES.remove(entity);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEquipmentChanged(LivingEquipmentChangeEvent event)
+    {   updateOnEquipmentChange(event.getEntity());
+    }
+
+    public static void updateOnEquipmentChange(LivingEntity entity)
+    {
+        if (!entity.level().isClientSide() && EntityTempManager.isTemperatureEnabled(entity))
+        {   updateInsulation(entity, false);
+        }
+    }
+
+    public static void updateInsulation(LivingEntity entity, boolean tickBehaviors)
+    {
+        boolean clientSide = entity.level().isClientSide();
+        List<InsulationContext> contexts = ItemInsulationManager.getInsulationContexts(entity);
+        Map<String, InsulationContext> active = new LinkedHashMap<>();
+        for (InsulationContext context : contexts)
         {
-            // Adapt builtin armor insulation
-            Double newFactor = null;
-            for (InsulatorData armorInsulator : armorInsulators)
-            {
-                // Check if the player meets the predicate for the insulation
-                if (!armorInsulator.test(player, armorStack))
-                {   continue;
-                }
-                List<Insulation> insulations = Insulation.deepCopy(armorInsulator.insulation());
-                for (Insulation insul : insulations)
-                {
-                    // Set adaptation to calculated value
-                    if (insul instanceof AdaptiveInsulation adaptive)
-                    {
-                        if (newFactor == null)
-                        {   AdaptiveInsulation.readFactorFromArmor(adaptive, armorStack);
-                            newFactor = AdaptiveInsulation.calculateChange(adaptive, worldTemp, minTemp, maxTemp);
-                            AdaptiveInsulation.setFactorToArmor(armorStack, newFactor);
-                        }
-                        adaptive.setFactor(newFactor);
-                    }
-                    // Store cold/hot insulation values
-                    mapAdd(armorInsulation, "cold_armor", insul.getCold());
-                    mapAdd(armorInsulation, "heat_armor", insul.getHeat());
-                }
+            if (context.isActive())
+            {   active.put(context.key(), context);
+            }
+        }
+        Map<String, InsulationContext> previous = ACTIVE_INSTANCES.get(entity);
+
+        // Equip/unequip behaviors
+        for (InsulationContext context : previous.values())
+        {
+            if (active.values().stream().noneMatch(context::isSameInstance))
+            {   runBehaviors(context, behavior -> behavior.onUnequip(context));
+            }
+        }
+        for (InsulationContext context : active.values())
+        {
+            if (previous.values().stream().noneMatch(context::isSameInstance))
+            {   runBehaviors(context, behavior -> behavior.onEquip(context));
+            }
+        }
+        // Tick behaviors
+        if (tickBehaviors)
+        {
+            for (InsulationContext context : active.values())
+            {   runBehaviors(context, behavior -> behavior.tick(context));
+            }
+        }
+        ACTIVE_INSTANCES.set(entity, active);
+        if (clientSide) return;
+
+        // Sync changed instance data to clients
+        Set<ItemStack> holders = Collections.newSetFromMap(new IdentityHashMap<>());
+        contexts.forEach(context -> holders.add(context.armor()));
+        for (ItemStack holder : holders)
+        {   ItemInsulationManager.getInsulationCap(holder).ifPresent(cap -> ItemInsulationManager.syncInsulationToStack(holder, cap));
+        }
+        updateModifiers(entity, active);
+    }
+
+    private static void runBehaviors(InsulationContext context, Consumer<InsulationBehavior> action)
+    {
+        ResourceLocation type = context.insulation().getTypeId();
+        for (InsulationBehavior behavior : RegisterInsulationBehaviorsEvent.getBehaviors(type))
+        {
+            try
+            {   action.accept(behavior);
+            }
+            catch (Exception e)
+            {   ColdSweat.LOGGER.error("Error running behavior for insulation type {}", type, e);
             }
         }
     }
 
-    private static void applySewnArmorInsulation(Map<String, Double> armorInsulation, ItemStack armorStack, Player player, double worldTemp, double minTemp, double maxTemp, AtomicInteger fullyInsulatedSlots)
+    private static void updateModifiers(LivingEntity entity, Map<String, InsulationContext> active)
     {
-        LazyOptional<IInsulatableCap> iCap = ItemInsulationManager.getInsulationCap(armorStack);
-        List<InsulatorData> insulators = RequirementHolder.filterValid(ItemInsulationManager.getAppliedArmorInsulators(armorStack), player);
-
-        // Get the armor's insulation values
-        for (InsulatorData insulator : insulators)
+        Map<UUID, AppliedModifier> previous = APPLIED_MODIFIERS.getOrDefault(entity, Map.of());
+        Map<UUID, AppliedModifier> current = new HashMap<>();
+        for (InsulationContext context : active.values())
         {
-            for (Insulation insulation : insulator.insulation())
+            context.getAttributeModifiers().getMap().forEach((attribute, modifier) ->
+            {   current.put(modifier.getId(), new AppliedModifier(attribute, modifier));
+            });
+        }
+
+        // Remove modifiers that are gone or changed
+        previous.forEach((uuid, applied) ->
+        {
+            AppliedModifier replacement = current.get(uuid);
+            if (replacement == null || !replacement.isEquivalent(applied))
             {
-                mapAdd(armorInsulation, "cold_insulators", insulation.getCold());
-                mapAdd(armorInsulation, "heat_insulators", insulation.getHeat());
+                AttributeInstance instance = entity.getAttribute(applied.attribute());
+                if (instance != null)
+                {   instance.removeModifier(uuid);
+                }
             }
-        }
-
-        // Used for tracking "fully_insulated" advancement
-        if ((armorInsulation.getOrDefault("cold_insulators", 0d) + armorInsulation.getOrDefault("heat_insulators", 0d)) / 2 >= ItemInsulationManager.getInsulationSlots(armorStack))
-        {   fullyInsulatedSlots.incrementAndGet();
-        }
-
-        if (iCap.resolve().isPresent() && iCap.resolve().get() instanceof ItemInsulationCap cap)
+        });
+        // Add modifiers that are new or changed
+        current.forEach((uuid, applied) ->
         {
-            // Calculate adaptive insulation adaptation state
-            cap.calcAdaptiveInsulation(worldTemp, minTemp, maxTemp);
-            // Remove insulation items if the player has too many
-            popExtraInsulation(cap, armorStack, player);
-        }
+            AppliedModifier existing = previous.get(uuid);
+            AttributeInstance instance = entity.getAttribute(applied.attribute());
+            if (instance != null && (existing == null || !existing.isEquivalent(applied) || instance.getModifier(uuid) == null))
+            {
+                if (instance.getModifier(uuid) != null)
+                {   instance.removeModifier(uuid);
+                }
+                instance.addTransientModifier(applied.modifier());
+            }
+        });
+        APPLIED_MODIFIERS.put(entity, current);
     }
 
-    private static void mapAdd(Map<String, Double> map, String key, double value)
+    private static void popExtraInsulation(IInsulatableCap cap, ItemStack armorStack, Player player)
     {
-        map.put(key, map.getOrDefault(key, 0d) + value);
-    }
-
-    private static void popExtraInsulation(ItemInsulationCap cap, ItemStack armorStack, Player player)
-    {
-        List<Pair<ItemStack, List<InsulatorData>>> totalInsulation = cap.getInsulation();
-        int filledInsulationSlots = totalInsulation.size();
-        if (filledInsulationSlots > ItemInsulationManager.getInsulationSlots(armorStack))
-        {   WorldHelper.playEntitySound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, player, SoundSource.PLAYERS, 1.0F, 1.0F);
+        int maxSlots = ItemInsulationManager.getInsulationSlots(armorStack);
+        if (ItemInsulationManager.getSlotsFilled(armorStack) <= maxSlots || cap.getInsulation().isEmpty())
+        {   return;
         }
-        while (filledInsulationSlots > ItemInsulationManager.getInsulationSlots(armorStack))
+        WorldHelper.playEntitySound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, player, SoundSource.PLAYERS, 1.0F, 1.0F);
+        while (ItemInsulationManager.getSlotsFilled(armorStack) > maxSlots && !cap.getInsulation().isEmpty())
         {
-            ItemStack removedItem = cap.removeInsulationItem(totalInsulation.get(totalInsulation.size() - 1).getFirst());
+            List<Pair<ItemStack, List<Insulation>>> applied = cap.getInsulation();
+            ItemStack removedItem = cap.removeInsulationItem(applied.get(applied.size() - 1).getFirst());
             WorldHelper.entityDropItem(player, removedItem);
-
-            filledInsulationSlots--;
         }
+        ItemInsulationManager.syncInsulationToStack(armorStack, cap);
     }
 
     @SubscribeEvent
@@ -214,17 +258,50 @@ public class ProcessEquipmentInsulation
         {
             ItemInsulationManager.getInsulationCap(stack).ifPresent(cap ->
             {
-                for (Pair<ItemStack, List<InsulatorData>> insulation : cap.getInsulation())
+                for (Pair<ItemStack, List<Insulation>> applied : cap.getInsulation())
                 {
-                    ItemEntity itemEntity = WorldHelper.entityDropItem(entity, insulation.getFirst());
+                    ItemEntity itemEntity = WorldHelper.entityDropItem(entity, applied.getFirst());
                     itemEntity.setPickUpDelay(8);
                 }
             });
         }
     }
 
+    public static double getDamageMultiplier(LivingEntity entity, DamageSource source)
+    {
+        if (entity.level().isClientSide() || !EntityTempManager.isTemperatureEnabled(entity))
+        {   return 1;
+        }
+        double multiplier = 1;
+        for (InsulationContext context : ItemInsulationManager.getInsulationContexts(entity))
+        {
+            Optional<InsulationTypeData> type = context.insulation().getType();
+            if (type.isEmpty() || type.get().damageMultipliers().isEmpty() || !context.isActive()) continue;
+            multiplier += type.get().getDamageMultiplierOffset(source, context.getSources(), context.insulation().getAmount());
+        }
+        return multiplier;
+    }
+
+    @SubscribeEvent
+    public static void cancelNegatedDamage(LivingAttackEvent event)
+    {
+        // Cancel fully negated damage early, preventing the hurt animation and knockback
+        if (getDamageMultiplier(event.getEntity(), event.getSource()) <= 0)
+        {   event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void applyDamageMultipliers(LivingHurtEvent event)
+    {
+        double multiplier = getDamageMultiplier(event.getEntity(), event.getSource());
+        if (multiplier != 1)
+        {   event.setAmount((float) (event.getAmount() * Math.max(0, multiplier)));
+        }
+    }
+
     /**
-     * Prevent damage by magma blocks if the player has hoglin.json hooves
+     * Prevent damage by magma blocks if the player has hoglin hooves
      */
     @SubscribeEvent
     public static void onDamageTaken(LivingAttackEvent event)

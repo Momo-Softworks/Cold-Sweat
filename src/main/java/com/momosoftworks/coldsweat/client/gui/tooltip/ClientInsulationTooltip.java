@@ -1,12 +1,15 @@
 package com.momosoftworks.coldsweat.client.gui.tooltip;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulation;
+import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
-import com.momosoftworks.coldsweat.api.insulation.StaticInsulation;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
+import com.momosoftworks.coldsweat.api.insulation.InsulationBehavior;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.client.Minecraft;
@@ -18,17 +21,28 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-import java.util.ArrayList;
-import java.util.List;
+import javax.annotation.Nullable;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 @OnlyIn(Dist.CLIENT)
+@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientInsulationTooltip implements ClientTooltipComponent
 {
     public static final ResourceLocation INSULATION_TOOLTIP_NORMAL = new ResourceLocation("cold_sweat:textures/gui/tooltip/insulation_bar.png");
     public static final ResourceLocation INSULATION_TOOLTIP_CONTRAST = new ResourceLocation("cold_sweat:textures/gui/tooltip/insulation_bar_hc.png");
     public static final Supplier<ResourceLocation> INSULATION_TOOLTIP = () -> ConfigSettings.HIGH_CONTRAST.get() ? INSULATION_TOOLTIP_CONTRAST : INSULATION_TOOLTIP_NORMAL;
+
+    static final int BAR_TEX_WIDTH = 26;
+    static final int BAR_TEX_HEIGHT = 16;
+    public static final int CELL_WIDTH = 6;
+    public static final int CELL_HEIGHT = 6;
 
     List<InsulatorData> insulation;
     Insulation.Slot slot;
@@ -54,75 +68,64 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
     {   return WIDTH;
     }
 
+    private List<Cell> collectCells()
+    {
+        List<Cell> cells = new ArrayList<>();
+        for (InsulationContext context : ItemInsulationManager.getTooltipContexts(stack, insulation, Minecraft.getInstance().player))
+        {
+            if (context.insulation().isRendered())
+            {   cells.add(Cell.of(context.insulation(), context.insulator()));
+            }
+        }
+        return cells;
+    }
+
     @Override
     public void renderImage(Font font, int x, int y, GuiGraphics graphics)
     {
         PoseStack poseStack = graphics.pose();
-        List<Insulation> posInsulation = new ArrayList<>();
-        int extraInsulations = 0;
-        List<Insulation> negInsulation = new ArrayList<>();
+        List<Cell> posCells = new ArrayList<>();
+        List<Cell> negCells = new ArrayList<>();
+        int extraCells = 0;
+        int usedSlots = 0;
+        boolean overflow = Screen.hasControlDown();
 
-        // Separate insulation into negative & positive
         for (InsulatorData data : insulation)
         {
-            List<Insulation> insulations = data.fillSlots(stack) ? Insulation.splitList(data.insulation()) : data.insulation();
-            if (!data.fillSlots(stack) && data.slot() == Insulation.Slot.ARMOR)
-            {   extraInsulations += insulations.size();
+            int cells = data.getCellCount();
+            if (data.slots() == 0 && data.slot() == Insulation.Slot.ARMOR)
+            {   extraCells += cells;
             }
-            for (Insulation ins : insulations)
-            {
-                if (ins instanceof StaticInsulation insul)
-                {
-                    double cold = insul.getCold();
-                    double heat = insul.getHeat();
-
-                    if (CSMath.sign(cold) == CSMath.sign(heat))
-                    {
-                        switch (CSMath.sign(cold))
-                        {   case -1 -> negInsulation.add(ins);
-                            case 1 -> posInsulation.add(ins);
-                        }
-                    }
-                    else
-                    {
-                        switch (CSMath.sign(cold))
-                        {   case -1 -> negInsulation.add(new StaticInsulation(-cold, 0));
-                            case 1 -> posInsulation.add(new StaticInsulation(cold, 0));
-                        }
-                        switch (CSMath.sign(heat))
-                        {   case -1 -> negInsulation.add(new StaticInsulation(0, heat));
-                            case 1 -> posInsulation.add(new StaticInsulation(0, heat));
-                        }
-                    }
-                }
-                else if (ins instanceof AdaptiveInsulation adaptive)
-                {
-                    double value = adaptive.getInsulation();
-                    if (value < 0)
-                    {   negInsulation.add(ins);
-                    }
-                    else
-                    {   posInsulation.add(ins);
-                    }
-                }
+            // Curios don't occupy slots
+            else if (data.slot() != Insulation.Slot.CURIO && cells != data.slots())
+            {   overflow = true;
             }
+            usedSlots += data.slots();
         }
+        for (Cell cell : this.collectCells())
+        {
+            if (cell.amount() < 0)
+            {   negCells.add(cell);
+            }
+            else posCells.add(cell);
+        }
+        if (splitIntoCells(posCells).size() > 10 || splitIntoCells(negCells).size() > 10) overflow = true;
 
         /* Render Bars */
         poseStack.pushPose();
         WIDTH = 0;
 
         // Positive insulation bar
-        if (!posInsulation.isEmpty() || ConfigSettings.INSULATION_VISIBILITY.get().showsIfEmpty())
+        if (!posCells.isEmpty() || ConfigSettings.INSULATION_VISIBILITY.get().showsIfEmpty())
         {
-            BarType barType = negInsulation.isEmpty() ? BarType.NONE : BarType.POSITIVE;
-            WIDTH += renderBar(graphics, x + WIDTH, y, posInsulation, extraInsulations, slot, stack, barType);
+            BarType barType = negCells.isEmpty() ? BarType.NONE : BarType.POSITIVE;
+            WIDTH += renderBar(graphics, x + WIDTH, y, posCells, extraCells, usedSlots, overflow, slot, stack, barType);
         }
         // Negative insulation bar
-        if (!negInsulation.isEmpty())
+        if (!negCells.isEmpty())
         {
-            if (!posInsulation.isEmpty()) WIDTH += 4;
-            WIDTH += renderBar(graphics, x + WIDTH, y, negInsulation, 0, slot, stack, BarType.NEGATIVE);
+            if (!posCells.isEmpty()) WIDTH += 4;
+            WIDTH += renderBar(graphics, x + WIDTH, y, negCells, 0, usedSlots, overflow, slot, stack, BarType.NEGATIVE);
         }
         poseStack.popPose();
         // Render strikethrough
@@ -133,54 +136,97 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
         }
     }
 
-    static boolean RECURSIVE = false;
-    static void renderCell(GuiGraphics graphics, int x, int y, Insulation insulation)
+    static void renderCell(GuiGraphics graphics, int x, int y, Cell cell, ItemStack stack)
     {
-        double rounded = CSMath.roundNearest(Math.abs(insulation.getValue()), 0.25);
-        // Determine cell temperature
-        int uvX = 0;
-        if (insulation instanceof AdaptiveInsulation adaptive)
-        {
-            if (!RECURSIVE) uvX = 16;
-            else uvX = adaptive.getFactor() < 0 ? 10
-                     : adaptive.getFactor() == 0 ? 16
-                     : 22;
-        }
-        else if (insulation instanceof StaticInsulation stat)
-        {
-            double cold = Math.abs(stat.getCold());
-            double heat = Math.abs(stat.getHeat());
-            uvX = cold > heat ? 10
-                : cold == heat ? 16
-                : 22;
-        }
-
-        // Determining rendering full or partial cell
-        int uvY = insulation instanceof AdaptiveInsulation
-                  ? (rounded >= 2 ? 16 : 20)
-                  : (rounded >= 2 ? 8 : 12);
         // Render background
         renderCellBackground(graphics, x, y);
-        // Render base cell
-        graphics.blit(INSULATION_TOOLTIP.get(), x, y, 0, uvX, uvY, 6, 4, 36, 28);
-        // Render color overlay for adaptive insulation
-        if (insulation instanceof AdaptiveInsulation adaptive && adaptive.getFactor() != 0 && !RECURSIVE)
-        {
-            double blend = Math.abs(adaptive.getFactor());
-            RenderSystem.enableBlend();
-            RenderSystem.setShaderColor(1, 1, 1, (float) blend);
-            RECURSIVE = true;
-            renderCell(graphics, x, y, insulation);
-            RenderSystem.disableBlend();
-            RenderSystem.setShaderColor(1, 1, 1, 1f);
+        // Render cell
+        InsulationContext context = new InsulationContext(Minecraft.getInstance().player, stack, cell.insulator(), null, cell.insulation());
+        PoseStack poseStack = graphics.pose();
+        poseStack.pushPose();
+        poseStack.translate(x, y, 0);
+        InsulationBehavior renderer = getRenderer(cell.type());
+        try
+        {   renderer.render(graphics, context);
         }
-        RECURSIVE = false;
+        catch (Exception e)
+        {
+            // Stop using the failed renderer to avoid crashing or log spam
+            FAILED_RENDERERS.add(renderer);
+            ColdSweat.LOGGER.error("Error rendering insulation type {}; using the default renderer", cell.type(), e);
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            DEFAULT_RENDERER.render(graphics, context);
+        }
+        poseStack.popPose();
+    }
+
+    public static void renderCellTexture(GuiGraphics graphics, ResourceLocation texture, boolean full, float alpha)
+    {
+        boolean translucent = alpha < 1f;
+        if (translucent)
+        {   RenderSystem.enableBlend();
+            RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
+        }
+        graphics.blit(getTexture(texture), 0, 0, 0, full ? 0 : CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, CELL_WIDTH * 2, CELL_HEIGHT);
+        if (translucent)
+        {   RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static final Map<ResourceLocation, ResourceLocation> TEXTURES = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, ResourceLocation> HC_TEXTURES = new ConcurrentHashMap<>();
+
+    public static ResourceLocation getTexture(ResourceLocation texture)
+    {
+        ResourceLocation location = TEXTURES.computeIfAbsent(texture, t -> new ResourceLocation(t.getNamespace(), "textures/insulation_type/" + t.getPath() + ".png"));
+        if (ConfigSettings.HIGH_CONTRAST.get())
+        {
+            return HC_TEXTURES.computeIfAbsent(texture, t ->
+            {
+                ResourceLocation hcLocation = new ResourceLocation(t.getNamespace(), "textures/insulation_type/" + t.getPath() + "_hc.png");
+                return Minecraft.getInstance().getResourceManager().getResource(hcLocation).isPresent() ? hcLocation : location;
+            });
+        }
+        return location;
+    }
+
+    @SubscribeEvent
+    public static void clearTexturesOnReload(RegisterClientReloadListenersEvent event)
+    {   event.registerReloadListener((ResourceManagerReloadListener) manager -> HC_TEXTURES.clear());
+    }
+
+    private static final InsulationBehavior DEFAULT_RENDERER = new InsulationBehavior() {};
+    private static final Set<InsulationBehavior> FAILED_RENDERERS = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Map<Class<?>, Boolean> OVERRIDES_RENDER = new ConcurrentHashMap<>();
+
+    private static InsulationBehavior getRenderer(ResourceLocation type)
+    {
+        List<InsulationBehavior> behaviors = RegisterInsulationBehaviorsEvent.getBehaviors(type);
+        for (int i = behaviors.size() - 1; i >= 0; i--)
+        {
+            InsulationBehavior behavior = behaviors.get(i);
+            if (!FAILED_RENDERERS.contains(behavior) && OVERRIDES_RENDER.computeIfAbsent(behavior.getClass(), ClientInsulationTooltip::overridesRender))
+            {   return behavior;
+            }
+        }
+        return DEFAULT_RENDERER;
+    }
+
+    private static boolean overridesRender(Class<?> clazz)
+    {
+        try
+        {   return clazz.getMethod("render", GuiGraphics.class, InsulationContext.class).getDeclaringClass() != InsulationBehavior.class;
+        }
+        catch (NoSuchMethodException e)
+        {   return false;
+        }
     }
 
     static void renderCellBackground(GuiGraphics graphics, int x, int y)
     {
         // Render background
-        graphics.blit(INSULATION_TOOLTIP.get(), x, y, 0, 0, 0, 6, 4, 36, 28);
+        graphics.blit(INSULATION_TOOLTIP.get(), x, y, 0, 0, 0, CELL_WIDTH, CELL_HEIGHT, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
     }
 
     static void renderIcon(GuiGraphics graphics, int x, int y, Insulation.Slot slot, BarType type)
@@ -189,231 +235,138 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
         switch (slot)
         {
             case ITEM ->  Icon.INSULATION.get().render(graphics, x, y, 0);
-            case ARMOR -> graphics.blit(INSULATION_TOOLTIP.get(), x, y, 0, 28, 8, 8, 8, 36, 28);
-            case CURIO -> graphics.blit(INSULATION_TOOLTIP.get(), x, y, 0, 28, 16, 8, 8, 36, 28);
+            case ARMOR -> graphics.blit(INSULATION_TOOLTIP.get(), x, y, 0, 18, 8, 8, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case CURIO -> graphics.blit(INSULATION_TOOLTIP.get(), x, y, 0, 18, 0, 8, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
         }
         // positive/negative sign
         switch (type)
         {
-            case POSITIVE -> graphics.blit(INSULATION_TOOLTIP.get(), x + 3, y + 3, 0, 18, 0, 5, 5, 36, 28);
-            case NEGATIVE -> graphics.blit(INSULATION_TOOLTIP.get(), x + 3, y + 3, 0, 23, 0, 5, 5, 36, 28);
+            case POSITIVE -> graphics.blit(INSULATION_TOOLTIP.get(), x + 3, y + 3, 0, 6, 0, 5, 5, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case NEGATIVE -> graphics.blit(INSULATION_TOOLTIP.get(), x + 3, y + 3, 0, 11, 0, 5, 5, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
         }
     }
 
-    static int renderBar(GuiGraphics graphics, int x, int y, List<Insulation> insulations, int extraSlots, Insulation.Slot slot, ItemStack stack, BarType type)
+    static int renderBar(GuiGraphics graphics, int x, int y, List<Cell> cells, int extraCells, int usedSlots, boolean overflow,
+                         Insulation.Slot slot, ItemStack stack, BarType type)
     {
-        extraSlots = Math.min(ItemInsulationManager.getInsulationSlots(stack), extraSlots);
         PoseStack poseStack = graphics.pose();
-        List<Insulation> sortedInsulation = Insulation.sort(insulations);
-        setAdaptations(sortedInsulation, stack);
-
-        Mode mode;
-        if (Screen.hasControlDown() || sortedInsulation.stream().map(Insulation::split).mapToInt(List::size).sum() > 10)
-        {   mode = Mode.OVERFLOW;
-        }
-        else if (insulations.stream().anyMatch(insul -> insul.split().size() > 1))
-        {   mode = Mode.COMPOUND;
-        }
-        else mode = Mode.NORMAL;
+        List<Cell> sortedCells = new ArrayList<>(cells);
+        sortedCells.sort(Cell.ORDER);
 
         int armorSlots = slot == Insulation.Slot.ARMOR && type != BarType.NEGATIVE && ItemInsulationManager.isInsulatable(stack)
                          ? ItemInsulationManager.getInsulationSlots(stack)
                          : 0;
-        int slots = Math.max(armorSlots, insulations.size());
 
         /* Insulation */
+        // The frame's left edge is 1px after the 8px icon, and 1px left of the first cell
+        int width;
         poseStack.pushPose();
-        int finalWidth;
-        if (mode == Mode.OVERFLOW)
-        {   finalWidth = renderOverflowBar(graphics, x + 8, y, sortedInsulation, slots);
-        }
-        else if (mode == Mode.COMPOUND)
-        {   finalWidth = renderCompoundBar(graphics, x + 7, y, sortedInsulation, extraSlots, slots);
+        if (overflow)
+        {
+            int emptySlots = type == BarType.NEGATIVE ? 0 : armorSlots - usedSlots;
+            // Empty slots draw their frame edge 1px left of x; tallies draw it at x
+            int barX = x + (emptySlots > 0 ? 10 : 9);
+            width = barX - x - 2 + renderOverflowBar(graphics, barX, y, sortedCells, emptySlots, slot, stack);
         }
         else
-        {   finalWidth = renderNormalBar(graphics, x + 7, y, sortedInsulation, slots + extraSlots);
+        {
+            List<Cell> splitCells = splitIntoCells(cells);
+            splitCells.sort(Cell.ORDER);
+            int barX = x + 10;
+            // Bar width, plus the frame's right edge
+            width = barX - x + renderNormalBar(graphics, barX, y, splitCells, Math.max(armorSlots + extraCells, splitCells.size()), slot, stack) + 1;
         }
         poseStack.popPose();
         renderIcon(graphics, x, y, slot, type);
-        // Return the width of the tooltip
-        if (mode != Mode.OVERFLOW) finalWidth += 2;
-        return finalWidth + 6;
+        return width;
     }
 
-    static int renderNormalBar(GuiGraphics graphics, int x, int y, List<Insulation> insulations, int slots)
+    static List<Cell> splitIntoCells(List<Cell> cells)
+    {
+        List<Cell> split = new ArrayList<>();
+        for (Cell cell : cells)
+        {
+            double amount = Math.abs(cell.amount());
+            double sign = Math.signum(cell.amount());
+            int fullCells = (int) Math.floor(amount);
+            if (fullCells <= 1 && amount <= 1)
+            {   split.add(cell);
+                continue;
+            }
+            for (int i = 0; i < fullCells; i++)
+            {   split.add(new Cell(cell.insulation().withAmount(sign), cell.order(), cell.insulator()));
+            }
+            double remainder = amount - fullCells;
+            if (remainder > 0)
+            {   split.add(new Cell(cell.insulation().withAmount(sign * remainder), cell.order(), cell.insulator()));
+            }
+        }
+        return split;
+    }
+
+    static int renderNormalBar(GuiGraphics graphics, int x, int y, List<Cell> cells, int slots, Insulation.Slot slot, ItemStack stack)
     {
         // Cells
-        for (int i = 0; i < insulations.size(); i++)
-        {
-            Insulation insulation = insulations.get(i);
-            renderCell(graphics, x + i*6, y + 2, insulation);
+        for (int i = 0; i < cells.size(); i++)
+        {   renderCell(graphics, x + i*6, y + 1, cells.get(i), stack);
         }
         // Remaining background
-        for (int i = insulations.size(); i < slots; i++)
-        {   renderCellBackground(graphics, x + i*6, y + 2);
+        for (int i = cells.size(); i < slots; i++)
+        {   renderCellBackground(graphics, x + i*6, y + 1);
         }
         // Border
         for (int i = 0; i < slots; i++)
-        {
-            BorderSegment segment = getBorderSegment(slots, i);
-            if (segment == BorderSegment.SINGLE) segment = BorderSegment.TAIL;
-            if (segment == BorderSegment.HEAD) segment = BorderSegment.BODY;
-            renderCellBorder(graphics, x + i*6, y + 2, segment, BorderType.NORMAL);
+        {   renderCellBorder(graphics, x + i*6, y + 1, getBorderSegment(slots, i));
         }
-        return Math.max(insulations.size(), slots) * 6;
+        return Math.max(cells.size(), slots) * 6;
     }
 
-    static int renderCompoundBar(GuiGraphics graphics, int x, int y, List<Insulation> insulations, int extraSlots, int slots)
-    {
-        int cellX = 0;
-        int compoundCount = 0;
-        for (int i = 0; i < insulations.size(); i++)
-        {
-            Insulation insulation = insulations.get(i);
-            // Split insulation into segments (if possible)
-            List<Insulation> subInsulations = Insulation.sort(insulation.split());
-
-            // Insulation is large enough to split into segments
-            if (subInsulations.size() > 1)
-            {
-                compoundCount++;
-                // Render sub-insulation cells
-                for (int j = 0; j < subInsulations.size(); j++)
-                {
-                    Insulation subInsul = subInsulations.get(j);
-                    BorderSegment segment = getBorderSegment(subInsulations.size(), j);
-                    // Render cell
-                    renderCell(graphics, x + cellX, y + 2, subInsul);
-                    renderCellBorder(graphics, x + cellX, y + 2, segment, BorderType.COMPOUND);
-                    // Increment cell position
-                    cellX += 6;
-                }
-                // Render divider
-                if (i < slots - 1)
-                {   cellX += 3;
-                }
-            }
-            else // Insulation is small enough to represent traditionally
-            {
-                // Count normal insulations. The first normal insulation should have a head border
-                int normalCount = insulations.size() - compoundCount;
-                renderCell(graphics, x + cellX, y + 2, insulation);
-                // Render cell border
-                BorderSegment segment = getBorderSegment(normalCount, i - compoundCount);
-                if (segment == BorderSegment.TAIL && i < slots - 1) segment = BorderSegment.BODY;
-                BorderType borderType = segment == BorderSegment.TAIL ? BorderType.NORMAL : BorderType.SEGMENT;
-                renderCellBorder(graphics, x + cellX, y + 2, segment, borderType);
-                cellX += 6;
-                // Render divider
-                if (i < slots - 1)
-                {   renderCellBorder(graphics, x + cellX, y + 2, BorderSegment.BODY, BorderType.DIVIDER);
-                    cellX += 1;
-                }
-            }
-        }
-        // Render empty cells
-        int emptySlots = slots - insulations.size() + extraSlots;
-        for (int i = 0; i < emptySlots; i++)
-        {
-            // Render background
-            BorderSegment segment = getBorderSegment(emptySlots, i);
-            if (segment == BorderSegment.SINGLE)
-            {   segment = BorderSegment.TAIL;
-            }
-            BorderType borderType = segment == BorderSegment.TAIL ? BorderType.NORMAL : BorderType.SEGMENT;
-            renderCellBackground(graphics, x + cellX, y + 2);
-            // Render border
-            renderCellBorder(graphics, x + cellX, y + 2, segment, borderType);
-            // Render extra left-side border if there's only one empty slot
-            if (emptySlots == 1 && segment == BorderSegment.TAIL)
-            {   renderCellBorder(graphics, x + cellX - 1, y + 2, BorderSegment.TAIL, BorderType.DIVIDER);
-            }
-            cellX += 6;
-        }
-        return cellX;
-    }
-
-    static int renderOverflowBar(GuiGraphics graphics, int x, int y, List<Insulation> insulations, int slots)
+    static int renderOverflowBar(GuiGraphics graphics, int x, int y, List<Cell> cells, int emptySlots, Insulation.Slot slot, ItemStack stack)
     {
         int width = 0;
         PoseStack poseStack = graphics.pose();
         Font font = Minecraft.getInstance().font;
-        // tally up the insulation from the sorted list into cold, hot, neutral, and adaptive
-        double cold = 0;
-        double heat = 0;
-        double neutral = 0;
-        double adaptive = 0;
-
-        for (Insulation insulation : insulations)
-        {
-            if (insulation instanceof StaticInsulation staticInsulation)
-            {
-                double thisCold = Math.abs(staticInsulation.getCold());
-                double thisHeat = Math.abs(staticInsulation.getHeat());
-                if (thisCold == thisHeat)
-                {   neutral += thisCold;
-                }
-                else
-                {   cold += thisCold;
-                    heat += thisHeat;
-                }
-            }
-            else if (insulation instanceof AdaptiveInsulation adaptiveInsulation)
-            {
-                double thisAdaptive = Math.abs(adaptiveInsulation.getInsulation());
-                adaptive += thisAdaptive;
-            }
+        // Tally up the insulation of each type, keeping the sorted order
+        Map<ResourceLocation, Cell> totals = new LinkedHashMap<>();
+        for (Cell cell : cells)
+        {   totals.merge(cell.type(), cell, (a, b) -> new Cell(a.insulation().withAmount(a.amount() + b.amount()), a.order(), a.insulator()));
         }
+        List<Cell> sortedTotals = new ArrayList<>(totals.values());
+        sortedTotals.sort(Comparator.comparingInt(Cell::order).thenComparing(cell -> cell.type().toString()));
         int textColor = 10526880;
 
         poseStack.pushPose();
-        if (insulations.size() < slots)
+        if (emptySlots > 0)
         {
-            int xOffs = renderEmptyBar(graphics, x, y + 2, slots - insulations.size());
+            int xOffs = renderEmptyBar(graphics, x, y + 1, emptySlots);
             width += xOffs;
             poseStack.translate(xOffs, 0, 0);
         }
-        if (cold > 0)
+        for (Cell total : sortedTotals)
         {
-            int xOffs = renderOverflowCell(graphics, font, x + 1, y + 2, new StaticInsulation(cold, 0), textColor);
-            width += xOffs;
-            poseStack.translate(xOffs, 0, 0);
-        }
-        if (heat > 0)
-        {
-            int xOffs = renderOverflowCell(graphics, font, x + 1, y + 2, new StaticInsulation(0, heat), textColor);
-            width += xOffs;
-            poseStack.translate(xOffs, 0, 0);
-        }
-        if (neutral > 0)
-        {
-            int xOffs = renderOverflowCell(graphics, font, x + 1, y + 2, new StaticInsulation(neutral, neutral), textColor);
-            width += xOffs;
-            poseStack.translate(xOffs, 0, 0);
-        }
-        if (adaptive > 0)
-        {
-            int xOffs = renderOverflowCell(graphics, font, x + 1, y + 2, new AdaptiveInsulation(adaptive, 0), textColor);
+            int xOffs = renderOverflowCell(graphics, font, x + 1, y + 1, total, textColor, slot, stack);
             width += xOffs;
             poseStack.translate(xOffs, 0, 0);
         }
         poseStack.popPose();
         return width;
     }
-    static int renderOverflowCell(GuiGraphics graphics, Font font, int x, int y, Insulation insulation, int textColor)
-    {
-        Number insul = CSMath.truncate(insulation.getValue() / 2, 2);
-        if (CSMath.isInteger(insul)) insul = insul.intValue();
-        String text = "x" + insul;
 
-        renderCell(graphics, x, y, insulation);
-        renderCellBorder(graphics, x, y, BorderSegment.HEAD, BorderType.OVERFLOW);
-        renderCellBorder(graphics, x, y, BorderSegment.BODY, BorderType.OVERFLOW);
-        renderCellBorder(graphics, x, y, BorderSegment.TAIL, BorderType.OVERFLOW);
-        graphics.drawString(font, text, x + 8, y - 2, textColor);
+    static int renderOverflowCell(GuiGraphics graphics, Font font, int x, int y, Cell total, int textColor, Insulation.Slot slot, ItemStack stack)
+    {
+        Number amount = CSMath.truncate(Math.abs(total.amount()), 2);
+        if (CSMath.isInteger(amount)) amount = amount.intValue();
+        String text = "x" + amount;
+
+        renderCell(graphics, x, y, total, stack);
+        renderCellBorder(graphics, x, y, BorderSegment.HEAD);
+        renderCellBorder(graphics, x, y, BorderSegment.BODY);
+        renderCellBorder(graphics, x, y, BorderSegment.TAIL);
+        graphics.drawString(font, text, x + 8, y - 1, textColor);
         // Return the width of the cell and text
         return 12 + font.width(text);
     }
+
     static int renderEmptyBar(GuiGraphics graphics, int x, int y, int size)
     {
         PoseStack poseStack = graphics.pose();
@@ -421,48 +374,28 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
         {
             BorderSegment segment = getBorderSegment(size, i);
             // background
-            graphics.blit(INSULATION_TOOLTIP.get(), x + 7 + i * 6, y + 1, 0, 0, 0, 6, 4, 36, 28);
+            renderCellBackground(graphics, x + i * 6, y);
             // border
-            renderCellBorder(graphics, x + i * 6, y, segment, BorderType.OVERFLOW);
+            renderCellBorder(graphics, x + i * 6, y, segment);
         }
         poseStack.pushPose();
         poseStack.popPose();
         return size * 6 + 4;
     }
 
-    static void renderCellBorder(GuiGraphics graphics, int x, int y, BorderSegment segment, BorderType type)
+    static void renderCellBorder(GuiGraphics graphics, int x, int y, BorderSegment segment)
     {
-        switch (type)
+        int vOffset = 8;
+        switch (segment)
         {
-            case DIVIDER -> graphics.blit(INSULATION_TOOLTIP.get(), x, y - 1, 0, 10, 0, 1, 6, 36, 28);
-            case EMPTY_DIVIDER -> graphics.blit(INSULATION_TOOLTIP.get(), x, y - 1, 0, 11, 0, 1, 6, 36, 28);
-            default ->
-            {
-                int vOffset = switch (type)
-                {   case NORMAL -> 4;
-                    case OVERFLOW -> 10;
-                    case SEGMENT -> 16;
-                    case COMPOUND -> 22;
-                    default -> 0;
-                };
-                switch (segment)
-                {
-                    case SINGLE ->
-                    {
-                        if (!RECURSIVE)
-                        {
-                            RECURSIVE = true;
-                            renderCellBorder(graphics, x, y, BorderSegment.HEAD, type);
-                            renderCellBorder(graphics, x, y, BorderSegment.TAIL, type);
-                            renderCellBorder(graphics, x, y, BorderSegment.BODY, type);
-                            RECURSIVE = false;
-                        }
-                    }
-                    case HEAD -> graphics.blit(INSULATION_TOOLTIP.get(), x - 1, y - 1, 0, 0, vOffset, 7, 6, 36, 28);
-                    case BODY -> graphics.blit(INSULATION_TOOLTIP.get(), x + 0, y - 1, 0, 2, vOffset, 6, 6, 36, 28);
-                    case TAIL -> graphics.blit(INSULATION_TOOLTIP.get(), x + 0, y - 1, 0, 3, vOffset, 7, 6, 36, 28);
-                }
+            case SINGLE ->
+            {   renderCellBorder(graphics, x, y, BorderSegment.HEAD);
+                renderCellBorder(graphics, x, y, BorderSegment.TAIL);
+                renderCellBorder(graphics, x, y, BorderSegment.BODY);
             }
+            case HEAD -> graphics.blit(INSULATION_TOOLTIP.get(), x - 1, y - 1, 0, 0, vOffset, 7, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case BODY -> graphics.blit(INSULATION_TOOLTIP.get(), x + 0, y - 1, 0, 2, vOffset, 6, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case TAIL -> graphics.blit(INSULATION_TOOLTIP.get(), x + 0, y - 1, 0, 3, vOffset, 7, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
         }
     }
 
@@ -474,33 +407,30 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
         return BorderSegment.BODY;
     }
 
-    static void setAdaptations(List<Insulation> insulations, ItemStack stack)
-    {
-        for (int i = 0; i < insulations.size(); i++)
-        {
-            Insulation insul = insulations.get(i).copy();
-            if (insul instanceof AdaptiveInsulation adaptive)
-            {
-                // Set factor stored in NBT
-                AdaptiveInsulation.readFactorFromArmor(adaptive, stack);
-            }
-            insulations.set(i, insul);
-        }
-    }
-
-    private enum Mode
-    {   NORMAL, COMPOUND, OVERFLOW
-    }
-
     private enum BorderSegment
     {   HEAD, BODY, TAIL, SINGLE
     }
 
-    private enum BorderType
-    {   NORMAL, OVERFLOW, SEGMENT, COMPOUND, DIVIDER, EMPTY_DIVIDER
-    }
-
     private enum BarType
     {   POSITIVE, NEGATIVE, NONE
+    }
+
+    record Cell(Insulation insulation, int order, @Nullable ItemStack insulator)
+    {
+        static final Comparator<Cell> ORDER = Comparator.comparingInt(Cell::order)
+            .thenComparing(Comparator.comparingDouble((Cell cell) -> Math.abs(cell.amount())).reversed())
+            .thenComparing(cell -> cell.type().toString());
+
+        static Cell of(Insulation insulation, @Nullable ItemStack insulator)
+        {   return new Cell(insulation, insulation.getType().map(InsulationTypeData::tooltipOrder).orElse(0), insulator);
+        }
+
+        ResourceLocation type()
+        {   return insulation.getTypeId();
+        }
+
+        double amount()
+        {   return insulation.getAmount();
+        }
     }
 }

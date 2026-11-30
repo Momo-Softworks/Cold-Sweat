@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.core.network.message;
 
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.google.common.collect.Multimap;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
@@ -146,10 +147,10 @@ public class SyncItemPredicatesMessage
         {
             ItemInsulationManager.getInsulationCap(stack).ifPresent(cap ->
             {
-                for (Pair<ItemStack, List<InsulatorData>> pair : cap.getInsulation())
+                for (Pair<ItemStack, List<Insulation>> applied : cap.getInsulation())
                 {
-                    for (InsulatorData insulatorData : pair.getSecond())
-                    {   this.predicateMap.put(insulatorData.uuid(), insulatorData.test(entity, pair.getFirst()));
+                    for (InsulatorData insulatorData : ItemInsulationManager.getInsulatorsForItem(applied.getFirst(), Insulation.Slot.ITEM))
+                    {   this.predicateMap.put(insulatorData.uuid(), insulatorData.test(entity, applied.getFirst()));
                     }
                 }
             });

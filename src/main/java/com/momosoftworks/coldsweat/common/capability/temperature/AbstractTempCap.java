@@ -250,6 +250,8 @@ public class AbstractTempCap implements ITemperatureCap
         double minTemp = this.modifyFromAttribute(entity, Trait.FREEZING_POINT, ConfigSettings.MIN_TEMP.get());
         double coldDampening  = this.modifyFromAttribute(entity, Trait.COLD_DAMPENING,  0);
         double heatDampening  = this.modifyFromAttribute(entity, Trait.HEAT_DAMPENING,  0);
+        double coldInsulation = this.modifyFromAttribute(entity, Trait.COLD_INSULATION, 0);
+        double heatInsulation = this.modifyFromAttribute(entity, Trait.HEAT_INSULATION, 0);
         double coldResistance = this.modifyFromAttribute(entity, Trait.COLD_RESISTANCE, 0);
         double heatResistance = this.modifyFromAttribute(entity, Trait.HEAT_RESISTANCE, 0);
 
@@ -274,22 +276,12 @@ public class AbstractTempCap implements ITemperatureCap
             // If it's hot or cold
             ) * worldTempSign);
 
-            // Temp is decreasing; apply cold dampening
-            if (changeBy < 0)
-            {   changeBy = (coldDampening < 0
-                            // Cold dampening is negative; increase the change by the dampening
-                            ? changeBy * (1 + Math.abs(coldDampening))
-                            // Cold dampening is positive; apply the change as a percentage of the dampening
-                            : CSMath.blend(changeBy, 0, coldDampening, 0, 1));
-            }
-            // Temp is increasing; apply heat dampening
-            else if (changeBy > 0)
-            {   changeBy = (heatDampening < 0
-                            // Heat dampening is negative; increase the change by the dampening
-                            ? changeBy * (1 + Math.abs(heatDampening))
-                            // Heat dampening is positive; apply the change as a percentage of the dampening
-                            : CSMath.blend(changeBy, 0, heatDampening, 0, 1));
-            }
+            // Apply insulation & dampening for the direction of change
+            double insulation = changeBy < 0 ? coldInsulation : heatInsulation;
+            double dampening  = changeBy < 0 ? coldDampening  : heatDampening;
+            // Each point of insulation adds the same amount of time to reach a temperature (2 points = twice as long)
+            changeBy = insulation >= 0 ? changeBy / (1 + insulation / 2) : changeBy * (1 - insulation / 2);
+            changeBy *= 1 - Math.min(dampening, 1);
             // Apply temp/attribute modifiers
             rate = this.modifyFromAttribute(entity, Trait.RATE, changeBy);
             // Apply rate multiplier if entity has climate data
@@ -318,6 +310,8 @@ public class AbstractTempCap implements ITemperatureCap
         this.setTrait(Trait.HEAT_RESISTANCE, heatResistance);
         this.setTrait(Trait.COLD_DAMPENING, coldDampening);
         this.setTrait(Trait.HEAT_DAMPENING, heatDampening);
+        this.setTrait(Trait.COLD_INSULATION, coldInsulation);
+        this.setTrait(Trait.HEAT_INSULATION, heatInsulation);
         this.setTrait(Trait.RATE, rate);
 
         if (syncTimer > 0)
