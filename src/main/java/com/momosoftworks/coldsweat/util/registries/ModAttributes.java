@@ -15,4 +15,6 @@ public class ModAttributes
     public static final Attribute COLD_RESISTANCE = AttributeInit.COLD_RESISTANCE.get();
     public static final Attribute HEAT_DAMPENING  = AttributeInit.HEAT_DAMPENING.get();
     public static final Attribute COLD_DAMPENING  = AttributeInit.COLD_DAMPENING.get();
+    public static final Attribute HEAT_INSULATION = AttributeInit.HEAT_INSULATION.get();
+    public static final Attribute COLD_INSULATION = AttributeInit.COLD_INSULATION.get();
 }

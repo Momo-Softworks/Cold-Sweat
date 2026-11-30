@@ -4,33 +4,54 @@ import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 
+import javax.annotation.Nullable;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
+/**
+ * A reference to a registry entry by key, which is resolved in one of three ways:<br>
+ * <ul>
+ * <li>Filled from the vanilla registry when configs load ({@link #OptionalHolder(ResourceKey)})</li>
+ * <li>Looked up on every access ({@link #lookup})</li>
+ * <li>Holding its value directly ({@link #direct})</li>
+ * </ul>
+ */
 public class OptionalHolder<T>
 {
     private final ResourceKey<T> key;
-    private Holder<T> value = null;
+    @Nullable
+    private final Function<ResourceKey<T>, Optional<Holder<T>>> lookup;
+    private Holder<T> value;
 
+    private OptionalHolder(ResourceKey<T> key, @Nullable Function<ResourceKey<T>, Optional<Holder<T>>> lookup, @Nullable Holder<T> value)
+    {
+        this.key = key;
+        this.lookup = lookup;
+        this.value = value;
+    }
+
+    /**
+     * Creates a holder that is filled from the vanilla registry when configs load
+     */
     public OptionalHolder(ResourceKey<T> key)
-    {   this.key = key;
+    {
+        this(key, null, null);
         ConfigLoadingHandler.addOptionalHolder(this);
     }
 
-    public ResourceKey<T> key()
-    {   return key;
+    /**
+     * Uses {@link key} to resolve its value via {@link lookup} on every access
+     */
+    public static <T> OptionalHolder<T> lookup(ResourceKey<T> key, Function<ResourceKey<T>, Optional<Holder<T>>> lookup)
+    {   return new OptionalHolder<>(key, lookup, null);
     }
 
-    public Holder<T> get()
-    {   return Optional.ofNullable(value).orElseThrow(() -> new RuntimeException("Optional holder value is not set for key: " + key));
-    }
-
-    public Optional<Holder<T>> value()
-    {   return Optional.ofNullable(value);
-    }
-
-    public void setValue(Holder<T> value)
-    {   this.value = value;
+    /**
+     * Directly initialize with a key and value
+     */
+    public static <T> OptionalHolder<T> direct(ResourceKey<T> key, T value)
+    {   return new OptionalHolder<>(key, null, Holder.direct(value));
     }
 
     public static <T> OptionalHolder<T> ofHolder(Holder<T> holder)
@@ -40,8 +61,31 @@ public class OptionalHolder<T>
         return opt;
     }
 
+    public ResourceKey<T> key()
+    {   return key;
+    }
+
+    public Holder<T> get()
+    {   return value().orElseThrow(() -> new RuntimeException("Optional holder value is not set for key: " + key));
+    }
+
+    public Optional<Holder<T>> value()
+    {   return lookup != null ? lookup.apply(key) : Optional.ofNullable(value);
+    }
+
+    public void setValue(Holder<T> value)
+    {   this.value = value;
+    }
+
+    /**
+     * @return True if the inner holder is {@link Holder.Direct}
+     */
+    public boolean isDirect()
+    {   return lookup == null && value != null && value.kind() == Holder.Kind.DIRECT;
+    }
+
     public boolean is(Holder<T> holder)
-    {   return Objects.equals(this.value, holder);
+    {   return Objects.equals(this.value().orElse(null), holder);
     }
 
     @Override
@@ -51,7 +95,13 @@ public class OptionalHolder<T>
         if (!(obj instanceof OptionalHolder)) return false;
         OptionalHolder<?> that = (OptionalHolder<?>) obj;
         return Objects.equals(this.key, that.key)
-            && Objects.equals(this.value, that.value);
+            && this.isDirect() == that.isDirect()
+            && Objects.equals(this.value(), that.value());
+    }
+
+    @Override
+    public int hashCode()
+    {   return Objects.hash(key, isDirect());
     }
 
     @Override
@@ -59,7 +109,7 @@ public class OptionalHolder<T>
     {
         return "OptionalHolder{" +
                 "key=" + key +
-                ", value=" + (value != null ? value.value() : null) +
+                ", value=" + value().map(Holder::value).orElse(null) +
                 '}';
     }
 }

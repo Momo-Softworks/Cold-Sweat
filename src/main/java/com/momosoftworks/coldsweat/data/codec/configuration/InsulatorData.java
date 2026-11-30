@@ -1,12 +1,15 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
 import com.mojang.datafixers.util.Either;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.ColdSweat;
-import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulation;
+import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
-import com.momosoftworks.coldsweat.api.insulation.StaticInsulation;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
@@ -16,6 +19,7 @@ import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
+import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +30,8 @@ import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.IForgeRegistryEntry;
@@ -38,54 +44,134 @@ public class InsulatorData extends ConfigData implements RequirementHolder, IFor
 {
     final NegatableList<ItemRequirement> item;
     final Insulation.Slot slot;
-    final List<Insulation> insulation;
+    final int slots;
+    List<ConfiguredInsulation> insulation;
     final NegatableList<EntityRequirement> entity;
-    final AttributeModifierMap attributes;
-    final Map<ResourceLocation, Double> immuneTempModifiers;
-    final ValueGetter<Boolean> fillSlots;
     final ValueGetter<Boolean> hideIfUnmet;
     final Optional<HintText> hint;
+    boolean legacy = false;
+    @Nullable
+    LegacyEffects legacyEffects;
+    @Nullable
+    ResourceLocation sourceId;
 
-    public InsulatorData(NegatableList<ItemRequirement> item, Insulation.Slot slot,
-                         List<Insulation> insulation, NegatableList<EntityRequirement> entity,
-                         AttributeModifierMap attributes, Map<ResourceLocation, Double> immuneTempModifiers,
-                         ValueGetter<Boolean> fillSlots, ValueGetter<Boolean> hideIfUnmet, Optional<HintText> hint, NegatableList<String> requiredMods)
+    public InsulatorData(NegatableList<ItemRequirement> item, Insulation.Slot slot, int slots,
+                         List<ConfiguredInsulation> insulation, NegatableList<EntityRequirement> entity,
+                         ValueGetter<Boolean> hideIfUnmet, Optional<HintText> hint, NegatableList<String> requiredMods)
     {
         super(requiredMods);
         this.item = item;
         this.slot = slot;
-        this.insulation = insulation;
+        this.slots = slots;
+        this.insulation = insulation.stream().filter(insul -> insul.getAmount() != 0).toList();
+        this.insulation.forEach(insul -> insul.setInsulatorParent(this));
         this.entity = entity;
-        this.attributes = attributes;
-        this.immuneTempModifiers = immuneTempModifiers;
-        this.fillSlots = fillSlots;
         this.hideIfUnmet = hideIfUnmet;
         this.hint = hint;
     }
 
-    public InsulatorData(NegatableList<ItemRequirement> item, Insulation.Slot slot, List<Insulation> insulation,
-                         NegatableList<EntityRequirement> entity, AttributeModifierMap attributes,
-                         Map<ResourceLocation, Double> immuneTempModifiers, ValueGetter<Boolean> fillSlots, ValueGetter<Boolean> hideIfUnmet, Optional<HintText> hint)
+    public InsulatorData(NegatableList<ItemRequirement> item, Insulation.Slot slot, int slots, List<ConfiguredInsulation> insulation,
+                         NegatableList<EntityRequirement> entity, ValueGetter<Boolean> hideIfUnmet, Optional<HintText> hint)
     {
-        this(item, slot, insulation, entity, attributes, immuneTempModifiers, fillSlots, hideIfUnmet, hint, new NegatableList<>());
+        this(item, slot, slots, insulation, entity, hideIfUnmet, hint, new NegatableList<>());
     }
 
-    private static final Codec<List<Insulation>> INSULATION_CODEC = Codec.either(Insulation.getCodec().listOf(), Insulation.getCodec())
-            .xmap(either -> either.map(left -> left.stream().filter(insul -> !insul.isEmpty()).toList(),
-                                       right -> right.isEmpty() ? List.of() : List.of(right)),
-                  list -> list.size() == 1 ? Either.right(list.get(0)) : Either.left(list));
+    // Decodes by the input's shape, so errors in the values are reported instead of "not a list"
+    private static <T> Codec<List<T>> singleOrList(Codec<T> codec)
+    {
+        Codec<List<T>> listCodec = codec.listOf();
+        return new Codec<>()
+        {
+            @Override
+            public <O> DataResult<Pair<List<T>, O>> decode(DynamicOps<O> ops, O input)
+            {
+                return ops.getStream(input).result().isPresent()
+                       ? listCodec.decode(ops, input)
+                       : codec.decode(ops, input).map(pair -> pair.mapFirst(List::of));
+            }
+
+            @Override
+            public <O> DataResult<O> encode(List<T> input, DynamicOps<O> ops, O prefix)
+            {   return input.size() == 1 ? codec.encode(input.get(0), ops, prefix) : listCodec.encode(input, ops, prefix);
+            }
+        };
+    }
+
+    // Legacy format is tried first, so the current format's error is the one reported
+    private static final Codec<Either<List<ConfiguredInsulation>, List<Either<LegacyStatic, LegacyAdaptive>>>> INSULATION_CODEC =
+            Codec.either(singleOrList(Codec.either(LegacyStatic.CODEC, LegacyAdaptive.CODEC)), singleOrList(ConfiguredInsulation.CODEC))
+                 .xmap(Either::swap, Either::swap);
 
     public static final Codec<InsulatorData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
             NegatableList.codec(ItemRequirement.CODEC).optionalFieldOf("item", new NegatableList<>()).forGetter(InsulatorData::item),
             Insulation.Slot.CODEC.fieldOf("type").forGetter(InsulatorData::slot),
-            INSULATION_CODEC.optionalFieldOf("insulation", List.of()).forGetter(InsulatorData::insulation),
+            // Strict, so invalid insulation is reported instead of silently emptied
+            ExtraCodecs.strictOptionalField(INSULATION_CODEC, "insulation", Either.left(List.of())).forGetter(data -> Either.left(data.insulation())),
+            Codec.INT.optionalFieldOf("slots").forGetter(data -> Optional.of(data.slots())),
+            // Legacy; replaced by "slots"
+            ValueGetter.codec(Codec.BOOL, true).optionalFieldOf("fill_slots").forGetter(data -> Optional.empty()),
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("entity", new NegatableList<>()).forGetter(InsulatorData::entity),
-            AttributeModifierMap.CODEC.optionalFieldOf("attributes", new AttributeModifierMap()).forGetter(InsulatorData::attributes),
-            Codec.unboundedMap(ResourceLocation.CODEC, ExtraCodecs.DOUBLE).optionalFieldOf("immune_temp_modifiers", new HashMap<>()).forGetter(InsulatorData::immuneTempModifiers),
-            ValueGetter.optionalFieldCodec("fill_slots", Codec.BOOL, true).forGetter(InsulatorData::fillSlots),
+            // Legacy; migrated into an inline insulation type
+            AttributeModifierMap.CODEC.optionalFieldOf("attributes").forGetter(data -> data.legacyEffects().map(LegacyEffects::attributes).filter(map -> !map.isEmpty())),
+            Codec.unboundedMap(ResourceLocation.CODEC, ExtraCodecs.DOUBLE).optionalFieldOf("immune_temp_modifiers").forGetter(data -> data.legacyEffects().map(LegacyEffects::immuneTempModifiers).filter(map -> !map.isEmpty())),
             ValueGetter.optionalFieldCodec("hide_if_unmet", Codec.BOOL, false).forGetter(InsulatorData::hideIfUnmet),
             HintText.CODEC.optionalFieldOf("hint").forGetter(InsulatorData::hint)
-    ).apply(instance, InsulatorData::new)));
+    ).apply(instance, InsulatorData::decode)));
+
+    private static InsulatorData decode(NegatableList<ItemRequirement> item, Insulation.Slot slot,
+                                        Either<List<ConfiguredInsulation>, List<Either<LegacyStatic, LegacyAdaptive>>> insulation,
+                                        Optional<Integer> slots, Optional<ValueGetter<Boolean>> fillSlotsGetter,
+                                        NegatableList<EntityRequirement> entity, Optional<AttributeModifierMap> attributes,
+                                        Optional<Map<ResourceLocation, Double>> immuneTempModifiers, ValueGetter<Boolean> hideIfUnmet,
+                                        Optional<HintText> hint)
+    {
+        boolean isArmor = slot == Insulation.Slot.ARMOR;
+        Optional<Boolean> fillSlots = fillSlotsGetter.map(getter ->
+        {
+            if (getter.type() != ValueGetter.Type.CONSTANT)
+            {   ColdSweat.LOGGER.warn("Insulator \"fill_slots\" no longer supports dynamic values; it will be evaluated without an item: {}", getter.path());
+            }
+            return getter.get(Map.of());
+        });
+
+        List<ConfiguredInsulation> entries;
+        int slotCount;
+        boolean legacy = fillSlots.isPresent();
+        if (insulation.right().isPresent())
+        {
+            List<ConfiguredInsulation> pieces = new ArrayList<>();
+            for (Either<LegacyStatic, LegacyAdaptive> value : insulation.right().get())
+            {   pieces.addAll(value.map(stat -> fromLegacyStatic(stat.cold(), stat.heat()),
+                                        adapt -> fromLegacyAdaptive(adapt.value(), adapt.speed())));
+            }
+            entries = pieces;
+            slotCount = slots.orElseGet(() -> legacySlots(pieces, fillSlots.orElse(true), isArmor));
+            legacy = true;
+        }
+        else
+        {
+            entries = insulation.left().orElse(List.of());
+            // Armor with only legacy effects occupies no slots
+            slotCount = slots.orElseGet(() -> isArmor && (entries.isEmpty() || fillSlots.isPresent() && !fillSlots.get()) ? 0 : 1);
+        }
+
+        InsulatorData data = new InsulatorData(item, slot, validateSlots(slotCount, slot), entries, entity, hideIfUnmet, hint);
+        data.legacy = legacy;
+        LegacyEffects effects = new LegacyEffects(attributes.orElseGet(AttributeModifierMap::new), immuneTempModifiers.orElseGet(Map::of));
+        if (!effects.isEmpty())
+        {   data.legacyEffects = effects;
+        }
+        return data;
+    }
+
+    private static int validateSlots(int slots, Insulation.Slot slot)
+    {
+        if (slot == Insulation.Slot.ITEM && slots < 1)
+        {   ColdSweat.LOGGER.warn("Sewable insulators must occupy at least 1 slot (got {}); using 1 instead", slots);
+            return 1;
+        }
+        return Math.max(0, slots);
+    }
 
     public NegatableList<ItemRequirement> item()
     {   return item;
@@ -93,23 +179,14 @@ public class InsulatorData extends ConfigData implements RequirementHolder, IFor
     public Insulation.Slot slot()
     {   return slot;
     }
-    public List<Insulation> insulation()
+    public int slots()
+    {   return slots;
+    }
+    public List<ConfiguredInsulation> insulation()
     {   return insulation;
     }
     public NegatableList<EntityRequirement> entity()
     {   return entity;
-    }
-    public AttributeModifierMap attributes()
-    {   return attributes;
-    }
-    public Map<ResourceLocation, Double> immuneTempModifiers()
-    {   return immuneTempModifiers;
-    }
-    public ValueGetter<Boolean> fillSlots()
-    {   return fillSlots;
-    }
-    public boolean fillSlots(ItemStack stack)
-    {   return fillSlots.get(Map.of("item", stack));
     }
     public ValueGetter<Boolean> hideIfUnmet()
     {   return hideIfUnmet;
@@ -121,11 +198,53 @@ public class InsulatorData extends ConfigData implements RequirementHolder, IFor
     {   return hint;
     }
 
-    public double getCold()
-    {   return insulation.stream().mapToDouble(Insulation::getCold).sum();
+    public boolean isLegacy()
+    {   return legacy;
     }
-    public double getHeat()
-    {   return insulation.stream().mapToDouble(Insulation::getHeat).sum();
+
+    public Optional<LegacyEffects> legacyEffects()
+    {   return Optional.ofNullable(legacyEffects);
+    }
+
+    public void setLegacyEffects(@Nullable LegacyEffects legacyEffects)
+    {   this.legacyEffects = legacyEffects == null || legacyEffects.isEmpty() ? null : legacyEffects;
+    }
+
+    public boolean migrateLegacyEffects(ResourceLocation typeId)
+    {
+        if (legacyEffects == null) return false;
+        ConfiguredInsulation configured = new ConfiguredInsulation(legacyEffects.toInsulationType(typeId), 1, new CompoundTag());
+        configured.setInsulatorParent(this);
+        List<ConfiguredInsulation> migrated = new ArrayList<>(insulation);
+        migrated.add(configured);
+        this.insulation = List.copyOf(migrated);
+        this.legacyEffects = null;
+        return true;
+    }
+
+    public Optional<ResourceLocation> sourceId()
+    {   return Optional.ofNullable(sourceId);
+    }
+
+    public void setSourceId(@Nullable ResourceLocation sourceId)
+    {   this.sourceId = sourceId;
+    }
+
+    public int getCellCount()
+    {   return insulation.stream().filter(ConfiguredInsulation::isRendered).mapToInt(insul -> (int) Math.ceil(Math.abs(insul.getAmount()))).sum();
+    }
+
+    public boolean hasRenderedInsulation()
+    {   return insulation.stream().anyMatch(ConfiguredInsulation::isRendered);
+    }
+
+    public List<InsulationContext> createTooltipContexts(@Nullable LivingEntity entity, ItemStack holder, @Nullable ItemStack insulatorItem)
+    {
+        List<InsulationContext> contexts = new ArrayList<>();
+        for (ConfiguredInsulation configured : insulation)
+        {   contexts.add(new InsulationContext(entity, holder, insulatorItem, null, configured.createInstance()));
+        }
+        return contexts;
     }
 
     @Override
@@ -150,9 +269,15 @@ public class InsulatorData extends ConfigData implements RequirementHolder, IFor
         {   return null;
         }
 
+        // Current format: ["item_id", "type", amount, cells, *slots, *"{nbt}"]
+        if (entry.get(1) instanceof String)
+        {   return fromTomlEntry(entry, items, slot);
+        }
+
+        // Legacy format: ["item_id", cold, heat, *"static"/"adaptive", *"{nbt}", *fillSlots]
         boolean adaptive = entry.size() > 3 && entry.get(3).equals("adaptive");
 
-        List<Insulation> insulation = new ArrayList<>();
+        List<ConfiguredInsulation> pieces = new ArrayList<>();
         if (!adaptive)
         {
             // Error checking
@@ -161,36 +286,136 @@ public class InsulatorData extends ConfigData implements RequirementHolder, IFor
                 return null;
             }
             if (!(entry.get(2) instanceof Number || entry.get(2) instanceof List<?> list && list.stream().allMatch(val -> val instanceof Number)))
-            {   ColdSweat.LOGGER.error("Error parsing {} insulator config: invalid heat insulation valueL {}", slot.getSerializedName(), entry.get(2));
+            {   ColdSweat.LOGGER.error("Error parsing {} insulator config: invalid heat insulation value: {}", slot.getSerializedName(), entry.get(2));
                 return null;
             }
-            // Create/combine list of cold & hot insulation
+            // Combine lists of cold & hot insulation
             List<Number> insulVal1 = entry.get(1) instanceof List ? (List<Number>) entry.get(1) : List.of((Number) entry.get(1));
             List<Number> insulVal2 = entry.get(2) instanceof List ? (List<Number>) entry.get(2) : List.of((Number) entry.get(2));
-            List<Insulation> coldList = insulVal1.stream().map(val -> new StaticInsulation(val.doubleValue(), 0)).collect(Collectors.toList());
-            List<Insulation> hotList = insulVal2.stream().map(val -> new StaticInsulation(0, val.doubleValue())).collect(Collectors.toList());
-
-            insulation.addAll(Insulation.combine(coldList, hotList));
+            List<LegacyStatic> coldList = insulVal1.stream().map(val -> new LegacyStatic(val.doubleValue(), 0)).collect(Collectors.toList());
+            List<LegacyStatic> hotList = insulVal2.stream().map(val -> new LegacyStatic(0, val.doubleValue())).collect(Collectors.toList());
+            for (LegacyStatic value : combineLegacy(coldList, hotList))
+            {   pieces.addAll(fromLegacyStatic(value.cold(), value.heat()));
+            }
         }
         else
-        {   insulation.add(new AdaptiveInsulation(((Number) entry.get(1)).doubleValue(), ((Number) entry.get(2)).doubleValue()));
+        {   pieces.addAll(fromLegacyAdaptive(((Number) entry.get(1)).doubleValue(), ((Number) entry.get(2)).doubleValue()));
         }
 
         CompoundTag tag = entry.size() > 4 ? NBTHelper.parseCompoundNbt((String) entry.get(4)) : new CompoundTag();
         boolean fillSlots = entry.size() <= 5 || (Boolean) entry.get(5);
+        int slots = validateSlots(legacySlots(pieces, fillSlots, slot == Insulation.Slot.ARMOR), slot);
 
         ItemRequirement itemRequirement = new ItemRequirement(items, new NbtRequirement(tag));
 
-        InsulatorData result = new InsulatorData(new NegatableList<>(itemRequirement), slot, insulation, new NegatableList<>(),
-                                                 new AttributeModifierMap(), new HashMap<>(), ValueGetter.constant(fillSlots), ValueGetter.constant(false), Optional.empty());
+        InsulatorData result = new InsulatorData(new NegatableList<>(itemRequirement), slot, slots, pieces, new NegatableList<>(),
+                                                 ValueGetter.constant(false), Optional.empty());
         result.setConfigType(Type.TOML);
         return result;
     }
 
-    public InsulatorData copy()
-    {   return new InsulatorData(this.item, this.slot, Insulation.deepCopy(this.insulation), this.entity,
-                                 this.attributes, new HashMap<>(this.immuneTempModifiers), this.fillSlots,
-                                 this.hideIfUnmet, this.hint);
+    @Nullable
+    private static InsulatorData fromTomlEntry(List<?> entry, NegatableList<Either<TagKey<Item>, Item>> items, Insulation.Slot slot)
+    {
+        if (entry.size() < 4 || !(entry.get(2) instanceof Number amount) || !(entry.get(3) instanceof Number cellCount))
+        {   ColdSweat.LOGGER.error("Error parsing {} insulator config: expected [\"item_id\", \"type\", amount, cells, *slots, *\"{nbt}\"], got {}", slot.getSerializedName(), entry);
+            return null;
+        }
+        String typeName = (String) entry.get(1);
+        ResourceLocation type = ResourceLocation.tryParse(typeName.contains(":") ? typeName : ColdSweat.MOD_ID + ":" + typeName);
+        int cells = cellCount.intValue();
+        if (type == null || cells < 1)
+        {   ColdSweat.LOGGER.error("Error parsing {} insulator config: invalid insulation type or cell count: {}", slot.getSerializedName(), entry);
+            return null;
+        }
+        int slots = entry.size() > 4 ? ((Number) entry.get(4)).intValue() : cells;
+        CompoundTag nbt = entry.size() > 5 ? NBTHelper.parseCompoundNbt((String) entry.get(5)) : new CompoundTag();
+
+        // Each cell is its own piece of insulation
+        List<ConfiguredInsulation> insulation = new ArrayList<>();
+        for (int i = 0; i < cells; i++)
+        {   insulation.add(new ConfiguredInsulation(type, amount.doubleValue(), nbt.copy()));
+        }
+        InsulatorData result = new InsulatorData(new NegatableList<>(new ItemRequirement(items, new NbtRequirement(new CompoundTag()))), slot,
+                                                 validateSlots(slots, slot), insulation, new NegatableList<>(),
+                                                 ValueGetter.constant(false), Optional.empty());
+        result.setConfigType(Type.TOML);
+        return result;
+    }
+
+    private static final ResourceLocation COLD = new ResourceLocation(ColdSweat.MOD_ID, "cold");
+    private static final ResourceLocation HEAT = new ResourceLocation(ColdSweat.MOD_ID, "heat");
+    private static final ResourceLocation NEUTRAL = new ResourceLocation(ColdSweat.MOD_ID, "neutral");
+    private static final ResourceLocation ADAPTIVE = new ResourceLocation(ColdSweat.MOD_ID, "adaptive");
+
+    private record LegacyStatic(double cold, double heat)
+    {
+        static final Codec<LegacyStatic> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ExtraCodecs.DOUBLE.fieldOf("cold").forGetter(LegacyStatic::cold),
+                ExtraCodecs.DOUBLE.fieldOf("heat").forGetter(LegacyStatic::heat)
+        ).apply(instance, LegacyStatic::new));
+    }
+
+    private record LegacyAdaptive(double value, double speed)
+    {
+        static final Codec<LegacyAdaptive> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ExtraCodecs.DOUBLE.fieldOf("value").forGetter(LegacyAdaptive::value),
+                ExtraCodecs.DOUBLE.fieldOf("adapt_speed").forGetter(LegacyAdaptive::speed)
+        ).apply(instance, LegacyAdaptive::new));
+    }
+
+    public static List<ConfiguredInsulation> fromLegacyStatic(double cold, double heat)
+    {
+        double neutral = cold > 0 == heat > 0 ? CSMath.minAbs(cold, heat) : 0;
+        cold -= neutral;
+        heat -= neutral;
+        List<ConfiguredInsulation> insulation = new ArrayList<>();
+        // A legacy cell was 2 points of cold or heat, or 1 point of each
+        if (cold != 0) insulation.add(new ConfiguredInsulation(COLD, cold / 2));
+        if (neutral != 0) insulation.add(new ConfiguredInsulation(NEUTRAL, neutral));
+        if (heat != 0) insulation.add(new ConfiguredInsulation(HEAT, heat / 2));
+        return insulation;
+    }
+
+    public static List<ConfiguredInsulation> fromLegacyAdaptive(double value, double speed)
+    {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putDouble("adaptation_speed", speed);
+        return value == 0 ? List.of() : List.of(new ConfiguredInsulation(ADAPTIVE, value / 2, nbt));
+    }
+
+    public static int legacySlots(List<ConfiguredInsulation> pieces, boolean fillSlots, boolean isArmor)
+    {
+        if (!fillSlots) return isArmor ? 0 : 1;
+        return pieces.stream().mapToInt(insul -> (int) Math.ceil(Math.abs(insul.getAmount()))).sum();
+    }
+
+    private static List<LegacyStatic> combineLegacy(List<LegacyStatic> list1, List<LegacyStatic> list2)
+    {
+        List<LegacyStatic> combined = new ArrayList<>();
+        List<LegacyStatic> remaining = new ArrayList<>(list2);
+        for (LegacyStatic ins1 : list1)
+        {
+            boolean matched = false;
+            for (int i = 0; i < remaining.size(); i++)
+            {
+                LegacyStatic ins2 = remaining.get(i);
+                double cold = ins1.cold() > 0 && ins2.heat() > 0 ? ins1.cold() : ins1.heat() > 0 && ins2.cold() > 0 ? ins2.cold() : 0;
+                double heat = ins1.cold() > 0 && ins2.heat() > 0 ? ins2.heat() : ins1.heat() > 0 && ins2.cold() > 0 ? ins1.heat() : 0;
+                if (cold == 0) continue;
+                double min = Math.min(cold, heat);
+                combined.add(new LegacyStatic(min, min));
+                if (cold > min) combined.add(new LegacyStatic(cold - min, 0));
+                if (heat > min) combined.add(new LegacyStatic(0, heat - min));
+                remaining.remove(i);
+                matched = true;
+                break;
+            }
+            if (!matched) combined.add(ins1);
+        }
+        combined.addAll(remaining);
+        combined.removeIf(ins -> ins.cold() == 0 && ins.heat() == 0);
+        return combined;
     }
 
     @Override
@@ -207,11 +432,35 @@ public class InsulatorData extends ConfigData implements RequirementHolder, IFor
         InsulatorData that = (InsulatorData) obj;
         return super.equals(obj)
             && slot == that.slot
+            && slots == that.slots
             && insulation.equals(that.insulation)
             && item.equals(that.item)
             && entity.equals(that.entity)
-            && attributes.equals(that.attributes)
-            && immuneTempModifiers.equals(that.immuneTempModifiers);
+            && Objects.equals(legacyEffects, that.legacyEffects);
+    }
+
+    public record LegacyEffects(AttributeModifierMap attributes, Map<ResourceLocation, Double> immuneTempModifiers)
+    {
+        public boolean isEmpty()
+        {   return attributes.isEmpty() && immuneTempModifiers.isEmpty();
+        }
+
+        public InsulationTypeData toInsulationType(ResourceLocation id)
+        {
+            Map<Attribute, List<InsulationTypeData.Modifier>> modifiers = new HashMap<>();
+            attributes.getMap().forEach((attribute, modifier) ->
+            {
+                // Unknown attributes decode as null
+                if (attribute == null) return;
+                modifiers.computeIfAbsent(attribute, key -> new ArrayList<>())
+                         .add(new InsulationTypeData.Modifier(modifier.getOperation(), ValueGetter.constant(modifier.getAmount()), Optional.of(modifier.getName())));
+            });
+            Map<ResourceLocation, ValueGetter<Double>> immunities = new HashMap<>();
+            immuneTempModifiers.forEach((tempModifier, immunity) -> immunities.put(tempModifier, ValueGetter.constant(immunity)));
+            InsulationTypeData type = new InsulationTypeData(0, false, new CompoundTag(), modifiers, immunities, Map.of());
+            type.setId(id);
+            return type;
+        }
     }
 
     @Override

@@ -1,0 +1,21 @@
+{
+  "required_mods": ["ad_astra"],
+  "render": false,
+  "nbt": {
+    "dampening": 0.0,
+    "block_immunity": 0.0,
+    "water_immunity": 0.0
+  },
+  "attribute_modifiers": {
+    "cold_sweat:heat_dampening": [
+      { "operation": "add", "value": "{data:dampening}" }
+    ],
+    "cold_sweat:cold_dampening": [
+      { "operation": "add", "value": "{data:dampening}" }
+    ]
+  },
+  "immune_temp_modifiers": {
+    "cold_sweat:blocks": "{data:block_immunity}",
+    "cold_sweat:water": "{data:water_immunity}"
+  }
+}

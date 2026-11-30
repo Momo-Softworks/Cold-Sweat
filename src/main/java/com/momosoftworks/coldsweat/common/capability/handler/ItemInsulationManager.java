@@ -4,7 +4,11 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Multimap;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.ColdSweat;
+import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
+import com.momosoftworks.coldsweat.compat.CompatManager;
+import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.common.capability.ModCapabilities;
 import com.momosoftworks.coldsweat.common.capability.SidedCapabilityCache;
 import com.momosoftworks.coldsweat.common.capability.insulation.IInsulatableCap;
@@ -14,6 +18,7 @@ import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.data.codec.configuration.ItemInsulationSlotsData;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -35,10 +40,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 public class ItemInsulationManager
 {
@@ -51,10 +53,10 @@ public class ItemInsulationManager
         public static void attachCapabilityToItemHandler(AttachCapabilitiesEvent<ItemStack> event)
         {
             ItemStack stack = event.getObject();
-            if (isInsulatable(stack))
+            if (givesInsulation(stack))
             {
                 // Make a new capability instance to attach to the item
-                ItemInsulationCap itemInsulationCap = new ItemInsulationCap();
+                ItemInsulationCap itemInsulationCap = new ItemInsulationCap(stack);
                 // Optional that holds the capability instance
                 final LazyOptional<IInsulatableCap> capOptional = LazyOptional.of(() -> itemInsulationCap);
                 Capability<IInsulatableCap> capability = ModCapabilities.ITEM_INSULATION;
@@ -111,8 +113,8 @@ public class ItemInsulationManager
                 getInsulationCap(containerStack).ifPresent(cap ->
                 {
                     // Serialize insulation for syncing to client
-                    containerStack.getOrCreateTag().remove("Insulation");
-                    containerStack.getOrCreateTag().merge(cap.serializeNBT());
+                    if (containerStack.getTag() != null) containerStack.getTag().remove("Insulation");
+                    syncInsulationToStack(containerStack, cap);
                 });
             }
 
@@ -137,7 +139,28 @@ public class ItemInsulationManager
     }
 
     public static LazyOptional<IInsulatableCap> getInsulationCap(ItemStack stack)
-    {   return isInsulatable(stack) ? CAP_CACHE.get(stack) : LazyOptional.empty();
+    {
+        if (givesInsulation(stack))
+        {
+            LazyOptional<IInsulatableCap> cap = CAP_CACHE.get(stack);
+            if (cap.isPresent()) return cap;
+            else return LazyOptional.of(() -> new ItemInsulationCap(stack));
+        }
+        return LazyOptional.empty();
+    }
+
+    /**
+     * @return The item's insulation cap, or a temporary one read from its NBT if it has none
+     */
+    public static IInsulatableCap getOrParseInsulationCap(ItemStack stack)
+    {   return getInsulationCap(stack).resolve().orElseGet(() -> new ItemInsulationCap(stack));
+    }
+
+    public static boolean givesInsulation(ItemStack stack)
+    {
+        return isInsulatable(stack)
+            || ConfigSettings.INSULATING_ARMORS.get().containsKey(stack.getItem())
+            || ConfigSettings.INSULATING_CURIOS.get().containsKey(stack.getItem());
     }
 
     /**
@@ -168,17 +191,89 @@ public class ItemInsulationManager
             && getInsulatorInsulation(stack).isEmpty();
     }
 
-    public static int getSlotsFilled(ItemStack stack, Collection<InsulatorData> insulators)
+    public static int getSlotsFilled(ItemStack armor)
     {
-        int slots = 0;
-        for (InsulatorData data : insulators)
-        {
-            if (data.fillSlots(stack))
-            {   slots += Insulation.splitList(data.insulation()).size();
-            }
-            else slots++;
-        }
+        int slots = getInsulatorsForItem(armor, Insulation.Slot.ARMOR).stream().mapToInt(InsulatorData::slots).sum();
+        slots += getSewnSlotsFilled(armor);
         return slots;
+    }
+
+    public static int getSewnSlotsFilled(ItemStack armor)
+    {
+        if (!isInsulatable(armor)) return 0;
+        return getInsulationCap(armor).map(cap -> cap.getInsulators().stream().mapToInt(InsulatorData::slots).sum()).orElse(0);
+    }
+
+    public static List<InsulatorData> getInsulatorsForItem(ItemStack stack, Insulation.Slot slot)
+    {
+        if (stack.isEmpty()) return List.of();
+        return RequirementHolder.filterValid(List.copyOf(getInsulatorsForSlotType(slot).get(stack.getItem())), stack);
+    }
+
+    /**
+     * Includes instances with unmet requirements (see {@link InsulationContext#isActive()}).
+     * @return The entity's equipped insulation
+     */
+    public static List<InsulationContext> getInsulationContexts(LivingEntity entity)
+    {
+        List<InsulationContext> contexts = new ArrayList<>();
+        for (EquipmentSlot slot : EquipmentSlot.values())
+        {
+            if (slot.getType() != EquipmentSlot.Type.ARMOR) continue;
+            ItemStack armor = entity.getItemBySlot(slot);
+            if (armor.isEmpty()) continue;
+            addContexts(contexts, entity, armor, slot, Insulation.Slot.ARMOR);
+        }
+        List<ItemStack> curios = CompatManager.Curios.getCurios(entity);
+        for (int i = 0; i < curios.size(); i++)
+        {
+            if (!curios.get(i).isEmpty())
+            {   addContexts(contexts, entity, curios.get(i), null, Insulation.Slot.CURIO);
+            }
+        }
+        return contexts;
+    }
+
+    // A null slotType includes insulation for all slot types
+    private static void addContexts(List<InsulationContext> contexts, LivingEntity entity, ItemStack holder, @Nullable EquipmentSlot slot, @Nullable Insulation.Slot slotType)
+    {
+        getInsulationCap(holder).ifPresent(cap ->
+        {
+            for (Insulation insulation : slotType == null ? cap.getBuiltinInsulation() : cap.getBuiltinInsulation(slotType))
+            {   contexts.add(new InsulationContext(entity, holder, null, slot, insulation));
+            }
+            // Sewn insulation only applies to armor
+            if (slotType == Insulation.Slot.CURIO) return;
+            for (Pair<ItemStack, List<Insulation>> pair : cap.getInsulation())
+            {
+                for (Insulation insulation : pair.getSecond())
+                {   contexts.add(new InsulationContext(entity, holder, pair.getFirst(), slot, insulation));
+                }
+            }
+        });
+    }
+
+    /**
+     * Copies changed insulation data into the item's NBT, to sync it to clients.
+     */
+    public static void syncInsulationToStack(ItemStack stack, IInsulatableCap cap)
+    {
+        CompoundTag serialized = cap.serializeNBT();
+        for (String key : List.of(ItemInsulationCap.INSULATION_KEY, ItemInsulationCap.BUILTIN_INSULATION_KEY))
+        {
+            CompoundTag tag = stack.getTag();
+            Tag value = serialized.get(key);
+            if (value == null)
+            {
+                if (tag != null && tag.contains(key))
+                {   tag.remove(key);
+                    if (tag.isEmpty()) stack.setTag(null);
+                }
+            }
+            else if (tag == null || !value.equals(tag.get(key)))
+            {   stack.getOrCreateTag().put(key, value);
+            }
+        }
     }
 
     public static Multimap<Item, InsulatorData> getInsulatorsForSlotType(Insulation.Slot slot)
@@ -195,22 +290,18 @@ public class ItemInsulationManager
      * Gives a collection of all insulation that the item can grant to armor.
      * @return an IMMUTABLE list of insulation the item has.
      */
-    public static List<Insulation> getInsulatorInsulation(ItemStack stack)
+    public static List<ConfiguredInsulation> getInsulatorInsulation(ItemStack stack)
     {
         if (!ConfigSettings.INSULATION_ITEMS.get().containsKey(stack.getItem()))
         {   return ImmutableList.of();
         }
-
-        return ConfigSettings.INSULATION_ITEMS.get().get(stack.getItem()).stream()
-               .map(InsulatorData::insulation)
-               .flatMap(List::stream)
-               .filter(ins -> !ins.isEmpty()).toList();
+        return ConfigSettings.INSULATION_ITEMS.get().get(stack.getItem()).stream().map(InsulatorData::insulation).flatMap(Collection::stream).toList();
     }
 
     /**
      * Returns a list of {@link InsulatorData} on the item, for the given slot.<br>
      * Use {@link com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder#filterValid(List, ItemStack)} to restrict the results to only valid/active insulators.
-     * @param slots The slot(s) to get insulation for. If none specified, gets insulation for all slots.
+     * @param slots Filter results to only insulation applied when the item is in these slots. If omitted, gets insulation for all slots.
      * @return an IMMUTABLE list of insulation the item has.
      */
     public static List<InsulatorData> getInsulatorsForStack(ItemStack stack, Insulation.Slot... slots)
@@ -251,12 +342,7 @@ public class ItemInsulationManager
      * @return an IMMUTABLE list of valid insulation on the armor item
      */
     public static List<InsulatorData> getAppliedArmorInsulators(ItemStack armor)
-    {
-        return ItemInsulationManager.getInsulationCap(armor)
-               .map(IInsulatableCap::getInsulation).orElse(new ArrayList<>())
-               .stream()
-               .map(Pair::getSecond)
-               .flatMap(Collection::stream).toList();
+    {   return ItemInsulationManager.getInsulationCap(armor).map(IInsulatableCap::getInsulators).orElse(List.of());
     }
 
     /**
@@ -267,17 +353,49 @@ public class ItemInsulationManager
     public static List<AttributeModifier> getArmorInsulationAttributes(ItemStack stack, Attribute attribute, @Nullable AttributeModifier.Operation operation, @Nullable Entity owner)
     {
         List<AttributeModifier> modifiers = new ArrayList<>();
-        for (InsulatorData insulator : getInsulatorsForStack(stack, Insulation.Slot.ARMOR))
+        if (!givesInsulation(stack)) return modifiers;
+        LivingEntity entity = owner instanceof LivingEntity living ? living : null;
+        for (InsulationContext context : getArmorInsulationContexts(stack, entity))
         {
-            if (insulator.test(owner, stack))
-            {
-                modifiers.addAll(insulator.attributes().get(attribute)
-                                          .stream()
-                                          .filter(mod -> operation == null || mod.getOperation() == operation)
-                                          .toList());
-            }
+            if (!context.isActive()) continue;
+            context.getAttributeModifiers().get(attribute).stream()
+                   .filter(mod -> operation == null || mod.getOperation() == operation)
+                   .forEach(modifiers::add);
         }
         return modifiers;
+    }
+
+    /**
+     * @return Contexts for the given insulators, using the item's own instances where it has them, and new instances otherwise
+     */
+    public static List<InsulationContext> getTooltipContexts(ItemStack stack, Collection<InsulatorData> insulators, @Nullable LivingEntity entity)
+    {
+        List<InsulationContext> contexts = new ArrayList<>();
+        Set<InsulatorData> listed = Collections.newSetFromMap(new IdentityHashMap<>());
+        listed.addAll(insulators);
+        Set<InsulatorData> covered = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (InsulationContext context : getArmorInsulationContexts(stack, entity))
+        {
+            InsulatorData parent = context.insulation().getInsulatorParent();
+            if (listed.contains(parent))
+            {   contexts.add(context);
+                covered.add(parent);
+            }
+        }
+        for (InsulatorData insulator : insulators)
+        {
+            if (!covered.contains(insulator))
+            {   contexts.addAll(insulator.createTooltipContexts(entity, stack, null));
+            }
+        }
+        return contexts;
+    }
+
+    public static List<InsulationContext> getArmorInsulationContexts(ItemStack stack, @Nullable LivingEntity entity)
+    {
+        List<InsulationContext> contexts = new ArrayList<>();
+        addContexts(contexts, entity, stack, null, null);
+        return contexts;
     }
 
     /**

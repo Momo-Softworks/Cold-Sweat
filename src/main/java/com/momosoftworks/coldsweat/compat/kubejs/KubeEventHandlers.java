@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.compat.kubejs;
 
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
+import com.momosoftworks.coldsweat.compat.kubejs.event.InsulationBehaviorsEventJS;
 import com.momosoftworks.coldsweat.api.event.common.insulation.InsulateItemEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
@@ -16,6 +18,7 @@ public class KubeEventHandlers
 
     public static final String REGISTER = event("registries");
     public static final String REGISTER_MODIFIERS = event("registerTempModifiers");
+    public static final String REGISTER_INSULATION_BEHAVIORS = event("registerInsulationBehaviors");
     public static final String GATHER_DEFAULT_MODIFIERS = event("gatherDefaultModifiers");
 
     public static final String TEMP_CHANGED = event("temperatureChanged");
@@ -32,6 +35,7 @@ public class KubeEventHandlers
         KubeEventSignatures.TEMPERATURE_CHANGED.register(KubeEventHandlers::onTemperatureChanged);
         KubeEventSignatures.INSULATE_ITEM.register(KubeEventHandlers::onInsulateItem);
         KubeEventSignatures.ADD_MODIFIER.register(KubeEventHandlers::onTempModifierAdd);
+        KubeEventSignatures.REGISTER_INSULATION_BEHAVIORS.register(KubeEventHandlers::registerInsulationBehaviors);
     }
 
     private static void buildRegistries(LoadRegistriesEvent.Pre event)
@@ -40,6 +44,10 @@ public class KubeEventHandlers
 
     private static void registerTempModifiers(TempModifierRegisterEvent event)
     {   new TempModifierRegisterEventJS(event).post(ScriptType.SERVER, REGISTER_MODIFIERS);
+    }
+
+    private static void registerInsulationBehaviors(RegisterInsulationBehaviorsEvent event)
+    {   new InsulationBehaviorsEventJS(event).post(ScriptType.STARTUP, REGISTER_INSULATION_BEHAVIORS);
     }
 
     private static void gatherDefaultModifiers(DefaultTempModifiersEvent event)

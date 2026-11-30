@@ -35,6 +35,8 @@ public class AddTempAttributes
         {
             event.add(EntityType.PLAYER, ModAttributes.COLD_DAMPENING, 0.0);
             event.add(EntityType.PLAYER, ModAttributes.HEAT_DAMPENING, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.COLD_INSULATION, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.HEAT_INSULATION, 0.0);
             event.add(EntityType.PLAYER, ModAttributes.COLD_RESISTANCE, 0.0);
             event.add(EntityType.PLAYER, ModAttributes.HEAT_RESISTANCE, 0.0);
             event.add(EntityType.PLAYER, ModAttributes.BURNING_POINT, 0.0);
@@ -94,6 +96,8 @@ public class AddTempAttributes
 
             builder.add(ModAttributes.COLD_DAMPENING, 0.0);
             builder.add(ModAttributes.HEAT_DAMPENING, 0.0);
+            builder.add(ModAttributes.COLD_INSULATION, 0.0);
+            builder.add(ModAttributes.HEAT_INSULATION, 0.0);
             builder.add(ModAttributes.COLD_RESISTANCE, 0.0);
             builder.add(ModAttributes.HEAT_RESISTANCE, 0.0);
             builder.add(ModAttributes.BURNING_POINT, 0.0);

@@ -18,6 +18,7 @@ public class ModRegistries
     private static final Map<ResourceLocation, RegistryHolder<? extends ConfigData>> REGISTRIES = new HashMap<>();
 
     // Item Registries
+    public static final RegistryHolder<InsulationTypeData> INSULATION_TYPE_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/insulation_type"), InsulationTypeData.CODEC, InsulationTypeData.class);
     public static final RegistryHolder<InsulatorData> INSULATOR_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/insulator"), InsulatorData.CODEC, InsulatorData.class);
     public static final RegistryHolder<FuelData> FUEL_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/fuel"), FuelData.CODEC, FuelData.class);
     public static final RegistryHolder<FoodData> FOOD_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/food"), FoodData.CODEC, FoodData.class);

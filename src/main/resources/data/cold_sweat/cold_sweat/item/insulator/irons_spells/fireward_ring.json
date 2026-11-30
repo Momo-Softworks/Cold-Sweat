@@ -4,13 +4,18 @@
   "item": {
     "items": ["irons_spellbooks:fireward_ring"]
   },
-  "attributes": {
-    "cold_sweat:burning_point": [
-      {
-        "name": "cs:irons_fireward_protection",
-        "amount": 0.45,
-        "operation": "addition"
+  "insulation": {
+    "type": {
+      "id": "cold_sweat:irons_spells/fireward_ring",
+      "attribute_modifiers": {
+        "cold_sweat:burning_point": [
+          {
+            "operation": "add",
+            "value": 0.45
+          }
+        ]
       }
-    ]
+    },
+    "amount": 1
   }
 }
