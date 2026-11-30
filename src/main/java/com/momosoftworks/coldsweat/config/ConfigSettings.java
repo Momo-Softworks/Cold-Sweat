@@ -145,6 +145,7 @@ public class ConfigSettings
     public static final DynamicHolder<Boolean> USE_CUSTOM_ICE_DROPS;
 
     // Item settings
+    public static final DynamicHolder<Map<ResourceLocation, InsulationTypeData>> INSULATION_TYPES;
     public static final DynamicHolder<Multimap<Item, InsulatorData>> INSULATION_ITEMS;
     public static final DynamicHolder<Multimap<Item, InsulatorData>> INSULATING_ARMORS;
     public static final DynamicHolder<Multimap<Item, InsulatorData>> INSULATING_CURIOS;
@@ -189,7 +190,6 @@ public class ConfigSettings
     public static final DynamicHolder<Boolean> ADVANCED_ENTITY_TEMPERATURE;
 
     // Misc Settings
-    public static final DynamicHolder<Double> INSULATION_STRENGTH;
     public static final DynamicHolder<List<ResourceLocation>> DISABLED_MODIFIERS;
     public static final DynamicHolder<Double> MODIFIER_TICK_RATE;
     public static final DynamicHolder<Double> DRYOFF_SPEED;
@@ -476,6 +476,11 @@ public class ConfigSettings
                                                                                    ForgeRegistries.ITEMS, ModRegistries.INSULATOR_DATA);
             holder.get().putAll(dataMap);
         };
+        INSULATION_TYPES = addSyncedSetting(ColdSweat.createKey("insulation_types"), HashMap::new, holder -> {},
+        InsulationTypeData.MAP_CODEC,
+        (saver) -> {},
+        SyncType.ONE_WAY);
+
         INSULATION_ITEMS = addSyncedSetting(ColdSweat.createKey("insulation_items"), RegistryMultiMap::new, holder -> insulatorAdder.accept(ItemSettingsConfig.INSULATION_ITEMS, holder, Insulation.Slot.ITEM),
         ExtraCodecs.builtinMultimapCodec(ForgeRegistries.ITEMS, InsulatorData.CODEC),
         (saver) -> {},
@@ -853,11 +858,6 @@ public class ConfigSettings
         ICEBOX_FUEL_INTERVAL = addSyncedSetting(ColdSweat.createKey("icebox_fuel_rate"), () -> 1, holder -> holder.set(WorldSettingsConfig.ICEBOX_FUEL_INTERVAL.get()),
         Codec.INT,
         (saver) -> WorldSettingsConfig.ICEBOX_FUEL_INTERVAL.set(saver),
-        SyncType.BOTH_WAYS);
-
-        INSULATION_STRENGTH = addSyncedSetting(ColdSweat.createKey("insulation_strength"), () -> 1d, holder -> holder.set(ItemSettingsConfig.INSULATION_STRENGTH.get()),
-        ExtraCodecs.DOUBLE,
-        (saver) -> ItemSettingsConfig.INSULATION_STRENGTH.set(saver),
         SyncType.BOTH_WAYS);
 
         DISABLED_MODIFIERS = addSetting(ColdSweat.createKey("disabled_modifiers"), ArrayList::new, holder -> holder.get().addAll(MainSettingsConfig.DISABLED_TEMP_MODIFIERS.get().stream().map(ResourceLocation::new).toList()));

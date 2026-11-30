@@ -90,7 +90,6 @@ public class TempModifierInit
         event.register(new ResourceLocation(ColdSweat.MOD_ID, "shade"), ShadeTempModifier::new);
         event.register(new ResourceLocation(ColdSweat.MOD_ID, "elevation"), ElevationTempModifier::new);
         event.register(new ResourceLocation(ColdSweat.MOD_ID, "cave_biomes"), CaveBiomeTempModifier::new);
-        event.register(new ResourceLocation(ColdSweat.MOD_ID, "armor"), ArmorInsulationTempModifier::new);
         event.register(new ResourceLocation(ColdSweat.MOD_ID, "mount"), MountTempModifier::new);
         event.register(new ResourceLocation(ColdSweat.MOD_ID, "waterskin"), WaterskinTempModifier::new);
         event.register(new ResourceLocation(ColdSweat.MOD_ID, "soulspring_lamp"), SoulLampTempModifier::new);
@@ -115,9 +114,6 @@ public class TempModifierInit
         }
         if (CompatManager.isWeather2Loaded())
         {   event.register(new ResourceLocation("weather2", "storm"), () -> new com.momosoftworks.coldsweat.api.temperature.modifier.compat.StormTempModifier());
-        }
-        if (CompatManager.isCuriosLoaded())
-        {   event.register(new ResourceLocation("curios", "curios"), () -> new com.momosoftworks.coldsweat.api.temperature.modifier.compat.CuriosTempModifier());
         }
 
         ColdSweat.LOGGER.debug("Registered TempModifiers in {}ms", System.currentTimeMillis() - startMS);

@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.compat.kubejs;
 
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
 import com.momosoftworks.coldsweat.api.event.common.insulation.InsulateItemEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
@@ -18,6 +19,7 @@ public interface KubeEventSignatures
     Event<TemperatureChanged> TEMPERATURE_CHANGED = EventFactory.createEventResult();
     Event<KubeEventSignatures.InsulateItem> INSULATE_ITEM = EventFactory.createEventResult();
     Event<KubeEventSignatures.AddModifier> ADD_MODIFIER = EventFactory.createEventResult();
+    Event<KubeEventSignatures.RegisterInsulationBehaviors> REGISTER_INSULATION_BEHAVIORS = EventFactory.createEventResult();
 
     interface Registries
     {   void buildRegistries(LoadRegistriesEvent.Pre event);
@@ -36,5 +38,8 @@ public interface KubeEventSignatures
     }
     interface AddModifier
     {   EventResult addModifier(TempModifierEvent.Add event);
+    }
+    interface RegisterInsulationBehaviors
+    {   void registerInsulationBehaviors(RegisterInsulationBehaviorsEvent event);
     }
 }

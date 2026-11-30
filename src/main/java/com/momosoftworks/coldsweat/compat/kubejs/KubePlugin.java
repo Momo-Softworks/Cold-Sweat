@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.compat.kubejs;
 
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
 import com.momosoftworks.coldsweat.api.event.common.insulation.InsulateItemEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
@@ -35,6 +36,11 @@ public class KubePlugin extends KubeJSPlugin
     @SubscribeEvent
     public static void registerTempModifiers(TempModifierRegisterEvent event)
     {   KubeEventSignatures.REGISTER_MODIFIERS.invoker().registerTempModifiers(event);
+    }
+
+    @SubscribeEvent
+    public static void registerInsulationBehaviors(RegisterInsulationBehaviorsEvent event)
+    {   KubeEventSignatures.REGISTER_INSULATION_BEHAVIORS.invoker().registerInsulationBehaviors(event);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
