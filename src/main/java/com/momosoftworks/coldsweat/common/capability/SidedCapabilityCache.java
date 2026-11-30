@@ -32,6 +32,11 @@ public class SidedCapabilityCache<C, K extends IAttachmentHolder> extends Capabi
     }
 
     @Override
+    public C getFresh(K key)
+    {   return EffectiveSide.get().isClient() ? clientCache.getFresh(key) : super.getFresh(key);
+    }
+
+    @Override
     public void remove(K key)
     {
         if (EffectiveSide.get().isClient())

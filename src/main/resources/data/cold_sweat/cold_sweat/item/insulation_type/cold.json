@@ -1,0 +1,8 @@
+{
+  "tooltip_order": 0,
+  "attribute_modifiers": {
+    "cold_sweat:cold_insulation": [
+      { "operation": "add", "value": 1 }
+    ]
+  }
+}

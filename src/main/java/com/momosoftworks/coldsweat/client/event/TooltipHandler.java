@@ -6,7 +6,6 @@ import org.joml.Matrix3x2fStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.mojang.datafixers.util.Either;
-import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.tooltip.*;
@@ -25,6 +24,7 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.configuration.FoodData;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
 import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.util.entity.EntityHelper;
@@ -41,6 +41,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -145,15 +146,45 @@ public class TooltipHandler
         {
             for (AttributeModifier.Operation operation : AttributeModifier.Operation.values())
             {
-                double value = 0;
-                for (AttributeModifier modifier : modifiers.stream().filter(mod -> mod.operation() == operation).toList())
-                {   value += modifier.amount();
-                }
-                if (value != 0)
-                {   tooltip.add(getFormattedAttributeModifier(attribute, value, operation, showIcon, strikethrough));
+                List<AttributeModifier> matching = modifiers.stream().filter(mod -> mod.operation() == operation).toList();
+                if (!matching.isEmpty())
+                {   double value = matching.stream().mapToDouble(AttributeModifier::amount).sum();
+                    tooltip.add(getFormattedAttributeModifier(attribute, value, operation, showIcon, strikethrough));
                 }
             }
         });
+    }
+
+    public static void addImmunityTooltipLines(List<Component> tooltip, Map<Identifier, Double> immunities, boolean showIcon, boolean strikethrough)
+    {
+        immunities.forEach((modifier, immunity) -> tooltip.add(getFormattedImmunity(modifier, immunity, showIcon, strikethrough)));
+    }
+
+    public static void addDamageMultiplierTooltipLines(List<Component> tooltip, Map<InsulationTypeData.DamageTypeKey, Double> multipliers, boolean showIcon, boolean strikethrough)
+    {
+        multipliers.forEach((damage, offset) -> tooltip.add(getFormattedDamageMultiplier(damage, offset, showIcon, strikethrough)));
+    }
+
+    public static MutableComponent getTempModifierName(Identifier id)
+    {   return Component.translatableWithFallback(Util.makeDescriptionId("temp_modifier", id), id.toString());
+    }
+
+    public static MutableComponent getFormattedImmunity(Identifier modifier, double immunity, boolean showIcon, boolean strikethrough)
+    {
+        MutableComponent component = Component.translatable("tooltip.cold_sweat.temp_modifier_immunity", formatPercent(immunity), getTempModifierName(modifier))
+                                              .withStyle(immunity >= 0 ? ChatFormatting.BLUE : ChatFormatting.RED);
+        return addTooltipFlags(component, showIcon, strikethrough);
+    }
+
+    public static MutableComponent getFormattedDamageMultiplier(InsulationTypeData.DamageTypeKey damage, double offset, boolean showIcon, boolean strikethrough)
+    {
+        MutableComponent component = Component.translatable("tooltip.cold_sweat.damage_multiplier", formatPercent(offset), damage.getDisplayName())
+                                              .withStyle(offset <= 0 ? ChatFormatting.BLUE : ChatFormatting.RED);
+        return addTooltipFlags(component, showIcon, strikethrough);
+    }
+
+    private static String formatPercent(double value)
+    {   return (value > 0 ? "+" : "") + CSMath.truncate(value * 100, 1) + "%";
     }
 
     public static MutableComponent getFormattedAttributeModifier(Holder<Attribute> attribute, double value, AttributeModifier.Operation operation,
@@ -170,7 +201,7 @@ public class TooltipHandler
         boolean isGoodValue = (value >= 0) != trait.isNegativeValueGood();
         ChatFormatting color = isGoodValue ? ChatFormatting.BLUE : ChatFormatting.RED;
         StringBuilder valueTextBuilder = new StringBuilder();
-        if (value > 0)
+        if (value >= 0)
         {   valueTextBuilder.append("+");
         }
         if (operation == AttributeModifier.Operation.ADD_VALUE && trait.isForWorld())
@@ -179,7 +210,7 @@ public class TooltipHandler
         if (operation != AttributeModifier.Operation.ADD_VALUE || trait.isProportional())
         {   value *= 100;
         }
-        valueTextBuilder.append(CSMath.truncate(value, 1));
+        valueTextBuilder.append(CSMath.formatDoubleOrInt(CSMath.truncate(value, 2)));
         if (operation != AttributeModifier.Operation.ADD_VALUE || trait.isProportional())
         {   valueTextBuilder.append("%");
         }
@@ -438,18 +469,12 @@ public class TooltipHandler
         {   validateInsulator(stack, insulator, armorInsulation, unmetArmorInsulation, allUnmetInsulation);
         }
 
-            ItemInsulationManager.getInsulationCap(stack).ifPresent(cap ->
-            {
-                List<Pair<ItemStack, List<InsulatorData>>> insulatorPairs = cap.getInsulation();
-
-            for (int i = 0; i < insulatorPairs.size(); i++)
-            {
-                Pair<ItemStack, List<InsulatorData>> pair = insulatorPairs.get(i);
-                for (InsulatorData insulator : pair.getSecond())
-                {   validateInsulator(stack, insulator, armorInsulation, unmetArmorInsulation, allUnmetInsulation);
-                }
+        if (ItemInsulationManager.isInsulatable(stack))
+        {
+            for (InsulatorData insulator : ItemInsulationManager.getAppliedArmorInsulators(stack))
+            {   validateInsulator(stack, insulator, armorInsulation, unmetArmorInsulation, allUnmetInsulation);
             }
-        });
+        }
 
         if (!armorInsulation.isEmpty() || insulationVisibility.showsIfEmpty())
         {   elements.add(tooltipStartIndex, Either.right(new InsulationTooltip(armorInsulation, Insulation.Slot.ARMOR, stack, false)));
@@ -570,7 +595,7 @@ public class TooltipHandler
 
     private static void validateInsulator(ItemStack stack, InsulatorData insulator, List<InsulatorData> insulation, List<InsulatorData> unmetInsulation, List<InsulatorData> allUnmetInsulation)
     {
-        boolean isEmpty = insulator.insulation().isEmpty();
+        boolean isEmpty = !insulator.hasRenderedInsulation();
         RequirementCheck check = checkRequirement(insulator);
         if (check.passed() || check.unknown())
         {   if (!isEmpty) insulation.add(insulator);

@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEven
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
 import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
 import com.momosoftworks.coldsweat.compat.kubejs.event.*;
 import dev.latvian.mods.kubejs.event.EventGroup;
@@ -19,6 +20,7 @@ public class KubeEventHandlers
 
     public static final EventHandler REGISTER = COLD_SWEAT.server("registries", () -> ModRegistriesEventJS.class);
     public static final EventHandler REGISTER_MODIFIERS = COLD_SWEAT.server("registerTempModifiers", () -> TempModifierRegisterEventJS.class);
+    public static final EventHandler REGISTER_INSULATION_BEHAVIORS = COLD_SWEAT.startup("registerInsulationBehaviors", () -> InsulationBehaviorsEventJS.class);
     public static final EventHandler GATHER_DEFAULT_MODIFIERS = COLD_SWEAT.server("gatherDefaultModifiers", () -> DefaultModifiersEventJS.class);
 
     public static final EventHandler TEMP_CHANGED = COLD_SWEAT.common("temperatureChanged", () -> TempChangedEventJS.class);
@@ -39,6 +41,14 @@ public class KubeEventHandlers
     {
         if (REGISTER_MODIFIERS.hasListeners())
         {   REGISTER_MODIFIERS.post(new TempModifierRegisterEventJS(event));
+        }
+    }
+
+    @SubscribeEvent
+    public static void registerInsulationBehaviors(RegisterInsulationBehaviorsEvent event)
+    {
+        if (REGISTER_INSULATION_BEHAVIORS.hasListeners())
+        {   REGISTER_INSULATION_BEHAVIORS.post(new InsulationBehaviorsEventJS(event));
         }
     }
 

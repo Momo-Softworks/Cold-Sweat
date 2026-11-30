@@ -2,7 +2,9 @@ package com.momosoftworks.coldsweat.client.renderer.layer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.momosoftworks.coldsweat.ColdSweat;
-import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulation;
+import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulationBehavior;
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
+import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
 import com.momosoftworks.coldsweat.client.event.RegisterModels;
 import com.momosoftworks.coldsweat.common.item.ChameleonArmorItem;
 import net.minecraft.client.model.HumanoidModel;
@@ -55,7 +57,7 @@ public class ChameleonArmorLayer<S extends HumanoidRenderState, M extends Humano
                               -1, null, state.outlineColor, null);
 
         // Red/blue overlay, based on the adaptive insulation factor
-        double adaptiveFactor = AdaptiveInsulation.getFactorFromArmor(stack);
+        double adaptiveFactor = getAdaptiveFactor(stack);
         float alpha = (float) Math.abs(adaptiveFactor);
         if (alpha > 0)
         {
@@ -69,6 +71,17 @@ public class ChameleonArmorLayer<S extends HumanoidRenderState, M extends Humano
         {   collector.submitModel(model, state, poseStack, RenderTypes.armorEntityGlint(), light, OverlayTexture.NO_OVERLAY,
                                   -1, null, state.outlineColor, null);
         }
+    }
+
+    protected static double getAdaptiveFactor(ItemStack stack)
+    {
+        for (Insulation insulation : ItemInsulationManager.getBuiltinInsulation(stack))
+        {
+            if (insulation.getTypeId().equals(AdaptiveInsulationBehavior.TYPE))
+            {   return insulation.getDouble(AdaptiveInsulationBehavior.FACTOR);
+            }
+        }
+        return 0;
     }
 
     public enum Color
