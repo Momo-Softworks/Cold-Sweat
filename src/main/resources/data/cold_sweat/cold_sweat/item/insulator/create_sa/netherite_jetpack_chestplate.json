@@ -1,6 +1,7 @@
 {
   "required_mods": ["create", "create_sa"],
   "type": "armor",
+  "slots": 0,
   "item": {
     "items": ["create_sa:netherite_jetpack_chestplate"]
   },
@@ -17,24 +18,16 @@
         "items": ["minecraft:netherite_leggings"]
       },
       "feet": {
-        "items": [
-          "create:netherite_diving_boots",
-          "minecraft:netherite_boots"
-        ]
+        "items": ["create:netherite_diving_boots", "minecraft:netherite_boots"]
       }
     }
   },
-  "attributes": {
-    "cold_sweat:heat_dampening": [
-      {
-        "name": "cs:netherite_jetpack_chestplate",
-        "amount": 0.9,
-        "operation": "addition"
-      }
-    ]
-  },
-  "immune_temp_modifiers": {
-    "cold_sweat:water": 1.0
+  "insulation": {
+    "type": "cold_sweat:create/netherite_diving_gear",
+    "amount": 1,
+    "nbt": {
+      "heat_dampening": 0.9
+    }
   },
   "hint": {
     "key": "tooltip.hint.create_backtank"

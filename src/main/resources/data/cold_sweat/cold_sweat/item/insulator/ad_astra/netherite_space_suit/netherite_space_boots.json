@@ -1,6 +1,7 @@
 {
   "required_mods": ["ad_astra"],
   "type": "armor",
+  "slots": 0,
   "item": {
     "items": ["ad_astra:netherite_space_boots"]
   },
@@ -31,25 +32,14 @@
       }
     }
   },
-  "attributes": {
-    "cold_sweat:heat_dampening": [
-      {
-        "name": "ad_astra:netherite_space_suit_set_bonus",
-        "amount": 0.2,
-        "operation": "addition"
-      }
-    ],
-    "cold_sweat:cold_dampening": [
-      {
-        "name": "ad_astra:netherite_space_suit_set_bonus",
-        "amount": 0.2,
-        "operation": "addition"
-      }
-    ]
-  },
-  "immune_temp_modifiers": {
-    "cold_sweat:blocks": 1.0,
-    "cold_sweat:water": 1.0
+  "insulation": {
+    "type": "cold_sweat:ad_astra/space_suit",
+    "amount": 1,
+    "nbt": {
+      "dampening": 0.2,
+      "block_immunity": 1.0,
+      "water_immunity": 1.0
+    }
   },
   "hint": {
     "key": "tooltip.hint.astra_space_suit"

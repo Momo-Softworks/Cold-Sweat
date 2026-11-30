@@ -1,6 +1,8 @@
 package com.momosoftworks.coldsweat.compat.kubejs;
 
 import com.google.common.collect.Multimap;
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
+import com.momosoftworks.coldsweat.compat.kubejs.event.InsulationBehaviorsEventJS;
 import com.momosoftworks.coldsweat.api.event.common.insulation.InsulateItemEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChangedEvent;
@@ -25,6 +27,7 @@ public class KubeEventHandlers
 
     public static final EventHandler REGISTER = COLD_SWEAT.server("registries", () -> ModRegistriesEventJS.class);
     public static final EventHandler REGISTER_MODIFIERS = COLD_SWEAT.server("registerTempModifiers", () -> TempModifierRegisterEventJS.class);
+    public static final EventHandler REGISTER_INSULATION_BEHAVIORS = COLD_SWEAT.startup("registerInsulationBehaviors", () -> InsulationBehaviorsEventJS.class);
     public static final EventHandler GATHER_DEFAULT_MODIFIERS = COLD_SWEAT.server("gatherDefaultModifiers", () -> DefaultModifiersEventJS.class);
 
     public static final EventHandler TEMP_CHANGED = COLD_SWEAT.common("temperatureChanged", () -> TempChangedEventJS.class);
@@ -41,6 +44,7 @@ public class KubeEventHandlers
         KubeEventSignatures.TEMPERATURE_CHANGED.register(KubeEventHandlers::onTemperatureChanged);
         KubeEventSignatures.INSULATE_ITEM.register(KubeEventHandlers::onInsulateItem);
         KubeEventSignatures.ADD_MODIFIER.register(KubeEventHandlers::onTempModifierAdd);
+        KubeEventSignatures.REGISTER_INSULATION_BEHAVIORS.register(KubeEventHandlers::registerInsulationBehaviors);
     }
 
     private static void buildRegistries(LoadRegistriesEvent.Pre event)
@@ -54,6 +58,13 @@ public class KubeEventHandlers
     {
         if (REGISTER_MODIFIERS.hasListeners())
         {   REGISTER_MODIFIERS.post(new TempModifierRegisterEventJS(event));
+        }
+    }
+
+    private static void registerInsulationBehaviors(RegisterInsulationBehaviorsEvent event)
+    {
+        if (REGISTER_INSULATION_BEHAVIORS.hasListeners())
+        {   REGISTER_INSULATION_BEHAVIORS.post(new InsulationBehaviorsEventJS(event));
         }
     }
 

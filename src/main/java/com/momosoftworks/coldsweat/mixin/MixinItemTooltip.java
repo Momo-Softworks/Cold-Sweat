@@ -3,18 +3,22 @@ package com.momosoftworks.coldsweat.mixin;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.MultimapBuilder;
-import com.mojang.datafixers.util.Pair;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
 import com.momosoftworks.coldsweat.client.gui.tooltip.util.RequirementCheck;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
+import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -27,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @Mixin(ItemStack.class)
@@ -41,43 +46,44 @@ public class MixinItemTooltip
     {
         ItemStack stack = (ItemStack) (Object) this;
 
-        // Add insulation attributes to tooltip
-        AttributeModifierMap insulatorAttributes = new AttributeModifierMap();
-        AttributeModifierMap unmetInsulatorAttributes = new AttributeModifierMap();
-        for (InsulatorData insulator : ConfigSettings.INSULATION_ITEMS.get().get(stack.getItem()))
-        {
-            RequirementCheck check = TooltipHandler.checkRequirement(insulator);
-            if (check.passed() || check.unknown())
-            {   insulatorAttributes.putAll(insulator.attributes());
-            }
-            else unmetInsulatorAttributes.putAll(insulator.attributes());
-        }
-        if (!insulatorAttributes.isEmpty() || !unmetInsulatorAttributes.isEmpty())
-        {
-            tooltip.add(CommonComponents.EMPTY);
-            tooltip.add(Component.translatable("item.modifiers.insulation").withStyle(ChatFormatting.GRAY));
-            TooltipHandler.addModifierTooltipLines(tooltip, insulatorAttributes, true, false);
-            TooltipHandler.addModifierTooltipLines(tooltip, unmetInsulatorAttributes, true, true);
-        }
+        clearArmorEffects();
 
-        // Add curio attributes to tooltip
-        AttributeModifierMap curioAttributes = new AttributeModifierMap();
-        AttributeModifierMap unmetCurioAttributes = new AttributeModifierMap();
-        for (InsulatorData insulator : ConfigSettings.INSULATING_CURIOS.get().get(stack.getItem()))
-        {
-            RequirementCheck check = TooltipHandler.checkRequirement(insulator);
-            if (check.passed() || check.unknown())
-            {   curioAttributes.putAll(insulator.attributes());
-            }
-            else unmetCurioAttributes.putAll(insulator.attributes());
-        }
-        if (!curioAttributes.isEmpty() || !unmetCurioAttributes.isEmpty())
+        // Add insulation effects to tooltip
+        addInsulatorSection(tooltip, ItemInsulationManager.getTooltipContexts(stack, ConfigSettings.INSULATION_ITEMS.get().get(stack.getItem()), player), stack, "item.modifiers.insulation");
+        // Add curio effects to tooltip
+        addInsulatorSection(tooltip, ItemInsulationManager.getTooltipContexts(stack, ConfigSettings.INSULATING_CURIOS.get().get(stack.getItem()), player), stack, "item.modifiers.curio");
+    }
+
+    private static void addInsulatorSection(List<Component> tooltip, List<InsulationContext> contexts, ItemStack stack, String titleKey)
+    {
+        List<InsulationContext> met = new ArrayList<>();
+        List<InsulationContext> unmet = new ArrayList<>();
+        splitByRequirement(contexts, stack, met, unmet);
+
+        AttributeModifierMap attributes = new AttributeModifierMap(sumModifiers(met, "cold_sweat:insulation"));
+        AttributeModifierMap unmetAttributes = new AttributeModifierMap(sumModifiers(unmet, "cold_sweat:insulation/unmet"));
+        Map<ResourceLocation, Double> immunities = sumImmunities(met);
+        Map<ResourceLocation, Double> unmetImmunities = sumImmunities(unmet);
+        Map<InsulationTypeData.DamageTypeKey, Double> damage = sumDamageOffsets(met);
+        Map<InsulationTypeData.DamageTypeKey, Double> unmetDamage = sumDamageOffsets(unmet);
+        if (!attributes.isEmpty() || !unmetAttributes.isEmpty() || !immunities.isEmpty() || !unmetImmunities.isEmpty()
+        || !damage.isEmpty() || !unmetDamage.isEmpty())
         {
             tooltip.add(CommonComponents.EMPTY);
-            tooltip.add(Component.translatable("item.modifiers.curio").withStyle(ChatFormatting.GRAY));
-            TooltipHandler.addModifierTooltipLines(tooltip, curioAttributes, true, false);
-            TooltipHandler.addModifierTooltipLines(tooltip, unmetCurioAttributes, true, true);
+            tooltip.add(Component.translatable(titleKey).withStyle(ChatFormatting.GRAY));
+            TooltipHandler.addModifierTooltipLines(tooltip, attributes, true, false);
+            TooltipHandler.addModifierTooltipLines(tooltip, unmetAttributes, true, true);
+            addEffectLines(tooltip, immunities, unmetImmunities, damage, unmetDamage);
         }
+    }
+
+    private static void addEffectLines(List<Component> tooltip, Map<ResourceLocation, Double> immunities, Map<ResourceLocation, Double> unmetImmunities,
+                                       Map<InsulationTypeData.DamageTypeKey, Double> damage, Map<InsulationTypeData.DamageTypeKey, Double> unmetDamage)
+    {
+        TooltipHandler.addImmunityTooltipLines(tooltip, immunities, true, false);
+        TooltipHandler.addImmunityTooltipLines(tooltip, unmetImmunities, true, true);
+        TooltipHandler.addDamageMultiplierTooltipLines(tooltip, damage, true, false);
+        TooltipHandler.addDamageMultiplierTooltipLines(tooltip, unmetDamage, true, true);
     }
 
     private static EquipmentSlot CURRENT_SLOT_QUERY = null;
@@ -92,6 +98,12 @@ public class MixinItemTooltip
 
     private static Multimap<Attribute, AttributeModifier> INSULATION_MODIFIERS = HashMultimap.create();
     private static Multimap<Attribute, AttributeModifier> UNMET_MODIFIERS = HashMultimap.create();
+    private static final AttributeModifierMap ZERO_ARMOR_MODIFIERS = new AttributeModifierMap();
+    private static final AttributeModifierMap UNMET_ZERO_ARMOR_MODIFIERS = new AttributeModifierMap();
+    private static final Map<ResourceLocation, Double> ARMOR_IMMUNITIES = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, Double> UNMET_ARMOR_IMMUNITIES = new LinkedHashMap<>();
+    private static final Map<InsulationTypeData.DamageTypeKey, Double> ARMOR_DAMAGE = new LinkedHashMap<>();
+    private static final Map<InsulationTypeData.DamageTypeKey, Double> UNMET_ARMOR_DAMAGE = new LinkedHashMap<>();
 
     @ModifyVariable(method = "getTooltipLines", at = @At(value = "STORE", ordinal = 0), ordinal = 0)
     private Multimap<Attribute, AttributeModifier> modifyAttributeModifiers(Multimap<Attribute, AttributeModifier> original, Player player, TooltipFlag advanced)
@@ -101,44 +113,144 @@ public class MixinItemTooltip
         Multimap<Attribute, AttributeModifier> modifiers = MultimapBuilder.linkedHashKeys().arrayListValues().build(original);
         if (LivingEntity.getEquipmentSlotForItem(stack) == CURRENT_SLOT_QUERY)
         {
-            for (InsulatorData insulator : ConfigSettings.INSULATING_ARMORS.get().get(stack.getItem()))
-            {
-                RequirementCheck check = TooltipHandler.checkRequirement(insulator);
-                if (check.passed() || check.unknown())
-                {   INSULATION_MODIFIERS.putAll(insulator.attributes().getMap());
-                }
-                else
-                {
-                    if (insulator.hideIfUnmet(stack))
-                    {   continue;
-                    }
-                    UNMET_MODIFIERS.putAll(insulator.attributes().getMap());
-                }
-                modifiers.putAll(insulator.attributes().getMap());
-            }
-            ItemInsulationManager.getInsulationCap(stack).ifPresent(cap ->
-            {
-                cap.getInsulation().stream().map(Pair::getFirst).forEach(item ->
-                {
-                    for (InsulatorData insulator : ConfigSettings.INSULATION_ITEMS.get().get(item.getItem()))
-                    {
-                        RequirementCheck check = TooltipHandler.checkRequirement(insulator);
-                        if (check.passed() || check.unknown())
-                        {   INSULATION_MODIFIERS.putAll(insulator.attributes().getMap());
-                        }
-                        else
-                        {
-                            if (insulator.hideIfUnmet(stack))
-                            {   continue;
-                            }
-                            UNMET_MODIFIERS.putAll(insulator.attributes().getMap());
-                        }
-                        modifiers.putAll(insulator.attributes().getMap());
-                    }
-                });
+            List<InsulatorData> insulators = new ArrayList<>(ConfigSettings.INSULATING_ARMORS.get().get(stack.getItem()));
+            ItemInsulationManager.getInsulationCap(stack).ifPresent(cap -> insulators.addAll(cap.getInsulators()));
+            List<InsulationContext> met = new ArrayList<>();
+            List<InsulationContext> unmet = new ArrayList<>();
+            splitByRequirement(ItemInsulationManager.getTooltipContexts(stack, insulators, player), stack, met, unmet);
+
+            // Vanilla doesn't show 0-amount modifiers, so they're added with the other effects
+            sumModifiers(met, "cold_sweat:insulation").forEach((attribute, modifier) ->
+            {   (modifier.getAmount() == 0 ? ZERO_ARMOR_MODIFIERS.getMap() : INSULATION_MODIFIERS).put(attribute, modifier);
             });
+            sumModifiers(unmet, "cold_sweat:insulation/unmet").forEach((attribute, modifier) ->
+            {   (modifier.getAmount() == 0 ? UNMET_ZERO_ARMOR_MODIFIERS.getMap() : UNMET_MODIFIERS).put(attribute, modifier);
+            });
+            modifiers.putAll(INSULATION_MODIFIERS);
+            modifiers.putAll(UNMET_MODIFIERS);
+            ARMOR_IMMUNITIES.putAll(sumImmunities(met));
+            UNMET_ARMOR_IMMUNITIES.putAll(sumImmunities(unmet));
+            ARMOR_DAMAGE.putAll(sumDamageOffsets(met));
+            UNMET_ARMOR_DAMAGE.putAll(sumDamageOffsets(unmet));
         }
         return modifiers;
+    }
+
+    /**
+     * Sorts contexts by whether their insulator's requirements are met, dropping unmet ones that should be hidden
+     */
+    private static void splitByRequirement(List<InsulationContext> contexts, ItemStack stack, List<InsulationContext> met, List<InsulationContext> unmet)
+    {
+        for (InsulationContext context : contexts)
+        {
+            InsulatorData insulator = context.insulation().getInsulatorParent();
+            if (insulator == null) continue;
+            RequirementCheck check = TooltipHandler.checkRequirement(insulator);
+            if (check.passed() || check.unknown())
+            {   met.add(context);
+            }
+            else if (!insulator.hideIfUnmet(stack))
+            {   unmet.add(context);
+            }
+        }
+    }
+
+    /**
+     * @return One modifier per attribute & operation, instead of one per insulation instance
+     */
+    private static Multimap<Attribute, AttributeModifier> sumModifiers(List<InsulationContext> contexts, String name)
+    {
+        AttributeModifier.Operation[] operations = AttributeModifier.Operation.values();
+        // Null if no modifier has the operation, so modifiers that sum to 0 are still shown
+        Map<Attribute, Double[]> sums = new LinkedHashMap<>();
+        for (InsulationContext context : contexts)
+        {
+            context.getAttributeModifiers().getMap().forEach((attribute, modifier) ->
+            {
+                Double[] amounts = sums.computeIfAbsent(attribute, k -> new Double[operations.length]);
+                int index = modifier.getOperation().ordinal();
+                amounts[index] = (amounts[index] == null ? 0 : amounts[index]) + modifier.getAmount();
+            });
+        }
+        Multimap<Attribute, AttributeModifier> summed = MultimapBuilder.linkedHashKeys().arrayListValues().build();
+        sums.forEach((attribute, amounts) ->
+        {
+            for (AttributeModifier.Operation operation : operations)
+            {
+                Double amount = amounts[operation.ordinal()];
+                if (amount != null)
+                {
+                    UUID uuid = UUID.nameUUIDFromBytes((name + "|" + attribute.getDescriptionId() + "|" + operation).getBytes(StandardCharsets.UTF_8));
+                    summed.put(attribute, new AttributeModifier(uuid, name, amount, operation));
+                }
+            }
+        });
+        return summed;
+    }
+
+    private static Map<ResourceLocation, Double> sumImmunities(List<InsulationContext> contexts)
+    {
+        Map<ResourceLocation, Double> immunities = new LinkedHashMap<>();
+        for (InsulationContext context : contexts)
+        {   context.getModifierImmunities().forEach((id, immunity) -> immunities.merge(id, immunity, Double::sum));
+        }
+        return immunities;
+    }
+
+    private static Map<InsulationTypeData.DamageTypeKey, Double> sumDamageOffsets(List<InsulationContext> contexts)
+    {
+        Map<InsulationTypeData.DamageTypeKey, Double> offsets = new LinkedHashMap<>();
+        for (InsulationContext context : contexts)
+        {   context.getDamageMultiplierOffsets().forEach((damage, offset) -> offsets.merge(damage, offset, Double::sum));
+        }
+        return offsets;
+    }
+
+    private static void clearArmorEffects()
+    {
+        ZERO_ARMOR_MODIFIERS.clear();
+        UNMET_ZERO_ARMOR_MODIFIERS.clear();
+        ARMOR_IMMUNITIES.clear();
+        UNMET_ARMOR_IMMUNITIES.clear();
+        ARMOR_DAMAGE.clear();
+        UNMET_ARMOR_DAMAGE.clear();
+    }
+
+    // Effects vanilla doesn't show are added to the armor's section after vanilla builds it
+    @Inject(method = "getTooltipLines",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;hasTag()Z", ordinal = 0),
+            slice = @Slice(from = @At(value = "FIELD", target = "Lnet/minecraft/world/item/ItemStack$TooltipPart;MODIFIERS:Lnet/minecraft/world/item/ItemStack$TooltipPart;")),
+            locals = LocalCapture.CAPTURE_FAILHARD)
+    private void injectAfterAttributes(Player player, TooltipFlag advanced, CallbackInfoReturnable<List<Component>> cir,
+                                       List<Component> tooltip)
+    {
+        if (ZERO_ARMOR_MODIFIERS.isEmpty() && UNMET_ZERO_ARMOR_MODIFIERS.isEmpty()
+        && ARMOR_IMMUNITIES.isEmpty() && UNMET_ARMOR_IMMUNITIES.isEmpty() && ARMOR_DAMAGE.isEmpty() && UNMET_ARMOR_DAMAGE.isEmpty())
+        {   return;
+        }
+        String titleKey = "item.modifiers." + LivingEntity.getEquipmentSlotForItem(stack).getName();
+        int titleIndex = CSMath.getIndexOf(tooltip, line -> line.getContents() instanceof TranslatableContents contents && contents.getKey().equals(titleKey));
+        int index;
+        if (titleIndex == -1)
+        {
+            tooltip.add(CommonComponents.EMPTY);
+            tooltip.add(Component.translatable(titleKey).withStyle(ChatFormatting.GRAY));
+            index = tooltip.size();
+        }
+        else
+        {
+            // Find the end of the section
+            index = titleIndex + 1;
+            while (index < tooltip.size() && !tooltip.get(index).getString().isEmpty())
+            {   index++;
+            }
+        }
+        List<Component> lines = new ArrayList<>();
+        TooltipHandler.addModifierTooltipLines(lines, ZERO_ARMOR_MODIFIERS, true, false);
+        TooltipHandler.addModifierTooltipLines(lines, UNMET_ZERO_ARMOR_MODIFIERS, true, true);
+        addEffectLines(lines, ARMOR_IMMUNITIES, UNMET_ARMOR_IMMUNITIES, ARMOR_DAMAGE, UNMET_ARMOR_DAMAGE);
+        tooltip.addAll(index, lines);
+        clearArmorEffects();
     }
 
     private static Attribute ATTRIBUTE = null;
