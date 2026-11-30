@@ -1,0 +1,209 @@
+package com.momosoftworks.coldsweat.client.gui;
+
+import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * A stand-in for the class of the same name in Minecraft 1.20+, so GUI code can be shared between versions
+ */
+@OnlyIn(Dist.CLIENT)
+public class GuiGraphics
+{
+    private final PoseStack poseStack;
+
+    public GuiGraphics(PoseStack poseStack)
+    {   this.poseStack = poseStack;
+    }
+
+    public PoseStack pose()
+    {   return poseStack;
+    }
+
+    public MultiBufferSource.BufferSource bufferSource()
+    {   return Minecraft.getInstance().renderBuffers().bufferSource();
+    }
+
+    public void flush()
+    {   this.bufferSource().endBatch();
+    }
+
+    public void setColor(float red, float green, float blue, float alpha)
+    {   RenderSystem.setShaderColor(red, green, blue, alpha);
+    }
+
+    public void enableScissor(int minX, int minY, int maxX, int maxY)
+    {
+        Window window = Minecraft.getInstance().getWindow();
+        double scale = window.getGuiScale();
+        RenderSystem.enableScissor((int) (minX * scale), (int) (window.getHeight() - maxY * scale),
+                                   Math.max(0, (int) ((maxX - minX) * scale)), Math.max(0, (int) ((maxY - minY) * scale)));
+    }
+
+    public void disableScissor()
+    {   RenderSystem.disableScissor();
+    }
+
+    public void fill(int minX, int minY, int maxX, int maxY, int color)
+    {   GuiComponent.fill(poseStack, minX, minY, maxX, maxY, color);
+    }
+
+    public void fill(int minX, int minY, int maxX, int maxY, int z, int color)
+    {
+        poseStack.pushPose();
+        poseStack.translate(0, 0, z);
+        this.fill(minX, minY, maxX, maxY, color);
+        poseStack.popPose();
+    }
+
+    public void renderOutline(int x, int y, int width, int height, int color)
+    {
+        this.fill(x, y, x + width, y + 1, color);
+        this.fill(x, y + height - 1, x + width, y + height, color);
+        this.fill(x, y + 1, x + 1, y + height - 1, color);
+        this.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
+    }
+
+    public int drawString(Font font, String text, int x, int y, int color)
+    {   return this.drawString(font, text, x, y, color, true);
+    }
+
+    public int drawString(Font font, String text, int x, int y, int color, boolean shadow)
+    {   return shadow ? font.drawShadow(poseStack, text, x, y, color) : font.draw(poseStack, text, x, y, color);
+    }
+
+    public int drawString(Font font, FormattedCharSequence text, int x, int y, int color)
+    {   return this.drawString(font, text, x, y, color, true);
+    }
+
+    public int drawString(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow)
+    {   return shadow ? font.drawShadow(poseStack, text, x, y, color) : font.draw(poseStack, text, x, y, color);
+    }
+
+    public int drawString(Font font, Component text, int x, int y, int color)
+    {   return this.drawString(font, text, x, y, color, true);
+    }
+
+    public int drawString(Font font, Component text, int x, int y, int color, boolean shadow)
+    {   return this.drawString(font, text.getVisualOrderText(), x, y, color, shadow);
+    }
+
+    public void drawCenteredString(Font font, String text, int x, int y, int color)
+    {   this.drawString(font, text, x - font.width(text) / 2, y, color);
+    }
+
+    public void drawCenteredString(Font font, Component text, int x, int y, int color)
+    {   this.drawCenteredString(font, text.getVisualOrderText(), x, y, color);
+    }
+
+    public void drawCenteredString(Font font, FormattedCharSequence text, int x, int y, int color)
+    {   this.drawString(font, text, x - font.width(text) / 2, y, color);
+    }
+
+    public void blit(int x, int y, int z, int width, int height, TextureAtlasSprite sprite)
+    {   this.blit(x, y, z, width, height, sprite, 1, 1, 1, 1);
+    }
+
+    public void blit(int x, int y, int z, int width, int height, TextureAtlasSprite sprite, float red, float green, float blue, float alpha)
+    {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, sprite.atlas().location());
+        RenderSystem.setShaderColor(red, green, blue, alpha);
+        RenderSystem.enableBlend();
+        GuiComponent.blit(poseStack, x, y, z, width, height, sprite);
+        RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    public void blit(ResourceLocation texture, int x, int y, int u, int v, int width, int height)
+    {   this.blit(texture, x, y, 0, u, v, width, height, 256, 256);
+    }
+
+    public void blit(ResourceLocation texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight)
+    {   this.blit(texture, x, y, width, height, u, v, width, height, textureWidth, textureHeight);
+    }
+
+    public void blit(ResourceLocation texture, int x, int y, int z, float u, float v, int width, int height, int textureWidth, int textureHeight)
+    {
+        RenderSystem.setShaderTexture(0, texture);
+        GuiComponent.blit(poseStack, x, y, z, u, v, width, height, textureWidth, textureHeight);
+    }
+
+    public void blit(ResourceLocation texture, int x, int y, int width, int height, float u, float v, int uWidth, int vHeight, int textureWidth, int textureHeight)
+    {
+        RenderSystem.setShaderTexture(0, texture);
+        GuiComponent.blit(poseStack, x, y, width, height, u, v, uWidth, vHeight, textureWidth, textureHeight);
+    }
+
+    /**
+     * Draws a 256x256 texture's corners as they are, and repeats its edges and center to fill the given size
+     */
+    public void blitNineSliced(ResourceLocation texture, int x, int y, int width, int height, int cornerWidth, int cornerHeight,
+                               int uWidth, int vHeight, int u, int v)
+    {
+        cornerWidth = Math.min(cornerWidth, width / 2);
+        cornerHeight = Math.min(cornerHeight, height / 2);
+        int[] xs = {x, x + cornerWidth, x + width - cornerWidth, x + width};
+        int[] ys = {y, y + cornerHeight, y + height - cornerHeight, y + height};
+        int[] us = {u, u + cornerWidth, u + uWidth - cornerWidth, u + uWidth};
+        int[] vs = {v, v + cornerHeight, v + vHeight - cornerHeight, v + vHeight};
+        for (int i = 0; i < 3; i++)
+        {
+            for (int j = 0; j < 3; j++)
+            {   this.blitRepeating(texture, xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j], us[i], vs[j], us[i + 1] - us[i], vs[j + 1] - vs[j]);
+            }
+        }
+    }
+
+    public void blitRepeating(ResourceLocation texture, int x, int y, int width, int height, int u, int v, int uWidth, int vHeight)
+    {
+        if (uWidth <= 0 || vHeight <= 0) return;
+        for (int i = 0; i < width; i += uWidth)
+        {
+            for (int j = 0; j < height; j += vHeight)
+            {   this.blit(texture, x + i, y + j, u, v, Math.min(uWidth, width - i), Math.min(vHeight, height - j));
+            }
+        }
+    }
+
+    public void renderItem(ItemStack stack, int x, int y)
+    {
+        // Item rendering ignores the pose stack
+        PoseStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushPose();
+        modelView.mulPoseMatrix(poseStack.last().pose());
+        RenderSystem.applyModelViewMatrix();
+        Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(stack, x, y);
+        modelView.popPose();
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    public void renderTooltip(Font font, List<Component> lines, Optional<TooltipComponent> image, int x, int y)
+    {
+        Screen screen = Minecraft.getInstance().screen;
+        if (screen != null)
+        {   screen.renderTooltip(poseStack, lines, image, x, y, font);
+        }
+    }
+
+    public void renderTooltip(Font font, Component text, int x, int y)
+    {   this.renderTooltip(font, List.of(text), Optional.empty(), x, y);
+    }
+}

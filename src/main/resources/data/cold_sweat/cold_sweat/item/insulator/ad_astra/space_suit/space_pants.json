@@ -1,8 +1,7 @@
 {
-  "required_mods": [
-    "ad_astra"
-  ],
+  "required_mods": ["ad_astra"],
   "type": "armor",
+  "slots": 0,
   "item": {
     "items": ["ad_astra:space_pants"]
   },
@@ -33,21 +32,12 @@
       }
     }
   },
-  "attributes": {
-    "cold_sweat:heat_dampening": [
-      {
-        "name": "ad_astra:space_suit_set_bonus",
-        "amount": 0.15,
-        "operation": "addition"
-      }
-    ],
-    "cold_sweat:cold_dampening": [
-      {
-        "name": "ad_astra:space_suit_set_bonus",
-        "amount": 0.15,
-        "operation": "addition"
-      }
-    ]
+  "insulation": {
+    "type": "cold_sweat:ad_astra/space_suit",
+    "amount": 1,
+    "nbt": {
+      "dampening": 0.15
+    }
   },
   "hint": {
     "key": "tooltip.hint.astra_space_suit"

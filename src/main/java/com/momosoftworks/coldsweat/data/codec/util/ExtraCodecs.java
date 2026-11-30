@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 public class ExtraCodecs
 {
     /**
-     * A more lenient Double codec that can take in Integer values without exploding
+     * A more lenient Double codec that can take in Integer values without failing
      */
     public static final Codec<Double> DOUBLE = new Codec<Number>()
     {
@@ -44,6 +44,43 @@ public class ExtraCodecs
         {   return "Double";
         }
     }.xmap(Number::doubleValue, n -> n);
+
+    /**
+     * Like {@link Codec#optionalFieldOf(String, Object)}, but fails if the field is present but invalid, instead of using the default.
+     */
+    public static <A> MapCodec<A> strictOptionalField(Codec<A> codec, String name, A defaultValue)
+    {
+        return new MapCodec<>()
+        {
+            @Override
+            public <T> DataResult<A> decode(DynamicOps<T> ops, MapLike<T> input)
+            {
+                T value = input.get(name);
+                if (value == null)
+                {   return DataResult.success(defaultValue);
+                }
+                DataResult<A> result = codec.parse(ops, value);
+                // Discard the partial result, so callers can't load a half-decoded value
+                return result.error().<DataResult<A>>map(error -> DataResult.error("Invalid \"" + name + "\": " + error.message()))
+                             .orElse(result);
+            }
+
+            @Override
+            public <T> RecordBuilder<T> encode(A input, DynamicOps<T> ops, RecordBuilder<T> prefix)
+            {   return Objects.equals(input, defaultValue) ? prefix : prefix.add(name, codec.encodeStart(ops, input));
+            }
+
+            @Override
+            public <T> Stream<T> keys(DynamicOps<T> ops)
+            {   return Stream.of(ops.createString(name));
+            }
+
+            @Override
+            public String toString()
+            {   return "StrictOptionalField[" + name + ": " + codec + "]";
+            }
+        };
+    }
 
     public static Codec<Object> anyOf(Codec<?>... codecs)
     {

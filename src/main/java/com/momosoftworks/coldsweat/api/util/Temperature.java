@@ -469,6 +469,8 @@ public class Temperature
      * {@link #HEAT_RESISTANCE}: Resistance to heat temperature-related damage. <br>
      * {@link #COLD_DAMPENING}: Changes the rate of body temperature increase. <br>
      * {@link #HEAT_DAMPENING}: Changes the rate of body temperature decrease. <br>
+     * {@link #COLD_INSULATION}: Divides the rate of body temperature decrease by (1 + insulation / 2). <br>
+     * {@link #HEAT_INSULATION}: Divides the rate of body temperature increase by (1 + insulation / 2). <br>
      */
     public enum Trait implements StringRepresentable
     {
@@ -483,7 +485,9 @@ public class Temperature
         COLD_RESISTANCE("cold_resistance", true, true, true),
         HEAT_RESISTANCE("heat_resistance", true, true, true),
         COLD_DAMPENING("cold_dampening", true, true, true),
-        HEAT_DAMPENING("heat_dampening", true, true, true);
+        HEAT_DAMPENING("heat_dampening", true, true, true),
+        COLD_INSULATION("cold_insulation", true, true, true),
+        HEAT_INSULATION("heat_insulation", true, true, true);
 
         public static final Codec<Trait> CODEC = ExtraCodecs.enumIgnoreCase(values());
 
