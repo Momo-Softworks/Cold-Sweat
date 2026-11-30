@@ -3,6 +3,8 @@ package com.momosoftworks.coldsweat.config;
 import com.google.common.io.Files;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.ColdSweat;
+import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.compat.CompatManager;
@@ -10,13 +12,19 @@ import com.momosoftworks.coldsweat.config.spec.CSConfigSpec;
 import com.momosoftworks.coldsweat.config.spec.ItemSettingsConfig;
 import com.momosoftworks.coldsweat.config.spec.MainSettingsConfig;
 import com.momosoftworks.coldsweat.config.spec.WorldSettingsConfig;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.util.math.CSMath;
+import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraftforge.fml.loading.FMLPaths;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -334,12 +342,100 @@ public class ModUpdater
             WorldSettingsConfig.BIOME_TEMPERATURES.set(biomeTemps);
         }
 
+        /*
+         2.4.6
+         */
+        if (isBehind(configVersion, "2.4.6"))
+        {
+            convertLegacyInsulators(ItemSettingsConfig.INSULATION_ITEMS, Insulation.Slot.ITEM);
+            convertLegacyInsulators(ItemSettingsConfig.INSULATING_ARMOR, Insulation.Slot.ARMOR);
+            if (ItemSettingsConfig.INSULATING_CURIOS != null)
+            {   convertLegacyInsulators(ItemSettingsConfig.INSULATING_CURIOS, Insulation.Slot.CURIO);
+            }
+        }
+
         // Update config version
         MainSettingsConfig.VERSION.set(version);
 
         MainSettingsConfig.save();
         ItemSettingsConfig.save();
         WorldSettingsConfig.save();
+    }
+
+    // Default adaptation speed of the old adaptive insulation, matching the adaptive type's default
+    private static final double LEGACY_ADAPTATION_SPEED = 0.0085;
+
+    private static void convertLegacyInsulators(CSConfigSpec.ConfigValue<List<? extends List<?>>> config, Insulation.Slot slot)
+    {
+        List<List<?>> entries = new ArrayList<>();
+        for (List<?> entry : config.get())
+        {
+            List<List<?>> converted = entry.size() >= 3 && !(entry.get(1) instanceof String)
+                                      ? convertLegacyInsulator(entry, slot)
+                                      : null;
+            if (converted != null) entries.addAll(converted);
+            else entries.add(entry);
+        }
+        config.set(entries);
+    }
+
+    // Returns null if the entry can't be expressed in the current format
+    @Nullable
+    private static List<List<?>> convertLegacyInsulator(List<?> entry, Insulation.Slot slot)
+    {
+        if (entry.size() > 4 && entry.get(4) instanceof String itemNbt && !itemNbt.isBlank()
+        && !NBTHelper.parseCompoundNbt(itemNbt).isEmpty())
+        {   ColdSweat.LOGGER.warn("Couldn't convert legacy insulator {}: item NBT requirements can only be defined with JSON", entry);
+            return null;
+        }
+        List<ConfiguredInsulation> pieces = InsulatorData.fromLegacyToml(entry);
+        if (pieces == null || pieces.isEmpty())
+        {   ColdSweat.LOGGER.warn("Couldn't convert legacy insulator {}: no valid insulation values", entry);
+            return null;
+        }
+        // Group identical pieces so they become cells of one entry
+        Map<ConfiguredInsulation, Integer> groups = new LinkedHashMap<>();
+        pieces.forEach(piece -> groups.merge(piece, 1, Integer::sum));
+
+        boolean fillSlots = entry.size() <= 5 || !(entry.get(5) instanceof Boolean fill) || fill;
+        if (!fillSlots && slot == Insulation.Slot.ITEM && groups.size() > 1)
+        {   ColdSweat.LOGGER.warn("Couldn't convert legacy insulator {}: a sewable insulator with multiple insulation types must fill one slot per type", entry);
+            return null;
+        }
+
+        List<List<?>> converted = new ArrayList<>();
+        groups.forEach((piece, count) ->
+        {
+            // Amounts above 1 are spread evenly across multiple cells
+            int cellsPerPiece = Math.max(1, (int) Math.ceil(Math.abs(piece.getAmount())));
+            int cells = count * cellsPerPiece;
+            ResourceLocation typeId = piece.getTypeId();
+            CompoundTag nbt = piece.getNBT().copy();
+            if (nbt.getDouble("adaptation_speed") == LEGACY_ADAPTATION_SPEED)
+            {   nbt.remove("adaptation_speed");
+            }
+
+            List<Object> newEntry = new ArrayList<>(List.of(entry.get(0),
+                                                            typeId.getNamespace().equals(ColdSweat.MOD_ID) ? typeId.getPath() : typeId.toString(),
+                                                            simplifyNumber(piece.getAmount() / cellsPerPiece),
+                                                            cells));
+            if (!fillSlots)
+            {   newEntry.add(slot == Insulation.Slot.ARMOR ? 0 : 1);
+            }
+            else if (!nbt.isEmpty())
+            {   newEntry.add(cells);
+            }
+            if (!nbt.isEmpty())
+            {   newEntry.add(nbt.toString());
+            }
+            converted.add(newEntry);
+        });
+        ColdSweat.LOGGER.info("Converted legacy insulator {} to {}", entry, converted);
+        return converted;
+    }
+
+    private static Number simplifyNumber(double value)
+    {   return value == Math.rint(value) ? (Number) (int) value : (Number) value;
     }
 
     public static void updateFileNames()

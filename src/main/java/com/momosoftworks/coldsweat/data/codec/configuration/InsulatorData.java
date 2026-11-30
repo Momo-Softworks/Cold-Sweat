@@ -272,43 +272,59 @@ public class InsulatorData extends ConfigData implements RequirementHolder
         }
 
         // Legacy format: ["item_id", cold, heat, *"static"/"adaptive", *"{nbt}", *fillSlots]
-        boolean adaptive = entry.size() > 3 && entry.get(3).equals("adaptive");
-
-        List<ConfiguredInsulation> pieces = new ArrayList<>();
-        if (!adaptive)
-        {
-            // Error checking
-            if (!(entry.get(1) instanceof Number || entry.get(1) instanceof List<?> list && list.stream().allMatch(val -> val instanceof Number)))
-            {   ColdSweat.LOGGER.error("Error parsing {} insulator config: invalid cold insulation value: {}", slot.getSerializedName(), entry.get(1));
-                return null;
-            }
-            if (!(entry.get(2) instanceof Number || entry.get(2) instanceof List<?> list && list.stream().allMatch(val -> val instanceof Number)))
-            {   ColdSweat.LOGGER.error("Error parsing {} insulator config: invalid heat insulation value: {}", slot.getSerializedName(), entry.get(2));
-                return null;
-            }
-            // Combine lists of cold & hot insulation
-            List<Number> insulVal1 = entry.get(1) instanceof List ? (List<Number>) entry.get(1) : List.of((Number) entry.get(1));
-            List<Number> insulVal2 = entry.get(2) instanceof List ? (List<Number>) entry.get(2) : List.of((Number) entry.get(2));
-            List<LegacyStatic> coldList = insulVal1.stream().map(val -> new LegacyStatic(val.doubleValue(), 0)).collect(Collectors.toList());
-            List<LegacyStatic> hotList = insulVal2.stream().map(val -> new LegacyStatic(0, val.doubleValue())).collect(Collectors.toList());
-            for (LegacyStatic value : combineLegacy(coldList, hotList))
-            {   pieces.addAll(fromLegacyStatic(value.cold(), value.heat()));
-            }
-        }
-        else
-        {   pieces.addAll(fromLegacyAdaptive(((Number) entry.get(1)).doubleValue(), ((Number) entry.get(2)).doubleValue()));
+        List<ConfiguredInsulation> legacyInsulation = fromLegacyToml(entry);
+        if (legacyInsulation == null)
+        {   ColdSweat.LOGGER.error("Error parsing {} insulator config: invalid insulation values: {}", slot.getSerializedName(), entry);
+            return null;
         }
 
         CompoundTag tag = entry.size() > 4 ? NBTHelper.parseCompoundNbt((String) entry.get(4)) : new CompoundTag();
         boolean fillSlots = entry.size() <= 5 || (Boolean) entry.get(5);
-        int slots = validateSlots(legacySlots(pieces, fillSlots, slot == Insulation.Slot.ARMOR), slot);
+        int slots = validateSlots(legacySlots(legacyInsulation, fillSlots, slot == Insulation.Slot.ARMOR), slot);
 
         ItemRequirement itemRequirement = new ItemRequirement(items, new NbtRequirement(tag));
 
-        InsulatorData result = new InsulatorData(new NegatableList<>(itemRequirement), slot, slots, pieces, new NegatableList<>(),
+        InsulatorData result = new InsulatorData(new NegatableList<>(itemRequirement), slot, slots, legacyInsulation, new NegatableList<>(),
                                                  ValueGetter.constant(false), Optional.empty());
         result.setConfigType(Type.TOML);
         return result;
+    }
+
+    @Nullable // Returns null if cold/heat values are invalid
+    public static List<ConfiguredInsulation> fromLegacyToml(List<?> entry)
+    {
+        if (entry.size() > 3 && "adaptive".equals(entry.get(3)))
+        {
+            if (!(entry.get(1) instanceof Number value) || !(entry.get(2) instanceof Number speed))
+            {   return null;
+            }
+            return fromLegacyAdaptive(value.doubleValue(), speed.doubleValue());
+        }
+        List<Number> coldValues = legacyValues(entry.get(1));
+        List<Number> heatValues = legacyValues(entry.get(2));
+        if (coldValues == null || heatValues == null)
+        {   return null;
+        }
+        // Combine lists of cold & hot insulation
+        List<LegacyStatic> coldList = coldValues.stream().map(val -> new LegacyStatic(val.doubleValue(), 0)).collect(Collectors.toList());
+        List<LegacyStatic> hotList = heatValues.stream().map(val -> new LegacyStatic(0, val.doubleValue())).collect(Collectors.toList());
+        List<ConfiguredInsulation> pieces = new ArrayList<>();
+        for (LegacyStatic value : combineLegacy(coldList, hotList))
+        {   pieces.addAll(fromLegacyStatic(value.cold(), value.heat()));
+        }
+        return pieces;
+    }
+
+    @Nullable
+    private static List<Number> legacyValues(Object value)
+    {
+        if (value instanceof Number number)
+        {   return List.of(number);
+        }
+        if (value instanceof List<?> list && list.stream().allMatch(val -> val instanceof Number))
+        {   return (List<Number>) list;
+        }
+        return null;
     }
 
     @Nullable
