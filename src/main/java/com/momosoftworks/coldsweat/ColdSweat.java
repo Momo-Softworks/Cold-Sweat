@@ -25,6 +25,7 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.RenderTypeLookup;
 import net.minecraft.command.arguments.ArgumentTypes;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.capabilities.CapabilityManager;
@@ -140,7 +141,7 @@ public class ColdSweat
         CapabilityManager.INSTANCE.register(IShearableCap.class, new DummyCapStorage<>(), ShearableFurCap::new);
 
         /* Armor insulation */
-        CapabilityManager.INSTANCE.register(IInsulatableCap.class, new DummyCapStorage<>(), ItemInsulationCap::new);
+        CapabilityManager.INSTANCE.register(IInsulatableCap.class, new DummyCapStorage<>(), () -> new ItemInsulationCap(ItemStack.EMPTY));
     }
 
     public void clientSetup(final FMLClientSetupEvent event)

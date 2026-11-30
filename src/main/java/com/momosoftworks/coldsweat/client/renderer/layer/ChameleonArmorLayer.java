@@ -4,7 +4,10 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.IVertexBuilder;
 import com.momosoftworks.coldsweat.ColdSweat;
-import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulation;
+import com.momosoftworks.coldsweat.api.insulation.AdaptiveInsulationBehavior;
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
+import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
+import com.momosoftworks.coldsweat.common.capability.insulation.IInsulatableCap;
 import com.momosoftworks.coldsweat.client.event.RegisterModels;
 import com.momosoftworks.coldsweat.client.renderer.model.armor.*;
 import com.momosoftworks.coldsweat.common.item.ChameleonArmorItem;
@@ -71,7 +74,7 @@ public class ChameleonArmorLayer<T extends LivingEntity, M extends BipedModel<T>
                 this.setPartVisibilities(model, slot);
                 this.renderModel(poseStack, buffer, light, armorItem, model, isInnerModel, 1.0f, 1.0f, 1.0f, 1.0f, Color.GREEN.getLayer(slot));
                 // Render overlay texture (red/blue)
-                double adaptiveFactor = AdaptiveInsulation.getFactorFromArmor(itemstack);
+                double adaptiveFactor = getAdaptiveFactor(itemstack);
                 ResourceLocation overlay = adaptiveFactor < 0 ? Color.BLUE.getLayer(slot) : Color.RED.getLayer(slot);
                 float alpha = (float) Math.abs(adaptiveFactor);
                 this.renderModel(poseStack, buffer, light, armorItem, model, isInnerModel, 1.0f, 1.0f, 1.0f, alpha, overlay);
@@ -82,6 +85,18 @@ public class ChameleonArmorLayer<T extends LivingEntity, M extends BipedModel<T>
                 RenderSystem.disableBlend();
             }
         }
+    }
+
+    protected static double getAdaptiveFactor(ItemStack stack)
+    {
+        IInsulatableCap cap = ItemInsulationManager.getOrParseInsulationCap(stack);
+        for (Insulation insulation : cap.getBuiltinInsulation())
+        {
+            if (insulation.getTypeId().equals(AdaptiveInsulationBehavior.TYPE))
+            {   return insulation.getDouble(AdaptiveInsulationBehavior.FACTOR);
+            }
+        }
+        return 0;
     }
 
     protected boolean usesInnerModel(EquipmentSlotType slot)

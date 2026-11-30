@@ -1,22 +1,13 @@
 package com.momosoftworks.coldsweat.client.gui.tooltip;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.ResourceLocation;
 
-import java.util.Objects;
 import java.util.function.Supplier;
 
 public final class Icon
 {
-    private static Icon INSULATION_NORMAL = new Icon(new ResourceLocation("cold_sweat:textures/gui/tooltip/insulation_bar.png"), 8, 8, 28, 0, 36, 28);
-    private static Icon INSULATION_CONTRAST = new Icon(new ResourceLocation("cold_sweat:textures/gui/tooltip/insulation_bar_hc.png"), 8, 8, 28, 0, 36, 28);
-
-    public static Supplier<Icon> INSULATION = () -> ConfigSettings.HIGH_CONTRAST.get()
-                                                    ? INSULATION_CONTRAST
-                                                    : INSULATION_NORMAL;
     private final ResourceLocation location;
     private final int width;
     private final int height;
@@ -34,12 +25,6 @@ public final class Icon
         this.v = v;
         this.texWidth = texWidth;
         this.texHeight = texHeight;
-    }
-
-    public void render(MatrixStack poseStack, int x, int y, int z)
-    {
-        Minecraft.getInstance().textureManager.bind(location);
-        Screen.blit(poseStack, x, y, z, u, v, width, height, texHeight, texWidth);
     }
 
     public ResourceLocation location()
@@ -64,23 +49,12 @@ public final class Icon
     {   return texHeight;
     }
 
-    @Override
-    public boolean equals(Object obj)
-    {
-        if (obj == this) return true;
-        if (obj == null || obj.getClass() != this.getClass()) return false;
-        Icon that = (Icon) obj;
-        return Objects.equals(this.location, that.location) &&
-                this.width == that.width &&
-                this.height == that.height &&
-                this.u == that.u &&
-                this.v == that.v &&
-                this.texWidth == that.texWidth &&
-                this.texHeight == that.texHeight;
-    }
+    private static Icon INSULATION_NORMAL = new Icon(new ResourceLocation("cold_sweat:textures/gui/tooltip/insulation_bar.png"), 8, 8, 10, 8, 26, 16);
+    private static Icon INSULATION_CONTRAST = new Icon(new ResourceLocation("cold_sweat:textures/gui/tooltip/insulation_bar_hc.png"), 8, 8, 10, 8, 26, 16);
 
-    @Override
-    public int hashCode()
-    {   return Objects.hash(location, width, height, u, v, texWidth, texHeight);
+    public static Supplier<Icon> INSULATION = () -> ConfigSettings.HIGH_CONTRAST.get() ? INSULATION_CONTRAST : INSULATION_NORMAL;
+
+    public void render(GuiGraphics graphics, int x, int y, int z)
+    {   graphics.blit(location, x, y, z, u, v, width, height, texWidth, texHeight);
     }
 }

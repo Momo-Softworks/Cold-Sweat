@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.client.event;
 
 import com.momosoftworks.coldsweat.api.event.core.registry.EdiblesRegisterEvent;
+import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.core.init.TempModifierInit;
 import com.momosoftworks.coldsweat.core.network.ColdSweatPacketHandler;
@@ -24,6 +25,7 @@ public class ClientJoinSetup
         ColdSweatPacketHandler.INSTANCE.sendToServer(new ClientConfigAskMessage());
         // Rebuild TempModifier registries
         TempModifierRegistry.rebuild();
+        RegisterInsulationBehaviorsEvent.fire();
         MinecraftForge.EVENT_BUS.post(new EdiblesRegisterEvent());
     }
 

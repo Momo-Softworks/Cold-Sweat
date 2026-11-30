@@ -31,6 +31,11 @@ public class SidedCapabilityCache<C, K extends ICapabilityProvider> extends Capa
     }
 
     @Override
+    public LazyOptional<C> getFresh(K key)
+    {   return EffectiveSide.get().isClient() ? clientCache.getFresh(key) : super.getFresh(key);
+    }
+
+    @Override
     public void remove(K key)
     {
         if (EffectiveSide.get().isClient())

@@ -21,4 +21,6 @@ public class AttributeInit
     public static final RegistryObject<Attribute> COLD_RESISTANCE = ATTRIBUTES.register("cold_resistance", () -> new RangedAttribute("attribute.cold_resistance", 0.0, 0d, 1d).setSyncable(true));
     public static final RegistryObject<Attribute> HEAT_DAMPENING = ATTRIBUTES.register("heat_dampening", () -> new RangedAttribute("attribute.heat_dampening", 0.0, Double.NEGATIVE_INFINITY, 1d).setSyncable(true));
     public static final RegistryObject<Attribute> COLD_DAMPENING = ATTRIBUTES.register("cold_dampening", () -> new RangedAttribute("attribute.cold_dampening", 0.0, Double.NEGATIVE_INFINITY, 1d).setSyncable(true));
+    public static final RegistryObject<Attribute> HEAT_INSULATION = ATTRIBUTES.register("heat_insulation", () -> new RangedAttribute("attribute.heat_insulation", 0.0, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY).setSyncable(true));
+    public static final RegistryObject<Attribute> COLD_INSULATION = ATTRIBUTES.register("cold_insulation", () -> new RangedAttribute("attribute.cold_insulation", 0.0, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY).setSyncable(true));
 }

@@ -1,0 +1,15 @@
+{
+  "required_mods": ["create"],
+  "render": false,
+  "nbt": {
+    "heat_dampening": 0.0
+  },
+  "attribute_modifiers": {
+    "cold_sweat:heat_dampening": [
+      { "operation": "add", "value": "{data:heat_dampening}" }
+    ]
+  },
+  "immune_temp_modifiers": {
+    "cold_sweat:water": 1.0
+  }
+}

@@ -35,7 +35,6 @@ public class ItemSettingsConfig
     public static final ForgeConfigSpec.ConfigValue<List<? extends List<?>>> INSULATING_ARMOR;
     public static final ForgeConfigSpec.ConfigValue<List<?>> INSULATION_SLOTS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends List<?>>> INSULATION_SLOT_OVERRIDES;
-    public static final ForgeConfigSpec.DoubleValue INSULATION_STRENGTH;
 
     public static final ForgeConfigSpec.IntValue WATERSKIN_CONSUME_STRENGTH;
     public static final ForgeConfigSpec.DoubleValue WATERSKIN_HOTBAR_STRENGTH;
@@ -207,121 +206,79 @@ public class ItemSettingsConfig
             INSULATION_ITEMS = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
                          " Defines the items that can be used for insulating armor in the Sewing Table",
-                         " ├── Format (Static): [[\"item_id\", cold, hot, *\"static\", *\"{nbt}\", *fillSlots], [...], etc]",
-                         " ├── Format (Adaptive): [[\"item_id\", amount, adaptSpeed, \"adaptive\", *\"{nbt}\", *fillSlots], [...], etc]",
-                         " └── [* = optional]",
-                         " • item_id: The item's ID (i.e. \"minecraft:iron_ingot\").",
-                         " • cold: The cold insulation the item provides.",
-                         " • hot: The heat insulation the item provides.",
-                         " • amount: The amount of insulation the item provides.",
-                         " • adaptSpeed: The speed at which the insulation adapts to the environment.",
-                         " • *static/adaptive: The type of insulation the item provides. Defaults to \"static\" if unset",
-                         " • *nbt: If set, the item will only provide insulation if it has the specified NBT tag.",
-                         " • *fillSlots: If true, the item will fill 1 slot per 2 insulation points. Otherwise, the item will fill 1 slot.",
+                         " └── Format: [[\"item_id\", \"type\", amount, cells, *slots, *\"{nbt}\"], [...], etc]",
+                         "     [* = optional]",
+                         " • item_id: The item's ID (i.e. \"minecraft:iron_ingot\"), or a tag (i.e. \"#minecraft:wool\").",
+                         " • type: The insulation type (i.e. \"cold\", \"heat\", \"neutral\", \"adaptive\"). Types from other mods need their namespace (i.e. \"mymod:frost\").",
+                         " • amount: The amount of insulation in each cell. A full cell is 1.0.",
+                         " • cells: The number of cells of insulation the item provides.",
+                         " • *slots: The number of insulation slots the item occupies. Defaults to the number of cells.",
+                         " • *nbt: Overrides for the insulation type's default NBT (i.e. \"{adaptation_speed:0.01}\").",
+                         " Items with multiple insulation types, or item/entity requirements, can be defined with JSON.",
+                         " The legacy format ([\"item_id\", cold, heat, ...]) is still supported.",
                          " ⌄ ")
                 .defineListAllowEmpty(Arrays.asList("Insulation Ingredients"), () -> ListBuilder.<List<?>>begin(
-                                Arrays.asList("minecraft:leather",            1,  1),
-                                Arrays.asList("cold_sweat:chameleon_molt",    2, 0.0085, "adaptive"),
-                                Arrays.asList("cold_sweat:hoglin_hide",       0,  2),
-                                Arrays.asList("cold_sweat:goat_fur",          2,  0),
-                                Arrays.asList("#minecraft:wool",              1.5, 0),
-                                Arrays.asList("minecraft:rabbit_hide",        0,  1.5))
+                                Arrays.asList("minecraft:leather",          "neutral",  1,    1),
+                                Arrays.asList("cold_sweat:chameleon_molt",  "adaptive", 1,    1),
+                                Arrays.asList("cold_sweat:hoglin_hide",     "heat",     1,    1),
+                                Arrays.asList("cold_sweat:goat_fur",        "cold",     1,    1),
+                                Arrays.asList("#minecraft:wool",            "cold",     0.75, 1),
+                                Arrays.asList("minecraft:rabbit_hide",      "heat",     0.75, 1))
                             .build(),
-                        it ->
-                        {
-                            if (it instanceof List<?>)
-                            {
-                                List<?> list = ((List<?>) it);
-                                return list.size() >= 3
-                                    && list.get(0) instanceof String
-                                    && (list.get(1) instanceof Number || list.get(1) instanceof List<?>)
-                                    && (list.get(2) instanceof Number || list.get(2) instanceof List<?>)
-                                    && (list.size() < 4 || list.get(3) instanceof String)
-                                    && (list.size() < 5 || list.get(4) instanceof String)
-                                    && (list.size() < 6 || list.get(5) instanceof Boolean);
-                            }
-                            return false;
-                        });
+                        ItemSettingsConfig::isValidInsulator);
 
             INSULATING_ARMOR = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
                          " Defines the items that provide insulation when worn",
                          " ** See Insulation Ingredients for formatting.",
-                         " Enabling \"fillSlots\" will cause the armor's built-in insulation to consume the available insulation slots",
-                         " i.e. if an item has 5 insulation slots and gives one slot of cold insulation by default, it will only have 4 free slots left",
+                         " The armor's built-in insulation occupies its insulation slots, leaving fewer for sewn insulation.",
+                         " Set slots to 0 for it to occupy none (i.e. [\"minecraft:leather_helmet\", \"neutral\", 1, 5, 0]).",
                          " ⌄ ")
                 .defineListAllowEmpty(Arrays.asList("Insulating Armor"), () -> ListBuilder.<List<?>>begin(
-                                Arrays.asList("minecraft:leather_helmet",      5,  5),
-                                Arrays.asList("minecraft:leather_chestplate",  7,  7),
-                                Arrays.asList("minecraft:leather_leggings",    6,  6),
-                                Arrays.asList("minecraft:leather_boots",       5,  5),
+                                Arrays.asList("minecraft:leather_helmet",        "neutral",  1, 5),
+                                Arrays.asList("minecraft:leather_chestplate",    "neutral",  1, 7),
+                                Arrays.asList("minecraft:leather_leggings",      "neutral",  1, 6),
+                                Arrays.asList("minecraft:leather_boots",         "neutral",  1, 5),
 
-                                Arrays.asList("cold_sweat:hoglin_helmet",   0,  10),
-                                Arrays.asList("cold_sweat:hoglin_chestplate",       0,  14),
-                                Arrays.asList("cold_sweat:hoglin_leggings",    0,  12),
-                                Arrays.asList("cold_sweat:hoglin_boots",      0,  10),
+                                Arrays.asList("cold_sweat:hoglin_helmet",        "heat",     1, 5),
+                                Arrays.asList("cold_sweat:hoglin_chestplate",    "heat",     1, 7),
+                                Arrays.asList("cold_sweat:hoglin_leggings",      "heat",     1, 6),
+                                Arrays.asList("cold_sweat:hoglin_boots",         "heat",     1, 5),
 
-                                Arrays.asList("cold_sweat:goat_fur_helmet",       10, 0),
-                                Arrays.asList("cold_sweat:goat_fur_chestplate",     14, 0),
-                                Arrays.asList("cold_sweat:goat_fur_leggings",     12, 0),
-                                Arrays.asList("cold_sweat:goat_fur_boots",     10, 0),
+                                Arrays.asList("cold_sweat:goat_fur_helmet",      "cold",     1, 5),
+                                Arrays.asList("cold_sweat:goat_fur_chestplate",  "cold",     1, 7),
+                                Arrays.asList("cold_sweat:goat_fur_leggings",    "cold",     1, 6),
+                                Arrays.asList("cold_sweat:goat_fur_boots",       "cold",     1, 5),
 
-                                Arrays.asList("cold_sweat:chameleon_helmet",     10, 0.0085, "adaptive"),
-                                Arrays.asList("cold_sweat:chameleon_chestplate", 14, 0.0085, "adaptive"),
-                                Arrays.asList("cold_sweat:chameleon_leggings",   12, 0.0085, "adaptive"),
-                                Arrays.asList("cold_sweat:chameleon_boots",      10, 0.0085, "adaptive"))
+                                Arrays.asList("cold_sweat:chameleon_helmet",     "adaptive", 1, 5),
+                                Arrays.asList("cold_sweat:chameleon_chestplate", "adaptive", 1, 7),
+                                Arrays.asList("cold_sweat:chameleon_leggings",   "adaptive", 1, 6),
+                                Arrays.asList("cold_sweat:chameleon_boots",      "adaptive", 1, 5))
                             .addIf(CompatManager.isToughAsNailsLoaded(),
-                                () -> Arrays.asList("toughasnails:leaf_helmet",     0, Arrays.asList(1, 1, 1, 1, 1)),
-                                () -> Arrays.asList("toughasnails:leaf_chestplate", 0, Arrays.asList(1, 1, 1, 1, 1, 1, 1)),
-                                () -> Arrays.asList("toughasnails:leaf_leggings",   0, Arrays.asList(1, 1, 1, 1, 1, 1)),
-                                () -> Arrays.asList("toughasnails:leaf_boots",      0, Arrays.asList(1, 1, 1, 1, 1)),
-                                () -> Arrays.asList("toughasnails:wool_helmet",     Arrays.asList(1.5, 1.5, 1.5, 1.5, 1.5), 0),
-                                () -> Arrays.asList("toughasnails:wool_chestplate", Arrays.asList(1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5), 0),
-                                () -> Arrays.asList("toughasnails:wool_leggings",   Arrays.asList(1.5, 1.5, 1.5, 1.5, 1.5, 1.5), 0),
-                                () -> Arrays.asList("toughasnails:wool_boots",      Arrays.asList(1.5, 1.5, 1.5, 1.5, 1.5), 0))
+                                () -> Arrays.asList("toughasnails:leaf_helmet",      "heat", 0.5,  5),
+                                () -> Arrays.asList("toughasnails:leaf_chestplate",  "heat", 0.5,  7),
+                                () -> Arrays.asList("toughasnails:leaf_leggings",    "heat", 0.5,  6),
+                                () -> Arrays.asList("toughasnails:leaf_boots",       "heat", 0.5,  5),
+                                () -> Arrays.asList("toughasnails:wool_helmet",      "cold", 0.75, 5),
+                                () -> Arrays.asList("toughasnails:wool_chestplate",  "cold", 0.75, 7),
+                                () -> Arrays.asList("toughasnails:wool_leggings",    "cold", 0.75, 6),
+                                () -> Arrays.asList("toughasnails:wool_boots",       "cold", 0.75, 5))
                             .build(),
-                        it ->
-                        {
-                            if (it instanceof List<?>)
-                            {
-                                List<?> list = ((List<?>) it);
-                                return list.size() >= 3
-                                        && list.get(0) instanceof String
-                                        && (list.get(1) instanceof Number || list.get(1) instanceof List<?>)
-                                        && (list.get(2) instanceof Number || list.get(2) instanceof List<?>)
-                                        && (list.size() < 4 || list.get(3) instanceof String)
-                                        && (list.size() < 5 || list.get(4) instanceof String)
-                                        && (list.size() < 6 || list.get(5) instanceof Boolean);
-                            }
-                            return false;
-                        });
+                        ItemSettingsConfig::isValidInsulator);
 
-        if (CompatManager.isCuriosLoaded())
-        {
-            INSULATING_CURIOS = BUILDER
-                    .comment("─────────────────────────────────────────────────────────────────────────//v",
+            if (CompatManager.isCuriosLoaded())
+            {
+                INSULATING_CURIOS = BUILDER
+                        .comment("─────────────────────────────────────────────────────────────────────────//v",
                                  " Defines the items that provide insulation when worn in a curio slot",
-                             " See Insulation Ingredients for formatting. This setting does not have a \"fillSlots\" option",
+                                 " See Insulation Ingredients for formatting. Curios don't occupy insulation slots, so the slots value is ignored.",
                                  " ⌄ ")
-                    .defineListAllowEmpty(Arrays.asList("Insulating Curios"), () -> Arrays.asList(
-                            // Nothing defined
-                        ),
-                        it ->
-                        {
-                            if (it instanceof List<?>)
-                            {
-                                List<?> list = ((List<?>) it);
-                                return list.size() >= 3
-                                        && list.get(0) instanceof String
-                                        && list.get(1) instanceof Number
-                                        && list.get(2) instanceof Number
-                                        && (list.size() < 4 || list.get(3) instanceof String)
-                                        && (list.size() < 5 || list.get(4) instanceof String);
-                            }
-                            return false;
-                        });
-        }
-        else INSULATING_CURIOS = null;
+                        .defineListAllowEmpty(Arrays.asList("Insulating Curios"), () -> Arrays.asList(
+                                // Nothing defined
+                            ),
+                            ItemSettingsConfig::isValidInsulator);
+            }
+            else INSULATING_CURIOS = null;
 
             INSULATION_SLOTS = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────",
@@ -354,12 +311,6 @@ public class ItemSettingsConfig
                         && ((List<?>) it).get(0) instanceof String
                         && ((List<?>) it).get(1) instanceof Number
                         && (((List<?>) it).size() < 3 || ((List<?>) it).get(2) instanceof String));
-
-            INSULATION_STRENGTH = BUILDER
-                .comment("─────────────────────────────────────────────────────────────────────────",
-                         " Defines the effectiveness of insulating items in protecting against temperature",
-                         " ⌄ ")
-                .defineInRange("Insulation Strength", 1.0, 0, Double.POSITIVE_INFINITY);
 
             INSULATION_BLACKLIST = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -533,5 +484,28 @@ public class ItemSettingsConfig
 
     public static void save()
     {   SPEC.save();
+    }
+
+    private static boolean isValidInsulator(Object entry)
+    {
+        if (!(entry instanceof List) || ((List<?>) entry).size() < 3 || !(((List<?>) entry).get(0) instanceof String))
+        {   return false;
+        }
+        List<?> list = (List<?>) entry;
+        // Current format: ["item_id", "type", amount, cells, *slots, *"{nbt}"]
+        if (list.get(1) instanceof String)
+        {
+            return list.size() >= 4 && list.size() <= 6
+                && list.get(2) instanceof Number
+                && list.get(3) instanceof Number
+                && (list.size() < 5 || list.get(4) instanceof Number)
+                && (list.size() < 6 || list.get(5) instanceof String);
+        }
+        // Legacy format: ["item_id", cold, heat, *"static"/"adaptive", *"{nbt}", *fillSlots]
+        return (list.get(1) instanceof Number || list.get(1) instanceof List<?>)
+            && (list.get(2) instanceof Number || list.get(2) instanceof List<?>)
+            && (list.size() < 4 || list.get(3) instanceof String)
+            && (list.size() < 5 || list.get(4) instanceof String)
+            && (list.size() < 6 || list.get(5) instanceof Boolean);
     }
 }

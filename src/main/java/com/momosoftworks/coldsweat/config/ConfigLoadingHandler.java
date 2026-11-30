@@ -21,6 +21,8 @@ import com.momosoftworks.coldsweat.core.network.message.SyncConfigSettingsMessag
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.configuration.*;
+import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
@@ -29,6 +31,7 @@ import com.momosoftworks.coldsweat.data.tag.ModBlockTags;
 import com.momosoftworks.coldsweat.data.tag.ModItemTags;
 import com.momosoftworks.coldsweat.util.math.RegistryMultiMap;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
+import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.resources.IResource;
@@ -50,6 +53,7 @@ import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.fml.network.PacketDistributor;
 
+import javax.annotation.Nullable;
 import java.io.*;
 import java.nio.file.Path;
 import java.util.*;
@@ -246,6 +250,10 @@ public class ConfigLoadingHandler
         /*
          Add JSON data to the config settings
          */
+        // insulation types
+        Collection<InsulationTypeData> insulationTypes = event.getRegistry(ModRegistries.INSULATION_TYPE_DATA);
+        addInsulationTypeConfigs(insulationTypes);
+        logRegistryLoaded(String.format("Loaded %s insulation types", insulationTypes.size()), insulationTypes);
         // insulators
         Collection<InsulatorData> insulators = event.getRegistry(ModRegistries.INSULATOR_DATA);
         addInsulatorConfigs(insulators);
@@ -483,14 +491,70 @@ public class ConfigLoadingHandler
     {   return (Collection<RegistryModifierData<T>>) (Collection) REGISTRY_MODIFIERS.get(registry);
     }
 
+    private static void addInsulationTypeConfigs(Collection<InsulationTypeData> insulationTypes)
+    {
+        for (InsulationTypeData type : insulationTypes)
+        {
+            ResourceLocation id = type.registryKey().map(RegistryKey::location).orElse(type.id());
+            if (id == null)
+            {   ColdSweat.LOGGER.error("Skipping insulation type with no ID: {}", type);
+                continue;
+            }
+            type.setId(id);
+            ConfigSettings.INSULATION_TYPES.get().putIfAbsent(id, type);
+        }
+    }
+
     private static void addInsulatorConfigs(Collection<InsulatorData> insulators)
     {
+        // Inline type IDs, mapped to the insulator that defined them
+        Map<ResourceLocation, String> inlineTypes = new HashMap<>();
+        int[] kubeJsIndex = {0};
         insulators.forEach(insulator ->
         {
+            // Name for logging, and ID for the type that legacy effects are migrated into
+            String name;
+            ResourceLocation legacyTypeId;
+            Optional<ResourceLocation> key = insulator.registryKey().map(RegistryKey::location);
+            if (key.isPresent())
+            {   name = key.get().toString();
+                legacyTypeId = new ResourceLocation(key.get().getNamespace(), "legacy_insulator/" + key.get().getPath());
+            }
+            else if (insulator.configType() == ConfigData.Type.KUBEJS)
+            {   int index = kubeJsIndex[0]++;
+                name = "(KubeJS #" + index + ")";
+                legacyTypeId = new ResourceLocation(ColdSweat.MOD_ID, "legacy_insulator/kubejs/" + index);
+            }
+            else
+            {   name = insulator.sourceId().map(id -> "(config folder) " + id.getPath()).orElse("(config folder)");
+                legacyTypeId = new ResourceLocation(ColdSweat.MOD_ID, "legacy_insulator/config/" + insulator.sourceId().map(ResourceLocation::getPath).orElse(insulator.uuid().toString()));
+            }
+
+            // KubeJS insulators still define effects directly, so they aren't warned about
+            boolean migratedEffects = insulator.migrateLegacyEffects(legacyTypeId) && insulator.configType() != ConfigData.Type.KUBEJS;
+            if (insulator.isLegacy() || migratedEffects)
+            {
+                String converted = InsulatorData.CODEC.encodeStart(JsonOps.INSTANCE, insulator).result()
+                                   .map(json -> { for (String field : Arrays.asList("config_type", "id", "registry_name", "registry_key")) json.getAsJsonObject().remove(field); return json.toString(); })
+                                   .orElse("?");
+                String format = insulator.isLegacy() && migratedEffects ? "legacy insulation format and insulator effects (\"attributes\"/\"immune_temp_modifiers\", now defined by insulation types)"
+                              : insulator.isLegacy() ? "legacy insulation format"
+                              : "legacy insulator effects (\"attributes\"/\"immune_temp_modifiers\", now defined by insulation types)";
+                ColdSweat.LOGGER.warn("Insulator {} uses the {}, and was converted to: {}", name, format, converted);
+            }
+
             // Add listed items as insulators
             List<Item> items = new ArrayList<>(RegistryHelper.mapTaggableList(insulator.item().flatten(ItemRequirement::items)));
             if (items.isEmpty())
             {   return;
+            }
+            if (!registerInlineInsulationTypes(insulator, name, inlineTypes))
+            {   return;
+            }
+            if (insulator.slot() != Insulation.Slot.CURIO && insulator.slots() > 0
+            && !insulator.insulation().isEmpty() && !insulator.hasRenderedInsulation())
+            {   ColdSweat.LOGGER.warn("Insulator {} occupies {} insulation slot(s), but none of its insulation is rendered, so its slots will appear empty. "
+                                    + "Set \"render\" to true on one of its insulation types, or set \"slots\" to 0 (armor only)", name, insulator.slots());
             }
 
             for (Item item : items)
@@ -509,6 +573,38 @@ public class ConfigLoadingHandler
                 }
             }
         });
+    }
+
+    /**
+     * @return False if the insulator defines an invalid inline type, in which case none are registered
+     */
+    private static boolean registerInlineInsulationTypes(InsulatorData insulator, String name, Map<ResourceLocation, String> inlineTypes)
+    {
+        List<InsulationTypeData> defined = insulator.insulation().stream().map(ConfiguredInsulation::getTypeHolder)
+                                                   .filter(OptionalHolder::isDirect).map(OptionalHolder::get).collect(Collectors.toList());
+        if (defined.isEmpty()) return true;
+
+        Map<ResourceLocation, InsulationTypeData> types = ConfigSettings.INSULATION_TYPES.get();
+        Set<ResourceLocation> ids = new HashSet<>();
+        for (InsulationTypeData type : defined)
+        {
+            ResourceLocation id = type.id();
+            String error = inlineTypes.containsKey(id) ? "it is already defined inline by insulator " + inlineTypes.get(id)
+                         : types.containsKey(id) ? "an insulation type file with that ID already exists"
+                         : !ids.add(id) ? "it is defined more than once in this insulator; reference it by ID instead"
+                         : null;
+            if (error != null)
+            {   ColdSweat.LOGGER.error("Skipping insulator {}: cannot register inline insulation type {}, because {}", name, id, error);
+                return false;
+            }
+        }
+        for (InsulationTypeData type : defined)
+        {
+            type.setConfigType(insulator.configType());
+            types.put(type.id(), type);
+            inlineTypes.put(type.id(), name);
+        }
+        return true;
     }
 
     private static void addFuelConfigs(Collection<FuelData> fuels)
@@ -751,10 +847,20 @@ public class ConfigLoadingHandler
                     {   continue;
                     }
                     registry.codec().decode(registryOps, json)
-                            .resultOrPartial(error -> ColdSweat.LOGGER.error("Error decoding JSON config setting in {}: {}", registryKey.location(), error))
+                            .resultOrPartial(error -> ColdSweat.LOGGER.error("Error decoding JSON config setting in {} ({}): {}", registryKey.location(), jsonDirectory.toPath().relativize(file.toPath()), error))
                             .map(Pair::getFirst)
                             .ifPresent(configData ->
                             {   configData.setConfigType(ConfigData.Type.JSON);
+                                if (configData instanceof InsulationTypeData)
+                                {
+                                    InsulationTypeData insulationType = (InsulationTypeData) configData;
+                                    insulationType.setId(getFileId(coldSweatDataPath, file));
+                                }
+                                if (configData instanceof InsulatorData)
+                                {
+                                    InsulatorData insulator = (InsulatorData) configData;
+                                    insulator.setSourceId(getFileId(coldSweatDataPath, file));
+                                }
                                 output.add(configData);
                             });
                 }
@@ -803,6 +909,18 @@ public class ConfigLoadingHandler
             }
         }
         return true;
+    }
+
+    @Nullable
+    private static ResourceLocation getFileId(Path registryFolder, File file)
+    {
+        String path = registryFolder.relativize(file.toPath()).toString().replace('\\', '/');
+        path = path.substring(0, path.length() - ".json".length());
+        ResourceLocation id = ResourceLocation.tryParse(ColdSweat.MOD_ID + ":" + path);
+        if (id == null)
+        {   ColdSweat.LOGGER.error("Invalid file name for ID-based config entry: {}", file);
+        }
+        return id;
     }
 
     public static List<File> findFilesRecursive(File directory)

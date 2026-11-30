@@ -1,12 +1,15 @@
 package com.momosoftworks.coldsweat.compat.kubejs;
 
+import java.util.stream.Collectors;
+import java.util.Arrays;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.placement.Placement;
 import com.momosoftworks.coldsweat.api.util.Temperature;
-import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
-import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
+import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
+import com.momosoftworks.coldsweat.core.init.AttributeInit;
 import com.momosoftworks.coldsweat.util.serialization.DynamicHolder;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
@@ -14,6 +17,8 @@ import dev.latvian.kubejs.world.BlockContainerJS;
 import dev.latvian.kubejs.world.WorldJS;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.ai.attributes.Attribute;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.registry.DynamicRegistries;
@@ -77,28 +82,54 @@ public class KubeBindings
     {   return Temperature.Trait.fromID(id);
     }
 
-    public static double getColdInsulation(Entity entity)
+    public static List<InsulationContext> getInsulation(Entity entity)
     {
         if (!(entity instanceof LivingEntity))
-        {   return 0;
+        {   return Arrays.asList();
         }
-        double coldInsulation = 0;
-        for (InsulatorData insulator : EntityTempManager.getInsulatorsOnEntity(((LivingEntity) entity)).values())
-        {   coldInsulation += insulator.getCold();
-        }
-        return coldInsulation;
+        LivingEntity living = (LivingEntity) entity;
+        return ItemInsulationManager.getInsulationContexts(living);
     }
 
-    public static double getHeatInsulation(Entity entity)
+    public static List<InsulationContext> getInsulation(Entity entity, String type)
     {
         if (!(entity instanceof LivingEntity))
-        {   return 0;
+        {   return Arrays.asList();
         }
-        double heatInsulation = 0;
-        for (InsulatorData insulator : EntityTempManager.getInsulatorsOnEntity(((LivingEntity) entity)).values())
-        {   heatInsulation += insulator.getHeat();
+        LivingEntity living = (LivingEntity) entity;
+        ResourceLocation typeId = new ResourceLocation(type);
+        return ItemInsulationManager.getInsulationContexts(living).stream().filter(context -> context.insulation().getTypeId().equals(typeId)).collect(Collectors.toList());
+    }
+
+    /**
+     * @deprecated Use {@link #getInsulation(Entity)}
+     */
+    @Deprecated(forRemoval = true)
+    public static double getColdInsulation(Entity entity)
+    {   return getLegacyInsulation(entity, true);
+    }
+
+    /**
+     * @deprecated Use {@link #getInsulation(Entity)}
+     */
+    @Deprecated(forRemoval = true)
+    public static double getHeatInsulation(Entity entity)
+    {   return getLegacyInsulation(entity, false);
+    }
+
+    private static double getLegacyInsulation(Entity entity, boolean cold)
+    {
+        Attribute attribute = cold ? AttributeInit.COLD_INSULATION.get() : AttributeInit.HEAT_INSULATION.get();
+        double total = 0;
+        for (InsulationContext context : getInsulation(entity))
+        {
+            if (!context.isActive()) continue;
+            total += context.getAttributeModifiers().get(attribute).stream()
+                            .filter(mod -> mod.getOperation() == AttributeModifier.Operation.ADDITION)
+                            .mapToDouble(AttributeModifier::getAmount).sum();
         }
-        return heatInsulation;
+        // A full cell was 2 legacy points
+        return total * 2;
     }
 
     public static double getBlockTemperature(BlockContainerJS block)

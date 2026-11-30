@@ -8,7 +8,7 @@ import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent
 import com.momosoftworks.coldsweat.api.event.vanilla.ContainerChangedEvent;
 import com.momosoftworks.coldsweat.api.event.common.temperautre.TempModifierEvent;
 import com.momosoftworks.coldsweat.api.event.core.init.GatherDefaultTempModifiersEvent;
-import com.momosoftworks.coldsweat.api.insulation.Insulation;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.api.temperature.modifier.*;
 import com.momosoftworks.coldsweat.api.util.placement.Matcher;
 import com.momosoftworks.coldsweat.api.util.placement.Placement;
@@ -30,7 +30,6 @@ import com.momosoftworks.coldsweat.data.codec.configuration.ItemTempData;
 import com.momosoftworks.coldsweat.data.codec.configuration.MountData;
 import com.momosoftworks.coldsweat.data.codec.configuration.ItemTempData.SlotType;
 import com.momosoftworks.coldsweat.compat.CompatManager;
-import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.data.tag.ModEntityTags;
 import com.momosoftworks.coldsweat.util.entity.DummyPlayer;
 import com.momosoftworks.coldsweat.util.math.CSMath;
@@ -432,15 +431,15 @@ public class EntityTempManager
             if (!entity.level.isClientSide() && entity.tickCount % 20 == 0 && isTemperatureEnabled(entity))
             {
                 Map<ResourceLocation, Double> immunities = new HashMap<>();
-                for (Map.Entry<ItemStack, InsulatorData> entry : getInsulatorsOnEntity(entity).entrySet())
+                // Get immunities from active insulation, up to full immunity
+                for (InsulationContext context : ItemInsulationManager.getInsulationContexts(entity))
                 {
-                    InsulatorData insulator = entry.getValue();
-                    ItemStack stack = entry.getKey();
-
-                    if (insulator.test(entity, stack))
-                    {   immunities.putAll(insulator.immuneTempModifiers());
-                    }
+                    if (!context.isActive()) continue;
+                    context.insulation().getType().ifPresent(type ->
+                    {   type.getModifierImmunities(context.getSources(), context.insulation().getAmount()).forEach((modifier, immunity) -> immunities.merge(modifier, immunity, Double::sum));
+                    });
                 }
+                immunities.replaceAll((modifier, immunity) -> CSMath.clamp(immunity, 0, 1));
 
                 if (entity instanceof PlayerEntity)
                 {
@@ -567,33 +566,6 @@ public class EntityTempManager
         {
             PlayerContainer inventory = (PlayerContainer) event.getContainer();
             updateInventoryTempAttributes(event.getOldStack(), event.getNewStack(), getOwner(inventory));
-            }
-        }
-
-        @SubscribeEvent
-        public static void tickInsulationAttributeChanges(LivingEvent.LivingUpdateEvent event)
-        {
-            LivingEntity entity = event.getEntityLiving();
-            if (entity.tickCount % 20 == 0)
-            {
-                for (ItemStack armor : entity.getArmorSlots())
-                {
-                    if (!armor.isEmpty())
-                    {   updateInsulationAttributeModifiers(entity, armor, armor, Insulation.Slot.ARMOR);
-                    }
-                }
-            }
-        }
-
-        @SubscribeEvent
-        public static void updateInsulationAttributesOnEquipmentChange(LivingEquipmentChangeEvent event)
-        {
-            updateInsulationAttributeModifiers(event.getEntityLiving(), event.getFrom(), event.getTo(), Insulation.Slot.ARMOR);
-            for (ItemStack armor : event.getEntity().getArmorSlots())
-            {
-                if (!armor.isEmpty())
-                {   updateInsulationAttributeModifiers(event.getEntityLiving(), armor, armor, Insulation.Slot.ARMOR);
-                }
             }
         }
 
@@ -785,16 +757,6 @@ public class EntityTempManager
         }
     }
 
-    public static void updateInsulationAttributeModifiers(LivingEntity entity, ItemStack from, ItemStack to, Insulation.Slot slot)
-    {
-        for (InsulatorData insulatorData : ItemInsulationManager.getInsulatorsForStack(from, slot))
-        {   entity.getAttributes().removeAttributeModifiers(insulatorData.attributes().getMap());
-        }
-        for (InsulatorData insulatorData : RequirementHolder.filterValid(ItemInsulationManager.getInsulatorsForStack(to, slot), to, entity))
-        {   entity.getAttributes().addTransientAttributeModifiers(insulatorData.attributes().getMap());
-        }
-    }
-
     public static Set<EntityType<? extends LivingEntity>> getEntitiesWithTemperature()
     {   return ImmutableSet.copyOf(TEMPERATURE_ENABLED_ENTITIES);
     }
@@ -928,9 +890,10 @@ public class EntityTempManager
             case BURNING_POINT   : return entity.getAttribute(ModAttributes.BURNING_POINT);
             case HEAT_RESISTANCE : return entity.getAttribute(ModAttributes.HEAT_RESISTANCE);
             case COLD_RESISTANCE : return entity.getAttribute(ModAttributes.COLD_RESISTANCE);
-            case HEAT_DAMPENING  : return entity.getAttribute(ModAttributes.HEAT_DAMPENING);
-            case COLD_DAMPENING  : return entity.getAttribute(ModAttributes.COLD_DAMPENING);
-
+            case HEAT_DAMPENING : return entity.getAttribute(ModAttributes.HEAT_DAMPENING);
+            case COLD_DAMPENING : return entity.getAttribute(ModAttributes.COLD_DAMPENING);
+            case HEAT_INSULATION : return entity.getAttribute(ModAttributes.HEAT_INSULATION);
+            case COLD_INSULATION : return entity.getAttribute(ModAttributes.COLD_INSULATION);
             default : throw ColdSweat.LOGGER.throwing(new IllegalArgumentException("\"" + trait + "\" is not a valid trait!"));
         }
     }
@@ -954,6 +917,8 @@ public class EntityTempManager
         if (attribute == ModAttributes.COLD_RESISTANCE)       return Trait.COLD_RESISTANCE;
         if (attribute == ModAttributes.HEAT_DAMPENING)        return Trait.HEAT_DAMPENING;
         if (attribute == ModAttributes.COLD_DAMPENING)        return Trait.COLD_DAMPENING;
+        if (attribute == ModAttributes.HEAT_INSULATION)       return Trait.HEAT_INSULATION;
+        if (attribute == ModAttributes.COLD_INSULATION)       return Trait.COLD_INSULATION;
 
         throw ColdSweat.LOGGER.throwing(new IllegalArgumentException("\"" + ForgeRegistries.ATTRIBUTES.getKey(attribute) + "\" is not a valid temperature attribute!"));
     }

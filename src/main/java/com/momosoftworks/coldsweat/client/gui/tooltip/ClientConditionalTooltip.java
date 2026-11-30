@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.tooltip;
 
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.screen.Screen;
@@ -42,7 +43,7 @@ public class ClientConditionalTooltip extends Tooltip
         // Icon
         ps.translate(0, 0, 401);
         if (icon != null)
-        {   icon.render(ps, x, y, z);
+        {   icon.render(new GuiGraphics(ps), x, y, z);
         }
         // Text
         int color = strikethrough ? 7561572 : Optional.ofNullable(this.original.getStyle().getColor()).map(Color::getValue).orElse(0xFFFFFF);

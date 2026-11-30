@@ -268,6 +268,7 @@ public class ValueGetter<T>
         if (source instanceof Entity) return EntityHelper.getFullData(((Entity) source));
         if (source instanceof ItemStack) return ((ItemStack) source).getOrCreateTag();
         if (source instanceof TileEntity) return WorldHelper.getFullData((TileEntity) source);
+        if (source instanceof CompoundNBT) return ((CompoundNBT) source);
         return null;
     }
 

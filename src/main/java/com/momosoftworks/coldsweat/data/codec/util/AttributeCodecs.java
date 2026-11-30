@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.data.codec.util;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.entity.ai.attributes.Attribute;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
@@ -11,8 +12,17 @@ import java.util.Locale;
 
 public class AttributeCodecs
 {
-    public static Codec<AttributeModifier.Operation> OPERATION_CODEC = Codec.STRING.xmap(
-            string -> AttributeModifier.Operation.valueOf(string.toUpperCase(Locale.ROOT)),
+    public static Codec<AttributeModifier.Operation> OPERATION_CODEC = Codec.STRING.comapFlatMap(
+            string ->
+            {
+                switch (string.toLowerCase(Locale.ROOT))
+                {
+                    case "addition" : case "add" : case "add_value" : return DataResult.success(AttributeModifier.Operation.ADDITION);
+                    case "multiply_base" : case "add_multiplied_base" : return DataResult.success(AttributeModifier.Operation.MULTIPLY_BASE);
+                    case "multiply_total" : case "add_multiplied_total" : return DataResult.success(AttributeModifier.Operation.MULTIPLY_TOTAL);
+                    default : return DataResult.error("Unknown attribute modifier operation: " + string);
+                }
+            },
             operation -> operation.name().toLowerCase(Locale.ROOT)
     );
 
