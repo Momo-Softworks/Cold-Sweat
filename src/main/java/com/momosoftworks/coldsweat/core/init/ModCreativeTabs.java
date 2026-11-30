@@ -6,6 +6,7 @@ import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.common.item.FilledWaterskinItem;
 import com.momosoftworks.coldsweat.compat.CompatManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.util.item.ItemStackHelper;
 import com.momosoftworks.coldsweat.util.serialization.ObjectBuilder;
@@ -96,7 +97,9 @@ public class ModCreativeTabs
         // Sort by tags the items are in
         list.sort(Comparator.comparing(entry -> entry.getKey().builtInRegistryHolder().tags().sequential().map(tag -> tag.location().toString()).reduce("", (a, b) -> a + b)));
         // Sort by insulation value
-        list.sort(Comparator.comparingInt(entry -> entry.getValue().insulation().stream().mapToInt(Insulation::getCompareValue).min().orElse(0)));
+        list.sort(Comparator.comparingInt(entry -> entry.getValue().insulation().stream()
+                                                   .mapToInt(insul -> insul.getType().map(InsulationTypeData::tooltipOrder).orElse(0))
+                                                   .min().orElse(0)));
         // Sort by armor material and slot
         list.sort(Comparator.comparing(entry -> {
             if (!(entry.getKey() instanceof ArmorItem armor)) return "";

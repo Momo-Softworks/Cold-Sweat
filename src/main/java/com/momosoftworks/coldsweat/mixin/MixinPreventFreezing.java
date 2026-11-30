@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.mixin;
 
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
 import com.momosoftworks.coldsweat.common.capability.insulation.ItemInsulationCap;
@@ -31,9 +32,9 @@ public abstract class MixinPreventFreezing
             Optional<ItemInsulationCap> cap = ItemInsulationManager.getInsulationCap(armorItem);
             if (cap.isPresent())
             {
-                for (Pair<ItemStack, List<InsulatorData>> pair : cap.get().getInsulation())
+                for (Pair<ItemStack, List<Insulation>> applied : cap.get().getInsulation())
                 {
-                    if (pair.getFirst().is(ItemTags.FREEZE_IMMUNE_WEARABLES))
+                    if (applied.getFirst().is(ItemTags.FREEZE_IMMUNE_WEARABLES))
                     {
                         if (++freezeImmuneItems[0] >= 4)
                         {   cir.setReturnValue(false);

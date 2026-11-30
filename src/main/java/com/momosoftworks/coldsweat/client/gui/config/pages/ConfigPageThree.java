@@ -99,13 +99,6 @@ public class ConfigPageThree extends AbstractConfigPage
 
         this.addEmptySpace(Side.RIGHT, 0.5);
 
-        // Insulation Strength
-        this.addDecimalInput("insulation_strength", Side.RIGHT, Component.translatable("cold_sweat.config.insulation_strength.name"),
-                             value -> ConfigSettings.INSULATION_STRENGTH.set(value),
-                             input -> input.setValue(ConfigSettings.INSULATION_STRENGTH.get() + ""),
-                             true, false, false,
-                             Component.translatable("cold_sweat.config.insulation_strength.desc"));
-
         // Modifier Tick Rate
         this.addSliderButton("modifier_tick_rate", Side.RIGHT,
                              () -> getSliderPercentageText(Component.translatable("cold_sweat.config.modifier_tick_rate.name"), ConfigSettings.MODIFIER_TICK_RATE.get(), 10),

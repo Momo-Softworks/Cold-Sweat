@@ -1,13 +1,10 @@
 package com.momosoftworks.coldsweat.mixin;
 
-import com.momosoftworks.coldsweat.client.event.TooltipHandler;
-import com.momosoftworks.coldsweat.client.gui.tooltip.util.RequirementCheck;
+import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
-import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
-import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
+import com.momosoftworks.coldsweat.mixin_public.MixinItemTooltipAdditional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -43,42 +40,11 @@ public abstract class MixinItemTooltip
     {
         ItemStack stack = (ItemStack) (Object) this;
 
-        // Add insulation attributes to tooltip
-        AttributeModifierMap insulatorAttributes = new AttributeModifierMap();
-        AttributeModifierMap unmetInsulatorAttributes = new AttributeModifierMap();
-        for (InsulatorData insulator : ConfigSettings.INSULATION_ITEMS.get().get(stack.getItem()))
-        {
-            RequirementCheck check = TooltipHandler.checkRequirement(insulator);
-            if (check.passed() || check.unknown())
-            {   insulatorAttributes.putAll(insulator.attributes());
-            }
-            else unmetInsulatorAttributes.putAll(insulator.attributes());
-        }
-        if (!insulatorAttributes.isEmpty() || !unmetInsulatorAttributes.isEmpty())
-        {
-            tooltip.add(CommonComponents.EMPTY);
-            tooltip.add(Component.translatable("item.modifiers.insulation").withStyle(ChatFormatting.GRAY));
-            TooltipHandler.addModifierTooltipLines(tooltip, insulatorAttributes, true, false);
-            TooltipHandler.addModifierTooltipLines(tooltip, unmetInsulatorAttributes, true, true);
-        }
-
-        // Add curio attributes to tooltip
-        AttributeModifierMap curioAttributes = new AttributeModifierMap();
-        AttributeModifierMap unmetCurioAttributes = new AttributeModifierMap();
-        for (InsulatorData insulator : ConfigSettings.INSULATING_CURIOS.get().get(stack.getItem()))
-        {
-            RequirementCheck check = TooltipHandler.checkRequirement(insulator);
-            if (check.passed() || check.unknown())
-            {   curioAttributes.putAll(insulator.attributes());
-            }
-            else unmetCurioAttributes.putAll(insulator.attributes());
-        }
-        if (!curioAttributes.isEmpty() || !unmetCurioAttributes.isEmpty())
-        {
-            tooltip.add(CommonComponents.EMPTY);
-            tooltip.add(Component.translatable("item.modifiers.curio").withStyle(ChatFormatting.GRAY));
-            TooltipHandler.addModifierTooltipLines(tooltip, curioAttributes, true, false);
-            TooltipHandler.addModifierTooltipLines(tooltip, unmetCurioAttributes, true, true);
-        }
+        // Add insulation effects to tooltip
+        MixinItemTooltipAdditional.addInsulatorSection(tooltip, ItemInsulationManager.getTooltipContexts(stack, ConfigSettings.INSULATION_ITEMS.get().get(stack.getItem()), player),
+                                                       stack, Component.translatable("item.modifiers.insulation").withStyle(ChatFormatting.GRAY));
+        // Add curio effects to tooltip
+        MixinItemTooltipAdditional.addInsulatorSection(tooltip, ItemInsulationManager.getTooltipContexts(stack, ConfigSettings.INSULATING_CURIOS.get().get(stack.getItem()), player),
+                                                       stack, Component.translatable("item.modifiers.curio").withStyle(ChatFormatting.GRAY));
     }
 }
