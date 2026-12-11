@@ -1,10 +1,18 @@
 {
   "entity": {
     "entities": {
-      "exclude": [
-        "minecraft:player"
-      ]
+      "require": ["*"],
+      "exclude": ["minecraft:player"]
     }
   },
-  "effects": []
+  "effects": [
+    {
+      "effect": "cold_sweat:entity_freeze_damage",
+      "range": { "max": -100 }
+    },
+    {
+      "effect": "cold_sweat:entity_heat_damage",
+      "range": { "min": 100 }
+    }
+  ]
 }

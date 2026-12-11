@@ -17,14 +17,6 @@ public class PlayerTempCap extends AbstractTempCap
     }
 
     @Override
-    public void tickHurting(LivingEntity entity)
-    {
-        if ((!(entity instanceof Player player) || !player.isCreative()) && !entity.isSpectator())
-        {   super.tickHurting(entity);
-        }
-    }
-
-    @Override
     public void tick(LivingEntity entity)
     {
         super.tick(entity);

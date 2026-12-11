@@ -8,8 +8,9 @@ import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.SubscribeEvent;
 
-import java.util.Objects;
+import java.util.Arrays;
 
 public abstract class TempEffect
 {
@@ -22,12 +23,32 @@ public abstract class TempEffect
         this.bounds = range;
     }
 
+    // The event bus rejects objects with no listeners, so check before registering
+    private static final ClassValue<Boolean> HAS_LISTENERS = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> clazz)
+        {   return Arrays.stream(clazz.getMethods()).anyMatch(method -> method.isAnnotationPresent(SubscribeEvent.class));
+        }
+    };
+
     public abstract Side getSide();
+
+    /**
+     * Called every tick for the entity that owns this effect, if {@link #getSide()} matches.<br>
+     * Currently only called on the server.
+     */
+    public void tick(LivingEntity entity)
+    {}
+
+    public boolean hasEventListeners()
+    {   return HAS_LISTENERS.get(this.getClass());
+    }
 
     public TempEffectType<?> type()
     {   return this.type;
     }
-    protected IntegerBounds bounds()
+    public IntegerBounds bounds()
     {   return this.bounds;
     }
 
