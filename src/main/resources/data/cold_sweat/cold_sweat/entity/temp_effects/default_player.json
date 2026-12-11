@@ -34,6 +34,10 @@
       "range": { "min": -50, "max": -100 }
     },
     {
+      "effect": "cold_sweat:freeze_damage",
+      "range": { "max": -100 }
+    },
+    {
       "effect": "cold_sweat:heat_blur",
       "range": { "min": 50, "max": 100 }
     },
@@ -48,6 +52,10 @@
     {
       "effect": "cold_sweat:heat_vignette",
       "range": { "min": 50, "max": 100 }
+    },
+    {
+      "effect": "cold_sweat:heat_damage",
+      "range": { "min": 100 }
     }
   ]
 }

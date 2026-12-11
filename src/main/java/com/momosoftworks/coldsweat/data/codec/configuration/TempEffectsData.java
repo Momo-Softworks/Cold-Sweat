@@ -70,7 +70,7 @@ public class TempEffectsData extends ConfigData implements RequirementHolder
     public static class TempEffectHolder<T extends TempEffect>
     {
         private final TempEffectType<T> effect;
-        private final IntegerBounds range;
+        private final IntegerBounds bounds;
 
         private static final Codec<TempEffectType<?>> EFFECT_CODEC = ResourceLocation.CODEC.xmap(
                 rl -> CSMath.getIfNotNull(TempEffectInit.TEMP_EFFECTS_REGISTRY.get(), reg ->
@@ -85,20 +85,20 @@ public class TempEffectsData extends ConfigData implements RequirementHolder
 
         public static final Codec<TempEffectHolder> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 EFFECT_CODEC.fieldOf("effect").forGetter(TempEffectHolder::effect),
-                IntegerBounds.CODEC.optionalFieldOf("range", IntegerBounds.NONE).forGetter(TempEffectHolder::range)
+                IntegerBounds.CODEC.optionalFieldOf("range", IntegerBounds.NONE).forGetter(TempEffectHolder::bounds)
         ).apply(instance, TempEffectHolder::new));
 
-        public TempEffectHolder(TempEffectType<T> effect, IntegerBounds range)
+        public TempEffectHolder(TempEffectType<T> effect, IntegerBounds bounds)
         {   this.effect = effect;
-            this.range = range;
+            this.bounds = bounds;
         }
 
         public TempEffectType<T> effect()
         {   return effect;
         }
 
-        public IntegerBounds range()
-        {   return range;
+        public IntegerBounds bounds()
+        {   return bounds;
         }
     }
 }
