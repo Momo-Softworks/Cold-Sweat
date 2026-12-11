@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.core.itemgroup;
 
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
 import com.momosoftworks.coldsweat.api.event.client.InsulatorTabBuildEvent;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
@@ -65,7 +66,9 @@ public class InsulationItemsGroup extends CreativeModeTab
         // Sort by tags the items are in
         list.sort(Comparator.comparing(entry -> ForgeRegistries.ITEMS.tags().getReverseTag(entry.getKey()).orElse(null).getTagKeys().sequential().map(tag -> tag.location().toString()).reduce("", (a, b) -> a + b)));
         // Sort by insulation value
-        list.sort(Comparator.comparingInt(entry -> entry.getValue().insulation().stream().mapToInt(Insulation::getCompareValue).min().orElse(0)));
+        list.sort(Comparator.comparingInt(entry -> entry.getValue().insulation().stream()
+                                                   .mapToInt(insul -> insul.getType().map(InsulationTypeData::tooltipOrder).orElse(0))
+                                                   .min().orElse(0)));
         // Sort by armor material and slot
         list.sort(Comparator.comparing(entry -> {
             if (!(entry.getKey() instanceof ArmorItem armor)) return "";
