@@ -313,12 +313,12 @@ public class ValueGetter<T>
         static Expression function(String name, List<Expression> args)
         {
             Expression[] argArray = args.toArray(new Expression[0]);
-            return switch (name)
+            switch (name)
             {
-                case "min" ->
+                case "min" :
                 {
                     if (argArray.length < 1) throw new IllegalArgumentException("min() requires at least 1 argument");
-                    yield sources ->
+                    return sources ->
                     {
                         double result = argArray[0].evaluate(sources);
                         for (int i = 1; i < argArray.length; i++)
@@ -327,10 +327,10 @@ public class ValueGetter<T>
                         return result;
                     };
                 }
-                case "max" ->
+                case "max" :
                 {
                     if (argArray.length < 1) throw new IllegalArgumentException("max() requires at least 1 argument");
-                    yield sources ->
+                    return sources ->
                     {
                         double result = argArray[0].evaluate(sources);
                         for (int i = 1; i < argArray.length; i++)
@@ -339,8 +339,8 @@ public class ValueGetter<T>
                         return result;
                     };
                 }
-                default -> throw new IllegalArgumentException("Unknown function: " + name);
-            };
+                default : throw new IllegalArgumentException("Unknown function: " + name);
+            }
         }
     }
 
