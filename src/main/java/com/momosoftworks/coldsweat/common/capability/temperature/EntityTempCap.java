@@ -1,6 +1,5 @@
 package com.momosoftworks.coldsweat.common.capability.temperature;
 
-import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 
@@ -10,11 +9,6 @@ import net.minecraft.entity.player.PlayerEntity;
  */
 public class EntityTempCap extends AbstractTempCap
 {
-    @Override
-    public int getHurtInterval(LivingEntity entity)
-    {   return EntityTempManager.hasClimateData(entity) ? 200 : -1;
-    }
-
     @Override
     public void syncValues(LivingEntity entity)
     {
