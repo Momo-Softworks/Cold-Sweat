@@ -51,7 +51,7 @@ neoForge {
         }
         configureEach {
             // Keep 26.2 dev worlds/configs separate from the 1.21 ones in run/
-            gameDirectory = project.file('run-26.2')
+            gameDirectory = project.file('run-26.1.2')
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
         }
