@@ -12,25 +12,18 @@ import com.momosoftworks.coldsweat.api.util.Temperature.Trait;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.ModAdvancementTriggers;
-import com.momosoftworks.coldsweat.core.init.ModEffects;
 import com.momosoftworks.coldsweat.data.codec.configuration.EntityClimateData;
 import com.momosoftworks.coldsweat.util.math.CSMath;
-import com.momosoftworks.coldsweat.util.registries.ModDamageSources;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -215,7 +208,7 @@ public class AbstractTempCap implements ITemperatureCap, INBTSerializable<Compou
             // Add temp effect
             tempEffects.put(effect.type(), effect);
             // Register the effect to the event bus
-            if (effect.getSide().checkSide(isClient))
+            if (effect.getSide().checkSide(isClient) && effect.hasEventListeners())
             {   NeoForge.EVENT_BUS.register(effect);
             }
         }
@@ -321,8 +314,14 @@ public class AbstractTempCap implements ITemperatureCap, INBTSerializable<Compou
         {   this.syncValues(entity);
         }
 
-        // Deal damage to the player at a set interval if temperature is critical
-        this.tickHurting(entity);
+        // Tick temp effects
+        boolean isClient = entity.level().isClientSide;
+        for (TempEffect effect : List.copyOf(tempEffects.values()))
+        {
+            if (effect.getSide().checkSide(isClient))
+            {   effect.tick(entity);
+            }
+        }
     }
 
     protected double modifyFromAttribute(LivingEntity entity, Trait trait, double baseValue)
@@ -419,49 +418,6 @@ public class AbstractTempCap implements ITemperatureCap, INBTSerializable<Compou
         Temperature.updateTemperature(entity, this, false);
         changed = false;
         syncTimer = 5;
-    }
-
-    public int getHurtInterval(LivingEntity entity)
-    {   return ConfigSettings.TEMPERATURE_HURT_INTERVAL.get();
-    }
-
-    public void tickHurting(LivingEntity entity)
-    {
-        if (EntityTempManager.isPeacefulMode(entity)) return;
-
-        double bodyTemp = this.getTrait(Temperature.Trait.BODY);
-        double heatResistance = this.getTrait(Trait.HEAT_RESISTANCE);
-        double coldResistance = this.getTrait(Trait.COLD_RESISTANCE);
-        double damage = ConfigSettings.TEMP_DAMAGE.get();
-        double rate = this.getTrait(Trait.RATE);
-        int hurtInterval = this.getHurtInterval(entity);
-
-        if (hurtInterval < 1) return;
-
-        boolean hasGrace = entity.hasEffect(ModEffects.GRACE);
-        boolean hasFireResist = entity.hasEffect(MobEffects.FIRE_RESISTANCE);
-        boolean hasIceResist = entity.hasEffect(ModEffects.ICE_RESISTANCE);
-
-        // Don't damage faster if body temp is equalizing
-        double rateFactor = CSMath.sign(bodyTemp) == CSMath.sign(rate) ? Math.abs(rate) : 0;
-        // Get damage interval based on rate of temp change
-        int rateInterval = (int) CSMath.blend(1, 4, rateFactor, 0, 0.7);
-
-        if (!hasGrace && entity.tickCount % (hurtInterval / rateInterval) == 0)
-        {
-            Registry<DamageType> damageTypes = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
-
-            if (bodyTemp >= 100 && !(hasFireResist && ConfigSettings.FIRE_RESISTANCE_ENABLED.get()))
-            {
-                DamageSource hot = new DamageSource(damageTypes.getHolderOrThrow(ModDamageSources.HOT));
-                entity.hurt(hot, (float) CSMath.blend(damage, 0, heatResistance, 0, 1));
-            }
-            else if (bodyTemp <= -100 && !(hasIceResist && ConfigSettings.ICE_RESISTANCE_ENABLED.get()))
-            {
-                DamageSource cold = new DamageSource(damageTypes.getHolderOrThrow(ModDamageSources.COLD));
-                entity.hurt(cold, (float) CSMath.blend(damage, 0, coldResistance, 0, 1));
-            }
-        }
     }
 
     @Override
