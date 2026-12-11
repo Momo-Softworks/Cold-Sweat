@@ -9,7 +9,7 @@ import javax.annotation.Nullable;
 
 import java.util.*;
 
-import static net.minecraft.advancements.predicates.NbtPredicate.getEntityTagToCompare;
+import static net.minecraft.advancements.criterion.NbtPredicate.getEntityTagToCompare;
 
 public record NbtRequirement(CompoundTag tag)
 {

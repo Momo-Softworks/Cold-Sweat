@@ -25,7 +25,7 @@ public class ConfigButton extends Button.Plain
         {
             ConfigSettings.DIFFICULTY.set(ConfigSettings.Difficulty.CUSTOM);
 
-            if (Minecraft.getInstance().gui.screen() instanceof ConfigPageOne page)
+            if (Minecraft.getInstance().screen instanceof ConfigPageOne page)
             {
                 ((Button) page.getWidgetBatch("difficulty").get(0)).setMessage(
                         Component.literal(Component.translatable("cold_sweat.config.difficulty.name").getString() +

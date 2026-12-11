@@ -275,7 +275,7 @@ public class TooltipHandler
 
             // If open screen is a container, get equipment slot and slot index
             findSlots:
-            if (Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> menu)
+            if (Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> menu)
             {
                 Slot hoveredSlot = menu.getSlotUnderMouse();
                 if (hoveredSlot == null) break findSlots;

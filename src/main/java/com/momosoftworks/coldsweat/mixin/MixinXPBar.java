@@ -2,12 +2,12 @@ package com.momosoftworks.coldsweat.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
-import net.minecraft.client.gui.Hud;
-import net.minecraft.client.gui.contextualbar.ContextualBar;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.contextualbar.ContextualBarRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(value = ContextualBar.class)
+@Mixin(value = ContextualBarRenderer.class)
 public interface MixinXPBar
 {
     @ModifyExpressionValue(method = "extractExperienceLevel",
@@ -16,7 +16,7 @@ public interface MixinXPBar
     {   return ConfigSettings.CUSTOM_HOTBAR_LAYOUT.get() ? guiHeight + 4 : guiHeight;
     }
 
-    @Mixin(Hud.class)
+    @Mixin(Gui.class)
     class MixinItemLabel
     {
         @ModifyExpressionValue(method = "extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;I)V",

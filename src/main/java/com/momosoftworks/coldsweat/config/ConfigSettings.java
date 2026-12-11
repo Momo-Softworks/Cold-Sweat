@@ -1,6 +1,5 @@
 package com.momosoftworks.coldsweat.config;
 
-import net.minecraft.world.entity.EntityTypes;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import com.google.common.collect.Multimap;
@@ -687,7 +686,7 @@ public class ConfigSettings
 
             // Parse goat and chameleon biomes
             configReader.accept(EntitySettingsConfig.CHAMELEON_SPAWN_BIOMES.get(), ModEntities.CHAMELEON.get());
-            configReader.accept(EntitySettingsConfig.GOAT_SPAWN_BIOMES.get(), EntityTypes.GOAT);
+            configReader.accept(EntitySettingsConfig.GOAT_SPAWN_BIOMES.get(), EntityType.GOAT);
         });
 
         INSULATED_MOUNTS = addSetting(ColdSweat.createKey("insulated_entities"), RegistryMultiMap::new, holder ->

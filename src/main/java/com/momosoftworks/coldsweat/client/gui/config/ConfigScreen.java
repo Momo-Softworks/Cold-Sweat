@@ -65,14 +65,14 @@ public class ConfigScreen
     @SubscribeEvent
     public static void onClicked(ScreenEvent.MouseButtonPressed.Pre event)
     {
-        if (event.getButton() == 0 && Minecraft.getInstance().gui.screen() instanceof ConfigPageDifficulty)
+        if (event.getButton() == 0 && Minecraft.getInstance().screen instanceof ConfigPageDifficulty)
             IS_MOUSE_DOWN = true;
     }
 
     @SubscribeEvent
     public static void onReleased(ScreenEvent.MouseButtonReleased.Pre event)
     {
-        if (event.getButton() == 0 && Minecraft.getInstance().gui.screen() instanceof ConfigPageDifficulty)
+        if (event.getButton() == 0 && Minecraft.getInstance().screen instanceof ConfigPageDifficulty)
             IS_MOUSE_DOWN = false;
     }
 }

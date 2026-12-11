@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.common.item;
 
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import java.util.Optional;
 import net.minecraft.world.InteractionResult;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;

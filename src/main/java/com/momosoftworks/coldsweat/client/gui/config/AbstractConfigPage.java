@@ -53,7 +53,7 @@ public abstract class AbstractConfigPage extends Screen
     @SubscribeEvent
     public static void onMouseClicked(ScreenEvent.MouseButtonPressed.Post event)
     {
-        if (Minecraft.getInstance().gui.screen() instanceof AbstractConfigPage screen)
+        if (Minecraft.getInstance().screen instanceof AbstractConfigPage screen)
         {   screen.children().forEach(child ->
             {
                 if (child instanceof AbstractWidget widget && !widget.isMouseOver(event.getMouseX(), event.getMouseY()))
@@ -537,7 +537,7 @@ public abstract class AbstractConfigPage extends Screen
             nextNavButton = new ImageButton(this.width - 32, 12, 20, 20, NEXT_PAGE_SPRITES,
                 button ->
                 {   ConfigScreen.CURRENT_PAGE++;
-                    Minecraft.getInstance().gui.setScreen(ConfigScreen.getPage(ConfigScreen.CURRENT_PAGE, parentScreen));
+                    Minecraft.getInstance().setScreen(ConfigScreen.getPage(ConfigScreen.CURRENT_PAGE, parentScreen));
                 });
             if (ConfigScreen.CURRENT_PAGE < ConfigScreen.LAST_PAGE)
                 this.addRenderableWidget(nextNavButton);
@@ -545,7 +545,7 @@ public abstract class AbstractConfigPage extends Screen
             prevNavButton = new ImageButton(this.width - 76, 12, 20, 20, PREV_PAGE_SPRITES,
                     button ->
                     {   ConfigScreen.CURRENT_PAGE--;
-                        Minecraft.getInstance().gui.setScreen(ConfigScreen.getPage(ConfigScreen.CURRENT_PAGE, parentScreen));
+                        Minecraft.getInstance().setScreen(ConfigScreen.getPage(ConfigScreen.CURRENT_PAGE, parentScreen));
                     });
             if (ConfigScreen.CURRENT_PAGE > ConfigScreen.FIRST_PAGE)
                 this.addRenderableWidget(prevNavButton);
@@ -669,7 +669,7 @@ public abstract class AbstractConfigPage extends Screen
 
     @Override
     public void onClose()
-    {   Minecraft.getInstance().gui.setScreen(this.parentScreen);
+    {   Minecraft.getInstance().setScreen(this.parentScreen);
         ConfigScreen.saveConfig();
     }
 

@@ -1,6 +1,5 @@
 package com.momosoftworks.coldsweat.api.event.vanilla;
 
-import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.neoforged.bus.api.Event;
@@ -8,14 +7,14 @@ import net.neoforged.bus.api.Event;
 public class RenderHeartEvent extends Event
 {
     GuiGraphicsExtractor guiGraphics;
-    Hud.HeartType heartType;
+    Gui.HeartType heartType;
     int x;
     int y;
     boolean hardcode;
     boolean blink;
     boolean halfHeart;
 
-    public RenderHeartEvent(GuiGraphicsExtractor guiGraphics, Hud.HeartType heartType, int x, int y, boolean hardcode, boolean blink, boolean halfHeart)
+    public RenderHeartEvent(GuiGraphicsExtractor guiGraphics, Gui.HeartType heartType, int x, int y, boolean hardcode, boolean blink, boolean halfHeart)
     {
         this.guiGraphics = guiGraphics;
         this.heartType = heartType;
@@ -29,7 +28,7 @@ public class RenderHeartEvent extends Event
     public GuiGraphicsExtractor getGuiGraphics()
     {   return guiGraphics;
     }
-    public Hud.HeartType getHeartType()
+    public Gui.HeartType getHeartType()
     {   return heartType;
     }
     public int getX()

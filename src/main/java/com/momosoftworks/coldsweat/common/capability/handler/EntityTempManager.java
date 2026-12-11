@@ -2,7 +2,6 @@ package com.momosoftworks.coldsweat.common.capability.handler;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.entity.EntityTypes;
 import com.momosoftworks.coldsweat.util.entity.EntityHelper;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.datafixers.util.Pair;
@@ -87,7 +86,7 @@ public class EntityTempManager
     public static final Trait[] VALID_MODIFIER_TRAITS = Arrays.stream(Trait.values()).filter(Trait::isForModifiers).toArray(Trait[]::new);
     public static final Trait[] VALID_ATTRIBUTE_TRAITS = Arrays.stream(Trait.values()).filter(Trait::isForAttributes).toArray(Trait[]::new);
 
-    public static final Set<EntityType<? extends LivingEntity>> TEMPERATURE_ENABLED_ENTITIES = new HashSet<>(ImmutableSet.<EntityType<? extends LivingEntity>>builder().add(EntityTypes.PLAYER).build());
+    public static final Set<EntityType<? extends LivingEntity>> TEMPERATURE_ENABLED_ENTITIES = new HashSet<>(ImmutableSet.<EntityType<? extends LivingEntity>>builder().add(EntityType.PLAYER).build());
 
     public static final SidedCapabilityCache<ITemperatureCap, Entity> CAP_CACHE = new SidedCapabilityCache<>(ModDataAttachments.ENTITY_TEMPERATURE, Entity::isRemoved);
     public static final MappedCache<Entity, Map<Identifier, Double>> TEMP_MODIFIER_IMMUNITIES = new MappedCache<>(entity -> new HashMap<>(), Entity::isRemoved);

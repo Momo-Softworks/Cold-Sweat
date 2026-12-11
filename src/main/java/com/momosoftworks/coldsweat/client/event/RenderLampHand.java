@@ -154,7 +154,7 @@ public class RenderLampHand
 
         Identifier skin = player.getSkin().body().texturePath();
         // Allow other mods to render the arm (i.e. first-person armor)
-        if (ClientHooks.renderSpecificFirstPersonArm(ms, collector, light, skin, hasSleeve, player, side, arm)) return;
+        if (ClientHooks.renderSpecificFirstPersonArm(ms, collector, light, player, side)) return;
 
         collector.submitModelPart(arm, ms, RenderTypes.entityTranslucent(skin), light, OverlayTexture.NO_OVERLAY, null);
     }

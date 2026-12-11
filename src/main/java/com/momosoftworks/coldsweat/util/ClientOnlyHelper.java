@@ -46,7 +46,7 @@ public class ClientOnlyHelper
     }
 
     public static void openConfigScreen()
-    {   Minecraft.getInstance().gui.setScreen(new ConfigPageOne(Minecraft.getInstance().gui.screen()));
+    {   Minecraft.getInstance().setScreen(new ConfigPageOne(Minecraft.getInstance().screen));
     }
 
     public static Player getClientPlayer()

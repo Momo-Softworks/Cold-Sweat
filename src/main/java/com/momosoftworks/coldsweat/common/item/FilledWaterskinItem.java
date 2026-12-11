@@ -330,7 +330,8 @@ public class FilledWaterskinItem extends Item
     public ItemStackTemplate getCraftingRemainder(ItemInstance instance)
     {
         if (instance instanceof ItemStack stack && stack.getItem() instanceof FilledWaterskinItem)
-        {   return ItemStackTemplate.fromStack(getEmptyWaterskin(stack));
+        {   ItemStack emptyWaterskin = getEmptyWaterskin(stack);
+            return new ItemStackTemplate(emptyWaterskin.typeHolder(), emptyWaterskin.getCount(), emptyWaterskin.getComponentsPatch());
         }
         return super.getCraftingRemainder(instance);
     }

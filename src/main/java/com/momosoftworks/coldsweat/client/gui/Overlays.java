@@ -90,7 +90,7 @@ public class Overlays
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && ADVANCED_WORLD_TEMP
         && Minecraft.getInstance().gameMode.getPlayerMode() != GameType.SPECTATOR
-        && !Minecraft.getInstance().gui.hud.isHidden() && ConfigSettings.WORLD_GAUGE_ENABLED.get())
+        && !Minecraft.getInstance().options.hideGui && ConfigSettings.WORLD_GAUGE_ENABLED.get())
         {
             // Get player world temperature
             double temp = Temperature.convert(WORLD_TEMP, ConfigSettings.UNITS.get(), Temperature.Units.MC, true);
@@ -129,7 +129,7 @@ public class Overlays
         BLEND_BODY_TEMP = CSMath.blend(PREV_BODY_TEMP, BODY_TEMP, deltaTracker.getGameTimeDeltaPartialTick(true), 0, 1);
         double bodyTempInt = CSMath.roundNearest(BLEND_BODY_TEMP, 1);
 
-        if (shouldDrawSurvivalElements() && !Minecraft.getInstance().gui.hud.isHidden())
+        if (shouldDrawSurvivalElements() && !Minecraft.getInstance().options.hideGui)
         {
             // Get text color
             int color = bodyTempInt > 0 ? 16744509
@@ -219,7 +219,7 @@ public class Overlays
         Player player = mc.player;
 
         if (player != null && !ADVANCED_WORLD_TEMP && mc.gameMode.getPlayerMode() != GameType.SPECTATOR
-        && !mc.gui.hud.isHidden() && ConfigSettings.WORLD_GAUGE_ENABLED.get() && shouldDrawSurvivalElements())
+        && !mc.options.hideGui && ConfigSettings.WORLD_GAUGE_ENABLED.get() && shouldDrawSurvivalElements())
         {
             // Get player world temperature
             double temp = Temperature.convert(WORLD_TEMP, ConfigSettings.UNITS.get(), Temperature.Units.MC, true);

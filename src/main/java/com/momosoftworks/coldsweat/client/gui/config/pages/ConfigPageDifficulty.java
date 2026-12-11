@@ -173,7 +173,7 @@ public class ConfigPageDifficulty extends Screen
         super.onClose();
         ConfigSettings.DIFFICULTY.get().load();
         ConfigScreen.saveConfig();
-        ConfigScreen.MC.gui.setScreen(parentScreen);
+        ConfigScreen.MC.setScreen(parentScreen);
     }
 
     boolean isMouseOverSlider(double mouseX, double mouseY)

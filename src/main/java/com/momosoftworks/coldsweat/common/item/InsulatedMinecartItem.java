@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.common.item;
 
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import java.util.Optional;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -32,7 +32,7 @@ public class InsulatedMinecartItem extends Item
             ItemStack itemstack = context.getItemInHand();
             if (!level.isClientSide())
             {
-                Minecart minecart = new Minecart(EntityTypes.MINECART, level);
+                Minecart minecart = new Minecart(EntityType.MINECART, level);
                 minecart.setPos(blockpos.getX() + 0.5D, blockpos.getY() + 0.5D, blockpos.getZ() + 0.5D);
                 if (itemstack.has(DataComponents.CUSTOM_NAME))
                 {   minecart.setCustomName(itemstack.getHoverName());

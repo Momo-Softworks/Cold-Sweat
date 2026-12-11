@@ -3,7 +3,6 @@ package com.momosoftworks.coldsweat.api.temperature.effect.player;
 import net.minecraft.world.level.Level;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.gui.Hud;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.vanilla.RenderHeartEvent;
 import com.momosoftworks.coldsweat.api.temperature.effect.TempEffect;
@@ -36,12 +35,12 @@ public class FreezeHeartsEffect extends TempEffect
         if (!this.test(player)) return;
         if (!ConfigSettings.SHOW_FROZEN_HEALTH.get()) return;
 
-        Hud.HeartType heartType = event.getHeartType();
+        Gui.HeartType heartType = event.getHeartType();
         boolean halfHeart = event.isHalfHeart();
         int x = event.getX();
         int y = event.getY();
         // This check ensures that this only gets called once per heart
-        if (heartType == Hud.HeartType.CONTAINER)
+        if (heartType == Gui.HeartType.CONTAINER)
         {   heartIndex += 1;
         }
 
@@ -63,7 +62,7 @@ public class FreezeHeartsEffect extends TempEffect
         if (heartIndex <= frozenHearts)
         {
             int u, v;
-            if (heartType == Hud.HeartType.CONTAINER)
+            if (heartType == Gui.HeartType.CONTAINER)
             {   u = 14;
                 v = partialFrozen ? 14 : 0;
             }

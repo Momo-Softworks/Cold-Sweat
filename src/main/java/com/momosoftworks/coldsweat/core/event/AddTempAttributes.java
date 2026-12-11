@@ -1,6 +1,5 @@
 package com.momosoftworks.coldsweat.core.event;
 
-import net.minecraft.world.entity.EntityTypes;
 import com.momosoftworks.coldsweat.api.event.core.init.EnableTemperatureEvent;
 import com.momosoftworks.coldsweat.api.event.vanilla.ServerConfigsLoadedEvent;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
@@ -34,15 +33,15 @@ public class AddTempAttributes
         @SubscribeEvent
         public static void addPlayerAttributes(EntityAttributeModificationEvent event)
         {
-            event.add(EntityTypes.PLAYER, ModAttributes.COLD_DAMPENING, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.HEAT_DAMPENING, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.COLD_RESISTANCE, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.HEAT_RESISTANCE, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.BURNING_POINT, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.FREEZING_POINT, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.BASE_BODY_TEMPERATURE, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.WORLD_TEMPERATURE, 0.0);
-            event.add(EntityTypes.PLAYER, ModAttributes.TEMP_RATE, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.COLD_DAMPENING, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.HEAT_DAMPENING, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.COLD_RESISTANCE, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.HEAT_RESISTANCE, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.BURNING_POINT, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.FREEZING_POINT, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.BASE_BODY_TEMPERATURE, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.WORLD_TEMPERATURE, 0.0);
+            event.add(EntityType.PLAYER, ModAttributes.TEMP_RATE, 0.0);
         }
     }
 
@@ -81,7 +80,7 @@ public class AddTempAttributes
             {   continue;
             }
 
-            if (type == EntityTypes.PLAYER) continue;
+            if (type == EntityType.PLAYER) continue;
 
             EnableTemperatureEvent enableEvent = new EnableTemperatureEvent(type);
             NeoForge.EVENT_BUS.post(enableEvent);
