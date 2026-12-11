@@ -179,12 +179,15 @@ public class RegistryMultiMap<K, V> implements Multimap<K, V>
     @Override
     public LinkedHashSet<V> get(K key)
     {
-        LinkedHashSet<V> values = internal.getOrDefault(key, new LinkedHashSet<>());
+        LinkedHashSet<V> values = internal.get(key);
         LinkedHashSet<V> nullValues = internal.get(null);
-        if (nullValues != null)
-        {   values.addAll(nullValues);
+        if (key == null || nullValues == null)
+        {   return values != null ? values : new LinkedHashSet<>();
         }
-        return values;
+        // Merge null entries into a new set to prevent self-modification
+        LinkedHashSet<V> merged = values != null ? new LinkedHashSet<>(values) : new LinkedHashSet<>();
+        merged.addAll(nullValues);
+        return merged;
     }
 
     /**
