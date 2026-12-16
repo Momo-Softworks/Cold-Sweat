@@ -1,12 +1,13 @@
 package com.momosoftworks.coldsweat.client.event;
 
 import com.mojang.datafixers.util.Pair;
-import com.momosoftworks.coldsweat.client.renderer.layer.ChameleonArmorLayer;
+import com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer;
 import com.momosoftworks.coldsweat.client.renderer.model.armor.*;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.registries.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.model.BipedModel;
 import net.minecraft.client.renderer.entity.PlayerRenderer;
 import net.minecraft.client.renderer.model.BakedQuad;
 import net.minecraft.client.renderer.model.IBakedModel;
@@ -50,14 +51,12 @@ public class RegisterModels
     public static void addLayers (FMLClientSetupEvent event)
     {
         Map<String, PlayerRenderer> skinMap = Minecraft.getInstance().getEntityRenderDispatcher().getSkinMap();
-        CSMath.doIfNotNull(skinMap.get("default"), playerRenderer ->
+        for (String skin : Arrays.asList("default", "slim"))
         {
-            playerRenderer.addLayer(new ChameleonArmorLayer<>(playerRenderer));
-        });
-        CSMath.doIfNotNull(skinMap.get("slim"), playerRenderer ->
-        {
-            playerRenderer.addLayer(new ChameleonArmorLayer<>(playerRenderer));
-        });
+            CSMath.doIfNotNull(skinMap.get(skin), playerRenderer ->
+            {   playerRenderer.addLayer(new InsulatedArmorLayer<>(playerRenderer, new BipedModel<>(0.5f), new BipedModel<>(1.0f)));
+            });
+        }
     }
 
     @SubscribeEvent

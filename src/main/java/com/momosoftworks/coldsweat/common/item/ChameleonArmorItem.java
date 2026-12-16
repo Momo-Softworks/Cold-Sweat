@@ -4,7 +4,6 @@ package com.momosoftworks.coldsweat.common.item;
 import com.momosoftworks.coldsweat.client.event.RegisterModels;
 import net.minecraft.client.renderer.entity.model.BipedModel;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.IArmorMaterial;
@@ -19,21 +18,11 @@ public class ChameleonArmorItem extends ArmorItem
     @Override
     public <A extends BipedModel<?>> A getArmorModel(LivingEntity entityLiving, ItemStack stack, EquipmentSlotType armorSlot, A playerModel)
     {
-        if (entityLiving instanceof PlayerEntity)
-        {   return Client.getPlayerArmorModel();
-        }
-        else return Client.getRealArmorModel(entityLiving, stack, armorSlot);
+        return Client.getRealArmorModel(entityLiving, stack, armorSlot);
     }
 
     public static final class Client
     {
-        /**
-         * Always returns empty, because the armor model is processed in {@link com.momosoftworks.coldsweat.client.renderer.layer.ChameleonArmorLayer}
-         */
-        public static <A extends BipedModel<?>> A getPlayerArmorModel()
-        {   return (A) RegisterModels.EMPTY_ARMOR_MODEL;
-        }
-
         public static <A extends BipedModel<?>> A getRealArmorModel(LivingEntity entityLiving, ItemStack itemStack, EquipmentSlotType armorSlot)
         {
             switch (armorSlot)

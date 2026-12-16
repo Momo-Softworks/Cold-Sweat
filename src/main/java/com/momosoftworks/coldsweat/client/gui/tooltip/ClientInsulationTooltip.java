@@ -151,7 +151,7 @@ public class ClientInsulationTooltip extends Tooltip
         poseStack.translate(x, y, 0);
         InsulationBehavior renderer = getRenderer(cell.type());
         try
-        {   renderer.render(graphics, context);
+        {   renderer.renderTooltip(graphics, context);
         }
         catch (Exception e)
         {
@@ -159,7 +159,7 @@ public class ClientInsulationTooltip extends Tooltip
             FAILED_RENDERERS.add(renderer);
             ColdSweat.LOGGER.error("Error rendering insulation type {}; using the default renderer", cell.type(), e);
             RenderSystem.color4f(1f, 1f, 1f, 1f);
-            DEFAULT_RENDERER.render(graphics, context);
+            DEFAULT_RENDERER.renderTooltip(graphics, context);
         }
         poseStack.popPose();
     }
