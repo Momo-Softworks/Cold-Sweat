@@ -1,3 +1,14 @@
 {
-  "layers": {}
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "cold_sweat:chameleon"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "cold_sweat:chameleon"
+      }
+    ]
+  }
 }

@@ -147,14 +147,14 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
         poseStack.translate(x, y);
         InsulationBehavior renderer = getRenderer(cell.type());
         try
-        {   renderer.render(graphics, context);
+        {   renderer.renderTooltip(graphics, context);
         }
         catch (Exception e)
         {
             // Stop using the failed renderer to avoid crashing or log spam
             FAILED_RENDERERS.add(renderer);
             ColdSweat.LOGGER.error("Error rendering insulation type {}; using the default renderer", cell.type(), e);
-            DEFAULT_RENDERER.render(graphics, context);
+            DEFAULT_RENDERER.renderTooltip(graphics, context);
         }
         poseStack.popMatrix();
     }

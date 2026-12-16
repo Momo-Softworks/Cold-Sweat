@@ -1,5 +1,6 @@
 {
   "block.cold_sweat.boiler":            "Boiler",
+  "block.cold_sweat.hearth":            "Hearth",
   "block.cold_sweat.hearth_bottom":     "Hearth",
   "block.cold_sweat.hearth":     "Hearth",
   "block.cold_sweat.slush":     "Slush",
@@ -8,6 +9,7 @@
   "block.cold_sweat.sewing_table":      "Sewing Table",
   "block.cold_sweat.thermolith":        "Thermolith",
   "block.cold_sweat.smokestack":        "Smokestack",
+  "block.cold_sweat.slush":             "Slush",
 
 
   "item.cold_sweat.minecart_insulation":  "Minecart Insulation",
