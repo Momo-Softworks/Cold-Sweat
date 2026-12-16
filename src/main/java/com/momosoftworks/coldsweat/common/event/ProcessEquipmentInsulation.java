@@ -1,8 +1,10 @@
 package com.momosoftworks.coldsweat.common.event;
 
+import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
 import com.momosoftworks.coldsweat.api.event.vanilla.ItemBreakEvent;
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.api.insulation.InsulationBehavior;
 import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
@@ -29,9 +31,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -40,6 +44,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @EventBusSubscriber
 public class ProcessEquipmentInsulation
@@ -180,7 +185,7 @@ public class ProcessEquipmentInsulation
         updateModifiers(entity, active);
     }
 
-    private static void runBehaviors(InsulationContext context, Consumer<InsulationBehavior> action)
+    public static void runBehaviors(InsulationContext context, Consumer<InsulationBehavior> action)
     {
         ResourceLocation type = context.insulation().getTypeId();
         for (InsulationBehavior behavior : RegisterInsulationBehaviorsEvent.getBehaviors(type))
@@ -190,6 +195,36 @@ public class ProcessEquipmentInsulation
             }
             catch (Exception e)
             {   ColdSweat.LOGGER.error("Error running behavior for insulation type {}", type, e);
+            }
+        }
+    }
+
+    /**
+     * @return False if any of the insulation type's behaviors fail the check
+     */
+    public static boolean testBehaviors(InsulationContext context, Predicate<InsulationBehavior> check)
+    {
+        ResourceLocation type = context.insulation().getTypeId();
+        for (InsulationBehavior behavior : RegisterInsulationBehaviorsEvent.getBehaviors(type))
+        {
+            try
+            {   if (!check.test(behavior)) return false;
+            }
+            catch (Exception e)
+            {   ColdSweat.LOGGER.error("Error running behavior for insulation type {}", type, e);
+            }
+        }
+        return true;
+    }
+
+    private static void runActiveBehaviors(LivingEntity entity, Consumer<InsulationContext> action)
+    {
+        if (entity.level().isClientSide() || !EntityTempManager.isTemperatureEnabled(entity)) return;
+        for (InsulationContext context : ItemInsulationManager.getInsulationContexts(entity))
+        {
+            if (context.isActive())
+            {   action.accept(context);
+                ItemInsulationManager.saveInstance(context);
             }
         }
     }
@@ -246,6 +281,12 @@ public class ProcessEquipmentInsulation
         while (ItemInsulationManager.getSlotsFilled(armorStack) > maxSlots && !cap.insulation().isEmpty())
         {
             int last = cap.insulation().size() - 1;
+            Pair<ItemStack, List<Insulation>> removed = cap.getInsulation().get(last);
+            for (Insulation insulation : removed.getSecond())
+            {
+                InsulationContext context = new InsulationContext(player, armorStack, removed.getFirst(), player.getEquipmentSlotForItem(armorStack), insulation);
+                runBehaviors(context, behavior -> behavior.onRemoved(context));
+            }
             ItemStack removedItem = cap.getInsulationItem(last);
             cap = cap.removeInsulationItem(last);
             ItemInsulationManager.setInsulationCap(armorStack, cap);
@@ -297,6 +338,21 @@ public class ProcessEquipmentInsulation
         else if (multiplier != 1)
         {   event.setAmount((float) (event.getAmount() * multiplier));
         }
+    }
+
+    // Runs after damage multipliers
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void runDamageBehaviors(LivingIncomingDamageEvent event)
+    {
+        runActiveBehaviors(event.getEntity(), context -> runBehaviors(context, behavior -> behavior.onDamage(context, event)));
+        if (event.getSource().getEntity() instanceof LivingEntity attacker)
+        {   runActiveBehaviors(attacker, context -> runBehaviors(context, behavior -> behavior.onAttack(context, event)));
+        }
+    }
+
+    @SubscribeEvent
+    public static void runDeathBehaviors(LivingDeathEvent event)
+    {   runActiveBehaviors(event.getEntity(), context -> runBehaviors(context, behavior -> behavior.onDeath(context, event)));
     }
 
     /**

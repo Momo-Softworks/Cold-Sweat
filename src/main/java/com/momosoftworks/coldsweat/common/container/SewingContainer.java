@@ -1,12 +1,17 @@
 package com.momosoftworks.coldsweat.common.container;
 
+import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.api.event.common.insulation.InsulateItemEvent;
+import com.momosoftworks.coldsweat.api.insulation.Insulation;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
 import com.momosoftworks.coldsweat.common.capability.insulation.ItemInsulationCap;
+import com.momosoftworks.coldsweat.common.event.ProcessEquipmentInsulation;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.ModAdvancementTriggers;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;
 import com.momosoftworks.coldsweat.core.init.ModMenus;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.util.item.ItemStackHelper;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
 import net.minecraft.core.component.DataComponents;
@@ -29,11 +34,14 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 public class SewingContainer extends ItemCombinerMenu
 {
     protected boolean quickMoving = false;
+    // Sewn insulators on the armor before the result was created; later ones are new
+    protected int sewnBefore = 0;
     protected Inventory playerInventory;
 
     public SewingContainer(int containerId, Inventory inventory)
@@ -110,7 +118,16 @@ public class SewingContainer extends ItemCombinerMenu
                     }
 
                     // Remove the last insulation item added
-                    cap = cap.removeInsulationItem(cap.getInsulationItem(cap.getInsulation().size() - 1));
+                    Pair<ItemStack, List<Insulation>> removed = cap.getInsulation().get(cap.getInsulation().size() - 1);
+                    if (!player.level().isClientSide())
+                    {
+                        for (Insulation insulation : removed.getSecond())
+                        {
+                            InsulationContext context = new InsulationContext(player, input1, removed.getFirst(), null, insulation);
+                            ProcessEquipmentInsulation.runBehaviors(context, behavior -> behavior.onRemoved(context));
+                        }
+                    }
+                    cap = cap.removeInsulationItem(removed.getFirst());
                     // Play shear sound
                     WorldHelper.playEntitySound(SoundEvents.SHEEP_SHEAR, player, SoundSource.PLAYERS, 0.8F, 1.0F);
                 }
@@ -124,6 +141,7 @@ public class SewingContainer extends ItemCombinerMenu
             {
                 this.growItem(0, -1);
                 this.growItem(1, -1);
+                this.runAppliedBehaviors(player, stack);
             }
             // Play insulation sound
             WorldHelper.playEntitySound(SoundEvents.LLAMA_SWAG.value(), player, SoundSource.BLOCKS, 0.5f, 1f);
@@ -183,6 +201,7 @@ public class SewingContainer extends ItemCombinerMenu
             && (!(insulatorItem.getItem() instanceof Equipable otherArmor) || wearableItem.getEquipmentSlot() == otherArmor.getEquipmentSlot()))
             {
                 ItemStack processed = wearableItem.copy();
+                this.sewnBefore = ItemInsulationManager.getInsulationCap(wearableItem).map(cap -> cap.getInsulation().size()).orElse(0);
                 if (insulateArmorItem(processed, insulatorItem))
                 {   // Set slot to result
                     this.setItem(this.getResultSlot(), processed);
@@ -220,6 +239,15 @@ public class SewingContainer extends ItemCombinerMenu
         if (!cap.canAddInsulationItem(armorItem, insulator))
         {   return false;
         }
+        for (InsulatorData insulatorData : ItemInsulationManager.getInsulatorsForItem(insulator, Insulation.Slot.ITEM))
+        {
+            for (InsulationContext context : insulatorData.createTooltipContexts(this.player, armorItem, insulator))
+            {
+                if (!ProcessEquipmentInsulation.testBehaviors(context, behavior -> behavior.canApply(context)))
+                {   return false;
+                }
+            }
+        }
 
         cap = cap.addInsulationItem(insulator);
 
@@ -249,6 +277,22 @@ public class SewingContainer extends ItemCombinerMenu
     public boolean isRemovingInsulation()
     {
         return this.getItem(1).is(Tags.Items.TOOLS_SHEAR);
+    }
+
+    private void runAppliedBehaviors(Player player, ItemStack armor)
+    {
+        if (player.level().isClientSide()) return;
+        List<Pair<ItemStack, List<Insulation>>> sewn = ItemInsulationManager.getInsulationCap(armor).map(ItemInsulationCap::getInsulation).orElse(List.of());
+        for (int i = sewnBefore; i < sewn.size(); i++)
+        {
+            List<Insulation> instances = sewn.get(i).getSecond();
+            for (int j = 0; j < instances.size(); j++)
+            {
+                InsulationContext context = new InsulationContext(player, armor, sewn.get(i).getFirst(), null, instances.get(j), InsulationContext.Position.sewn(i, j));
+                ProcessEquipmentInsulation.runBehaviors(context, behavior -> behavior.onApplied(context));
+                ItemInsulationManager.saveInstance(context);
+            }
+        }
     }
 
     @Override
@@ -291,6 +335,8 @@ public class SewingContainer extends ItemCombinerMenu
                     this.growItem(1, -1);
                 }
                 while (this.insulateArmorItem(result, this.getItem(1)));
+                // Before moving, which copies the result
+                this.runAppliedBehaviors(player, result);
             }
         }
         finally
