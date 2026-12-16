@@ -73,6 +73,8 @@ public class RegisterClientExtensions
                            ModItems.HOGLIN_HELMET.get(), ModItems.HOGLIN_CHESTPLATE.get(), ModItems.HOGLIN_LEGGINGS.get(), ModItems.HOGLIN_BOOTS.get());
         event.registerItem(armorModel(RegisterModels::getGoatArmorModel),
                            ModItems.GOAT_FUR_HELMET.get(), ModItems.GOAT_FUR_CHESTPLATE.get(), ModItems.GOAT_FUR_LEGGINGS.get(), ModItems.GOAT_FUR_BOOTS.get());
+        event.registerItem(armorModel(RegisterModels::getChameleonArmorModel),
+                           ModItems.CHAMELEON_HELMET.get(), ModItems.CHAMELEON_CHESTPLATE.get(), ModItems.CHAMELEON_LEGGINGS.get(), ModItems.CHAMELEON_BOOTS.get());
         event.registerItem(new IClientItemExtensions()
         {
             @Override

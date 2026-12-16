@@ -4,17 +4,18 @@ import com.momosoftworks.coldsweat.client.renderer.block.HearthBlockEntityRender
 import com.momosoftworks.coldsweat.client.renderer.block.IceboxBlockEntityRenderer;
 import com.momosoftworks.coldsweat.client.renderer.entity.ChameleonEntityRenderer;
 import com.momosoftworks.coldsweat.client.renderer.item.SoulSpringLampRenderer;
-import com.momosoftworks.coldsweat.client.renderer.layer.ChameleonArmorLayer;
+import com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import com.momosoftworks.coldsweat.client.renderer.model.armor.*;
 import com.momosoftworks.coldsweat.client.renderer.model.entity.ChameleonModel;
 import com.momosoftworks.coldsweat.core.init.ModEntities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.neoforged.api.distmarker.Dist;
@@ -138,29 +139,18 @@ public class RegisterModels
         event.registerEntityRenderer(ModEntities.CHAMELEON.get(), ChameleonEntityRenderer::new);
     }
 
-    /**
-     * Chameleon armor is drawn by {@link ChameleonArmorLayer} on every humanoid renderer
-     */
     @SubscribeEvent
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void addLayers(EntityRenderersEvent.AddLayers event)
     {
         for (PlayerModelType skin : event.getSkins())
         {
-            LivingEntityRenderer playerRenderer = event.getPlayerRenderer(skin);
-            if (playerRenderer != null)
-            {   playerRenderer.addLayer(new ChameleonArmorLayer<>(playerRenderer));
+            ArmorModelSet<PlayerModel> armorModels = ArmorModelSet.bake(skin == PlayerModelType.SLIM ? ModelLayers.PLAYER_SLIM_ARMOR : ModelLayers.PLAYER_ARMOR,
+                                                                        event.getEntityModels(), part -> new PlayerModel(part, skin == PlayerModelType.SLIM));
+            if (event.getPlayerRenderer(skin) instanceof AvatarRenderer<?> playerRenderer)
+            {   playerRenderer.addLayer(new InsulatedArmorLayer<>(playerRenderer, armorModels));
             }
-            LivingEntityRenderer mannequinRenderer = event.getMannequinRenderer(skin);
-            if (mannequinRenderer != null)
-            {   mannequinRenderer.addLayer(new ChameleonArmorLayer<>(mannequinRenderer));
-            }
-        }
-        for (EntityType<?> type : event.getEntityTypes())
-        {
-            EntityRenderer<?, ?> renderer = event.getRenderer(type);
-            if (renderer instanceof LivingEntityRenderer livingRenderer && livingRenderer.getModel() instanceof HumanoidModel<?>)
-            {   livingRenderer.addLayer(new ChameleonArmorLayer<>(livingRenderer));
+            if (event.getMannequinRenderer(skin) instanceof AvatarRenderer<?> mannequinRenderer)
+            {   mannequinRenderer.addLayer(new InsulatedArmorLayer<>(mannequinRenderer, armorModels));
             }
         }
     }
