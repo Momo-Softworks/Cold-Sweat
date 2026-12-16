@@ -219,10 +219,9 @@ public class ItemInsulationManager
         List<InsulationContext> contexts = new ArrayList<>();
         for (EquipmentSlot slot : EquipmentSlot.values())
         {
-            if (!slot.isArmor()) continue;
-            ItemStack armor = entity.getItemBySlot(slot);
-            if (armor.isEmpty()) continue;
-            addContexts(contexts, entity, armor, slot, Insulation.Slot.ARMOR);
+            if (slot.isArmor())
+            {   contexts.addAll(getInsulationContexts(entity, slot));
+            }
         }
         List<ItemStack> curios = CompatManager.Curios.getCurios(entity);
         for (int i = 0; i < curios.size(); i++)
@@ -230,6 +229,20 @@ public class ItemInsulationManager
             if (!curios.get(i).isEmpty())
             {   addContexts(contexts, entity, curios.get(i), null, Insulation.Slot.CURIO);
             }
+        }
+        return contexts;
+    }
+
+    /**
+     * Includes instances with unmet requirements (see {@link InsulationContext#isActive()}).
+     * @return The insulation on the armor in the given slot
+     */
+    public static List<InsulationContext> getInsulationContexts(LivingEntity entity, EquipmentSlot slot)
+    {
+        List<InsulationContext> contexts = new ArrayList<>();
+        ItemStack armor = entity.getItemBySlot(slot);
+        if (!armor.isEmpty())
+        {   addContexts(contexts, entity, armor, slot, Insulation.Slot.ARMOR);
         }
         return contexts;
     }

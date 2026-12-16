@@ -1,15 +1,22 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBehaviorsEvent;
 import com.momosoftworks.coldsweat.api.insulation.InsulationBehavior;
 import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import dev.latvian.mods.kubejs.event.EventJS;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public class InsulationBehaviorsEventJS extends EventJS
 {
@@ -52,13 +59,91 @@ public class InsulationBehaviorsEventJS extends EventJS
         });
     }
 
+    public void onDamage(String type, BiConsumer<InsulationContext, LivingHurtEvent> callback)
+    {
+        event.register(new ResourceLocation(type), new InsulationBehavior()
+        {
+            @Override
+            public void onDamage(InsulationContext context, LivingHurtEvent hurtEvent)
+            {   callback.accept(context, hurtEvent);
+            }
+        });
+    }
+
+    public void onAttack(String type, BiConsumer<InsulationContext, LivingHurtEvent> callback)
+    {
+        event.register(new ResourceLocation(type), new InsulationBehavior()
+        {
+            @Override
+            public void onAttack(InsulationContext context, LivingHurtEvent hurtEvent)
+            {   callback.accept(context, hurtEvent);
+            }
+        });
+    }
+
+    public void onDeath(String type, BiConsumer<InsulationContext, LivingDeathEvent> callback)
+    {
+        event.register(new ResourceLocation(type), new InsulationBehavior()
+        {
+            @Override
+            public void onDeath(InsulationContext context, LivingDeathEvent deathEvent)
+            {   callback.accept(context, deathEvent);
+            }
+        });
+    }
+
+    public void canApply(String type, Predicate<InsulationContext> callback)
+    {
+        event.register(new ResourceLocation(type), new InsulationBehavior()
+        {
+            @Override
+            public boolean canApply(InsulationContext context)
+            {   return callback.test(context);
+            }
+        });
+    }
+
+    public void onApplied(String type, Consumer<InsulationContext> callback)
+    {
+        event.register(new ResourceLocation(type), new InsulationBehavior()
+        {
+            @Override
+            public void onApplied(InsulationContext context)
+            {   callback.accept(context);
+            }
+        });
+    }
+
+    public void onRemoved(String type, Consumer<InsulationContext> callback)
+    {
+        event.register(new ResourceLocation(type), new InsulationBehavior()
+        {
+            @Override
+            public void onRemoved(InsulationContext context)
+            {   callback.accept(context);
+            }
+        });
+    }
+
+    public void renderArmor(String type, ArmorRenderer callback)
+    {
+        event.register(new ResourceLocation(type), new InsulationBehavior()
+        {
+            @Override
+            @OnlyIn(Dist.CLIENT)
+            public void renderArmor(PoseStack poseStack, MultiBufferSource buffer, int light, Model model, InsulationContext context)
+            {   callback.render(poseStack, buffer, light, model, context);
+            }
+        });
+    }
+
     public void render(String type, CellRenderer callback)
     {
         event.register(new ResourceLocation(type), new InsulationBehavior()
         {
             @Override
             @OnlyIn(Dist.CLIENT)
-            public void render(GuiGraphics graphics, InsulationContext context)
+            public void renderTooltip(GuiGraphics graphics, InsulationContext context)
             {   callback.render(graphics, context);
             }
         });
@@ -68,5 +153,11 @@ public class InsulationBehaviorsEventJS extends EventJS
     @FunctionalInterface
     public interface CellRenderer
     {   void render(Object graphics, InsulationContext context);
+    }
+
+    // Client types are typed as Object, for the same reason
+    @FunctionalInterface
+    public interface ArmorRenderer
+    {   void render(Object poseStack, Object buffer, int light, Object model, InsulationContext context);
     }
 }

@@ -1,11 +1,17 @@
 package com.momosoftworks.coldsweat.api.insulation;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.tooltip.ClientInsulationTooltip;
+import com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer;
+import com.momosoftworks.coldsweat.common.item.ChameleonArmorItem;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -18,6 +24,11 @@ public class AdaptiveInsulationBehavior implements InsulationBehavior
 
     public static final ResourceLocation COLD_OVERLAY = TYPE.withSuffix("_cold");
     public static final ResourceLocation HEAT_OVERLAY = TYPE.withSuffix("_heat");
+
+    public static final ResourceLocation COLD_ARMOR_LAYER_1 = new ResourceLocation(ColdSweat.MOD_ID, "textures/models/armor/chameleon_layer_1_blue.png");
+    public static final ResourceLocation COLD_ARMOR_LAYER_2 = new ResourceLocation(ColdSweat.MOD_ID, "textures/models/armor/chameleon_layer_2_blue.png");
+    public static final ResourceLocation HEAT_ARMOR_LAYER_1 = new ResourceLocation(ColdSweat.MOD_ID, "textures/models/armor/chameleon_layer_1_red.png");
+    public static final ResourceLocation HEAT_ARMOR_LAYER_2 = new ResourceLocation(ColdSweat.MOD_ID, "textures/models/armor/chameleon_layer_2_red.png");
 
     @Override
     public void tick(InsulationContext context)
@@ -47,10 +58,27 @@ public class AdaptiveInsulationBehavior implements InsulationBehavior
 
     @Override
     @OnlyIn(Dist.CLIENT)
-    public void render(GuiGraphics graphics, InsulationContext context)
+    public void renderArmor(PoseStack poseStack, MultiBufferSource buffer, int light, Model model, InsulationContext context)
+    {
+        // Only tints chameleon armor's own insulation
+        if (context.slot() == null || context.insulator() != null || !(context.armor().getItem() instanceof ChameleonArmorItem))
+        {   return;
+        }
+        double factor = CSMath.clamp(context.insulation().getDouble(FACTOR), -1, 1);
+        if (factor == 0) return;
+        boolean legs = context.slot() == EquipmentSlot.LEGS;
+        ResourceLocation texture = factor < 0
+                                   ? (legs ? COLD_ARMOR_LAYER_2 : COLD_ARMOR_LAYER_1)
+                                   : (legs ? HEAT_ARMOR_LAYER_2 : HEAT_ARMOR_LAYER_1);
+        InsulatedArmorLayer.renderArmorTexture(poseStack, buffer, light, model, texture, 1f, 1f, 1f, (float) Math.abs(factor));
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void renderTooltip(GuiGraphics graphics, InsulationContext context)
     {
         // Render base cell
-        InsulationBehavior.super.render(graphics, context);
+        InsulationBehavior.super.renderTooltip(graphics, context);
         // Render cell tint overlay
         Insulation insulation = context.insulation();
         double factor = CSMath.clamp(insulation.getDouble(FACTOR), -1, 1);

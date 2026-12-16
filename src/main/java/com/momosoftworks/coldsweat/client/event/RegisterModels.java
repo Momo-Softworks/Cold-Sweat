@@ -5,14 +5,16 @@ import com.momosoftworks.coldsweat.client.renderer.block.HearthBlockEntityRender
 import com.momosoftworks.coldsweat.client.renderer.block.IceboxBlockEntityRenderer;
 import com.momosoftworks.coldsweat.client.renderer.entity.ChameleonEntityRenderer;
 import com.momosoftworks.coldsweat.client.renderer.item.SoulSpringLampRenderer;
-import com.momosoftworks.coldsweat.client.renderer.layer.ChameleonArmorLayer;
+import com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer;
 import com.momosoftworks.coldsweat.client.renderer.model.armor.*;
 import com.momosoftworks.coldsweat.client.renderer.model.entity.ChameleonModel;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.EntityInit;
 import com.momosoftworks.coldsweat.util.registries.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -164,12 +166,14 @@ public class RegisterModels
     @SubscribeEvent
     public static void addLayers(EntityRenderersEvent.AddLayers event)
     {
-        Minecraft mc = Minecraft.getInstance();
-        if (event.getSkin("default") instanceof PlayerRenderer playerRenderer)
-        {   playerRenderer.addLayer(new ChameleonArmorLayer<>(playerRenderer, mc.getModelManager()));
-        }
-        if (event.getSkin("slim") instanceof PlayerRenderer playerRenderer)
-        {   playerRenderer.addLayer(new ChameleonArmorLayer<>(playerRenderer, mc.getModelManager()));
+        for (String skin : List.of("default", "slim"))
+        {
+            if (event.getSkin(skin) instanceof PlayerRenderer playerRenderer)
+            {
+                playerRenderer.addLayer(new InsulatedArmorLayer<>(playerRenderer,
+                                                                  new HumanoidModel<>(event.getEntityModels().bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+                                                                  new HumanoidModel<>(event.getEntityModels().bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR))));
+            }
         }
     }
 }
