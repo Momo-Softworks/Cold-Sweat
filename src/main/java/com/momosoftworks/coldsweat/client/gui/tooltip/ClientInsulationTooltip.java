@@ -218,7 +218,7 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
     private static boolean overridesRender(Class<?> clazz)
     {
         try
-        {   return clazz.getMethod("render", GuiGraphics.class, InsulationContext.class).getDeclaringClass() != InsulationBehavior.class;
+        {   return clazz.getMethod("renderTooltip", GuiGraphics.class, InsulationContext.class).getDeclaringClass() != InsulationBehavior.class;
         }
         catch (NoSuchMethodException e)
         {   return false;
