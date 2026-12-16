@@ -4,7 +4,6 @@ import com.momosoftworks.coldsweat.client.event.RegisterModels;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
@@ -26,24 +25,13 @@ public class ChameleonArmorItem extends ArmorItem
             @Override
             public HumanoidModel<?> getArmorModel(LivingEntity entityLiving, ItemStack itemStack, EquipmentSlot armorSlot, HumanoidModel<?> playerModel)
             {
-                RegisterModels.checkForInitModels();
-                if (entityLiving instanceof Player)
-                {   return Client.getPlayerArmorModel();
-                }
-                else return Client.getRealArmorModel(entityLiving, itemStack, armorSlot);
+                return Client.getRealArmorModel(entityLiving, itemStack, armorSlot);
             }
         });
     }
 
     public static final class Client
     {
-        /**
-         * Always returns empty, because the armor model is processed in {@link com.momosoftworks.coldsweat.client.renderer.layer.ChameleonArmorLayer}
-         */
-        public static <A extends HumanoidModel<?>> A getPlayerArmorModel()
-        {   return (A) RegisterModels.EMPTY_ARMOR_MODEL;
-        }
-
         public static HumanoidModel<?> getRealArmorModel(LivingEntity entityLiving, ItemStack itemStack, EquipmentSlot armorSlot)
         {
             RegisterModels.checkForInitModels();
