@@ -137,7 +137,7 @@ public class InsulationBehaviorsEventJS extends EventJS
         });
     }
 
-    public void render(String type, CellRenderer callback)
+    public void renderTooltip(String type, CellRenderer callback)
     {
         event.register(new ResourceLocation(type), new InsulationBehavior()
         {
