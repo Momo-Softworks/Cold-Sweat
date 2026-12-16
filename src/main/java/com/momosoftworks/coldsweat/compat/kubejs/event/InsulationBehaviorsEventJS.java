@@ -137,7 +137,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
         });
     }
 
-    public void render(String type, CellRenderer callback)
+    public void renderTooltip(String type, CellRenderer callback)
     {
         event.register(ResourceLocation.parse(type), new InsulationBehavior()
         {
