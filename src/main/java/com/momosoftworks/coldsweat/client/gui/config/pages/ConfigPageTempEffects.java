@@ -1,7 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
-import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -13,24 +12,25 @@ public class ConfigPageTempEffects extends AbstractConfigPage
     }
 
     @Override
-    public Component sectionOneTitle()
+    public Component leftSectionTitle()
     {   return Component.translatable("cold_sweat.config.section.cold");
     }
 
     @Override
-    public Component sectionTwoTitle()
+    public Component rightSectionTitle()
     {   return Component.translatable("cold_sweat.config.section.heat");
-    }
-
-    @Override
-    public boolean showNavigation()
-    {   return false;
     }
 
     @Override
     protected void init()
     {
         super.init();
+
+        // Ice Resistance Potions
+        this.addButton("ice_resistance", Side.LEFT,
+                       () -> getToggleButtonText(Component.translatable("cold_sweat.config.ice_resistance.name"), ConfigSettings.ICE_RESISTANCE_ENABLED.get()),
+                       button -> ConfigSettings.ICE_RESISTANCE_ENABLED.set(!ConfigSettings.ICE_RESISTANCE_ENABLED.get()),
+                       true, true, false, Component.translatable("cold_sweat.config.ice_resistance.desc"));
 
         // Show Frozen Health
         this.addButton("show_frozen_health", Side.LEFT,
@@ -45,7 +45,7 @@ public class ConfigPageTempEffects extends AbstractConfigPage
                              0, 1,
                              (value, button) -> ConfigSettings.FREEZING_OVERLAY_OPACITY.set(value),
                              (button) -> button.setValue(ConfigSettings.FREEZING_OVERLAY_OPACITY.get()),
-                             true, true,
+                             false, true,
                              Component.translatable("cold_sweat.config.freeze_overlay_opacity.desc"));
 
         // Shiver Intensity (0 to 2.0)
@@ -92,6 +92,12 @@ public class ConfigPageTempEffects extends AbstractConfigPage
                              (button) -> button.setValue(ConfigSettings.COLD_KNOCKBACK_REDUCTION.get()),
                              true, false,
                              Component.translatable("cold_sweat.config.cold_knockback_reduction.desc"));
+
+        // Fire Resistance Potions
+        this.addButton("fire_resistance", Side.RIGHT,
+                       () -> getToggleButtonText(Component.translatable("cold_sweat.config.fire_resistance.name"), ConfigSettings.FIRE_RESISTANCE_ENABLED.get()),
+                       button -> ConfigSettings.FIRE_RESISTANCE_ENABLED.set(!ConfigSettings.FIRE_RESISTANCE_ENABLED.get()),
+                       true, true, false, Component.translatable("cold_sweat.config.fire_resistance.desc"));
 
         // Heat Border Opacity
         this.addSliderButton("heat_border_opacity", Side.RIGHT,

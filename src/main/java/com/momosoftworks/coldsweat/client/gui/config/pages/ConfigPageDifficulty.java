@@ -1,30 +1,34 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
-import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
+import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.util.math.CSMath;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.item.ItemStack;
 
+import org.lwjgl.glfw.GLFW;
+
+import javax.annotation.Nullable;
 import java.text.DecimalFormat;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import static com.momosoftworks.coldsweat.config.ConfigSettings.Difficulty.*;
 
-public class ConfigPageDifficulty extends Screen
+public class ConfigPageDifficulty extends AbstractConfigPage
 {
     private static final String BLUE = ChatFormatting.BLUE.toString();
     private static final String RED = ChatFormatting.RED.toString();
@@ -42,12 +46,40 @@ public class ConfigPageDifficulty extends Screen
 
     static final ResourceLocation CONFIG_BUTTONS_LOCATION = ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/screen/config_gui.png");
 
-    private final Screen parentScreen;
+    private static final int LINE_HEIGHT = 14;
+
+    private final boolean canEdit = hasPermission(true);
+    private ConfigSettings.Difficulty difficulty = ConfigSettings.DIFFICULTY.get();
 
     public ConfigPageDifficulty(Screen parentScreen)
+    {   super(parentScreen);
+    }
+
+    @Nullable
+    @Override
+    public Component leftSectionTitle()
+    {   return null;
+    }
+
+    @Nullable
+    @Override
+    public Component rightSectionTitle()
+    {   return null;
+    }
+
+    @Override
+    protected Component getBottomButtonText()
+    {   return canEdit ? Component.translatable("cold_sweat.config.save") : super.getBottomButtonText();
+    }
+
+    @Override
+    protected void onDonePressed()
     {
-        super(Component.translatable("cold_sweat.config.section.difficulty"));
-        this.parentScreen = parentScreen;
+        if (canEdit)
+        {   ConfigSettings.DIFFICULTY.set(difficulty);
+            difficulty.load();
+        }
+        super.onDonePressed();
     }
 
     public static List<Component> getListFor(ConfigSettings.Difficulty difficulty)
@@ -100,104 +132,86 @@ public class ConfigPageDifficulty extends Screen
         };
     }
 
-    public int index()
-    {
-        return -1;
-    }
-
     @Override
     protected void init()
     {
-        this.addRenderableWidget(new Button.Builder(
-                    CommonComponents.GUI_DONE,
-                    button -> this.onClose())
-                .pos(this.width / 2 - ConfigScreen.BOTTOM_BUTTON_WIDTH / 2, this.height - ConfigScreen.BOTTOM_BUTTON_HEIGHT_OFFSET)
-                .size(ConfigScreen.BOTTOM_BUTTON_WIDTH, 20)
-                .createNarration(title -> title.get()).build());
+        super.init();
+
+        // Difficulty name
+        this.addElement("difficulty_name", Side.LEFT, 16, (graphics, x, y, width, height, mouseX, mouseY, partialTick) ->
+                graphics.drawCenteredString(font, getFormattedName(difficulty), x + width / 2, y + 4, getDifficultyColor(difficulty)));
+
+        // Slider
+        DifficultySlider slider = new DifficultySlider(0, 2);
+        slider.active = canEdit;
+        this.addElement("difficulty", Side.LEFT, 28, canEdit, List.of(slider))
+            .onResize(width -> slider.setX((width - DifficultySlider.WIDTH) / 2));
+
+        // Description
+        this.addElement("difficulty_description", Side.LEFT, NORMAL_DESCRIPTION.size() * LINE_HEIGHT + 12, (graphics, x, y, width, height, mouseX, mouseY, partialTick) ->
+        {
+            List<String> lines = getListFor(difficulty).stream().map(line -> "\u2022 " + line.getString()).toList();
+            int textWidth = lines.stream().mapToInt(font::width).max().orElse(0);
+            int textX = x + (width - textWidth) / 2;
+            int textY = y + 6;
+            TooltipRenderUtil.renderTooltipBackground(graphics, textX, textY, textWidth, lines.size() * LINE_HEIGHT - 4, 0);
+            for (int i = 0; i < lines.size(); i++)
+            {   graphics.drawString(font, lines.get(i), textX, textY + 1 + i * LINE_HEIGHT, 0xFFFFFF, true);
+            }
+        });
     }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks)
+    private class DifficultySlider extends AbstractWidget
     {
-        // Render Button(s)
-        super.render(graphics, mouseX, mouseY, partialTicks);
+        static final int WIDTH = 156;
 
-        ConfigSettings.Difficulty difficulty = ConfigSettings.DIFFICULTY.get();
-
-        // Get a list of TextComponents to render
-        List<Component> descLines = new ArrayList<>();
-        descLines.add(Component.literal(""));
-
-        // Get max text length (used to extend the text box if it's too wide)
-        int longestLine = 0;
-        for (Component text : getListFor(difficulty))
-        {
-            // Add the text and a new line to the list
-            Component descLine = Component.literal(" \u2022 " + text.getString() + " ");
-            descLines.add(descLine);
-            descLines.add(Component.literal(""));
-
-            int lineWidth = font.width(descLine);
-            if (lineWidth > longestLine)
-                longestLine = lineWidth;
+        DifficultySlider(int x, int y)
+        {   super(x, y, WIDTH, 16, Component.translatable("cold_sweat.config.difficulty.name"));
         }
 
-        // Draw Text Box
-        int middleX = this.width / 2;
-        int middleY = this.height / 2;
-        graphics.renderTooltip(font, descLines, ItemStack.EMPTY.getTooltipImage(), middleX - longestLine / 2 - 10, middleY - 16);
-
-        // Set the mouse's position for ConfigScreen (used for click events)
-        ConfigScreen.MOUSE_X = mouseX;
-        ConfigScreen.MOUSE_Y = mouseY;
-
-        // Draw Title
-        graphics.drawCenteredString(this.font, this.title.getString(), this.width / 2, ConfigScreen.TITLE_HEIGHT, 0xFFFFFF);
-
-        RenderSystem.setShaderTexture(0, CONFIG_BUTTONS_LOCATION);
-
-        // Draw Slider Bar
-        graphics.blit(CONFIG_BUTTONS_LOCATION, this.width / 2 - 76, this.height / 2 - 53, 12,
-                isMouseOverSlider(mouseX, mouseY) ? 134 : 128, 152, 6);
-
-        // Draw Slider Head
-        graphics.blit(CONFIG_BUTTONS_LOCATION, this.width / 2 - 78 + (difficulty.ordinal() * 37), this.height / 2 - 58,
-                isMouseOverSlider(mouseX, mouseY) ? 0 : 6, 128, 6, 16);
-
-        // Draw Difficulty Title
-        Component difficultyName = getFormattedName(difficulty);
-        graphics.drawString(font, difficultyName, this.width / 2 - (font.width(difficultyName) / 2),
-                             this.height / 2 - 84, getDifficultyColor(difficulty), true);
-    }
-
-    @Override
-    public void onClose()
-    {
-        super.onClose();
-        ConfigSettings.DIFFICULTY.get().load();
-        ConfigScreen.saveConfig();
-        ConfigScreen.MC.setScreen(parentScreen);
-    }
-
-    boolean isMouseOverSlider(double mouseX, double mouseY)
-    {
-        return (mouseX >= this.width / 2.0 - 80 && mouseX <= this.width / 2.0 + 80 &&
-                mouseY >= this.height / 2.0 - 67 && mouseY <= this.height / 2.0 - 35);
-    }
-
-    @Override
-    public void tick()
-    {
-        double x = ConfigScreen.MOUSE_X;
-        double y = ConfigScreen.MOUSE_Y;
-        if (ConfigScreen.IS_MOUSE_DOWN && isMouseOverSlider(x, y))
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
         {
-            ConfigSettings.Difficulty newDifficulty = ConfigSettings.Difficulty.values()[((int) Math.round(CSMath.blend(0, 4, x, this.width / 2.0 - 76, this.width / 2.0 + 76)))];
+            boolean highlighted = this.active && this.isHoveredOrFocused();
+            // Bar
+            graphics.blit(CONFIG_BUTTONS_LOCATION, this.getX() + 2, this.getY() + 5, 12, highlighted ? 134 : 128, 152, 6);
+            // Head
+            graphics.blit(CONFIG_BUTTONS_LOCATION, this.getX() + difficulty.ordinal() * 37, this.getY(), highlighted ? 0 : 6, 128, 6, 16);
+        }
 
-            if (newDifficulty != ConfigSettings.DIFFICULTY.get())
-            {   ConfigScreen.MC.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createFixedRangeEvent(ResourceLocation.withDefaultNamespace("block.note_block.hat"), 1.8f), 0.5f));
+        @Override
+        public void onClick(double mouseX, double mouseY)
+        {   this.setDifficulty((int) Math.round(CSMath.blend(0, 4, mouseX, this.getX() + 2, this.getX() + 154)));
+        }
+
+        @Override
+        protected void onDrag(double mouseX, double mouseY, double dragX, double dragY)
+        {   this.onClick(mouseX, mouseY);
+        }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers)
+        {
+            if (keyCode != GLFW.GLFW_KEY_LEFT && keyCode != GLFW.GLFW_KEY_RIGHT) return false;
+            this.setDifficulty(CSMath.clamp(difficulty.ordinal() + (keyCode == GLFW.GLFW_KEY_LEFT ? -1 : 1), 0, 4));
+            return true;
+        }
+
+        private void setDifficulty(int index)
+        {
+            ConfigSettings.Difficulty newDifficulty = ConfigSettings.Difficulty.values()[index];
+            if (newDifficulty != difficulty)
+            {   Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createFixedRangeEvent(ResourceLocation.parse("minecraft:block.note_block.hat"), 1.8f), 0.5f));
             }
-            ConfigSettings.DIFFICULTY.set(newDifficulty);
+            difficulty = newDifficulty;
+        }
+
+        @Override
+        public void playDownSound(SoundManager soundManager) {}
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput narration)
+        {   narration.add(NarratedElementType.TITLE, Component.translatable("cold_sweat.config.difficulty.name").append(": ").append(getFormattedName(difficulty)));
         }
     }
 }

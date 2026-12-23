@@ -56,7 +56,6 @@ public class DrawConfigButton
             ImageButton mainButton = new ImageButton(buttonX + xOffset.get(), buttonY + yOffset.get(), 24, 24, AbstractConfigPage.CONFIG_BUTTON_SPRITES,
                                      button ->
                                      {
-                                         ConfigScreen.CURRENT_PAGE = 0;
                                          if (Minecraft.getInstance().player != null)
                                          {   PacketDistributor.sendToServer(new ClientConfigAskMessage(Minecraft.getInstance().player.getUUID()));
                                          }
