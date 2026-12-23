@@ -1,39 +1,28 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
-import com.momosoftworks.coldsweat.ColdSweat;
-import com.momosoftworks.coldsweat.client.event.DrawConfigButton;
-import com.momosoftworks.coldsweat.client.event.RegisterItemOverrides;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.util.math.CSMath;
-import com.momosoftworks.coldsweat.util.registries.ModItems;
-import com.momosoftworks.coldsweat.util.serialization.DynamicHolder;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import org.joml.Vector2i;
 
-import javax.annotation.Nullable;
-
-public class ConfigPageTwo extends AbstractConfigPage
+public class ConfigPageHud extends AbstractConfigPage
 {
-    public ConfigPageTwo(Screen parentScreen)
+    public ConfigPageHud(Screen parentScreen)
     {   super(parentScreen);
     }
 
     @Override
-    public Component sectionOneTitle()
-    {   return Component.translatable("cold_sweat.config.section.preference");
+    public Component leftSectionTitle()
+    {   return Component.translatable("cold_sweat.config.section.hud_positions");
     }
 
-    @Nullable
     @Override
-    public Component sectionTwoTitle()
+    public Component rightSectionTitle()
     {   return Component.translatable("cold_sweat.config.section.hud_settings");
     }
 
@@ -42,37 +31,8 @@ public class ConfigPageTwo extends AbstractConfigPage
     {
         super.init();
 
-        // Temp Offset
-        this.addDecimalInput("temp_offset", Side.LEFT, Component.translatable("cold_sweat.config.temp_offset.name"),
-                             value -> ConfigSettings.TEMP_OFFSET.set(value.intValue()),
-                             input -> input.setValue(String.valueOf(ConfigSettings.TEMP_OFFSET.get())),
-                             false, false, true, Component.translatable("cold_sweat.config.temp_offset.desc"));
-
-        // Distortion Effects
-        this.addButton("distortion_effects", Side.LEFT, () -> getToggleButtonText(Component.translatable("cold_sweat.config.distortion.name"), ConfigSettings.DISTORTION_EFFECTS.get()),
-                button ->
-                {   ConfigSettings.DISTORTION_EFFECTS.set(!ConfigSettings.DISTORTION_EFFECTS.get());
-                },
-                false, false, true, Component.translatable("cold_sweat.config.distortion.desc"));
-
-        // High Contrast
-        this.addButton("high_contrast", Side.LEFT, () -> getToggleButtonText(Component.translatable("cold_sweat.config.high_contrast.name"), ConfigSettings.HIGH_CONTRAST.get()),
-                button -> ConfigSettings.HIGH_CONTRAST.set(!ConfigSettings.HIGH_CONTRAST.get()),
-                false, false, true, Component.translatable("cold_sweat.config.high_contrast.desc"));
-
-        this.addEmptySpace(Side.LEFT, 0.5);
-
-        // Config Button Repositioning Screen
-        this.addButton("button_position", Side.LEFT, () -> Component.translatable("cold_sweat.config.config_button_pos.name"),
-                       button ->
-                       {
-                           DrawConfigButton.EDIT_MODE = true;
-                           this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options));
-                       },
-                       false, false, true, Component.translatable("cold_sweat.config.config_button_pos.desc"));
-
         // Direction Buttons: Body Temp Icon
-        this.addDirectionPanel("icon_directions", Side.RIGHT, Component.translatable("cold_sweat.config.temp_icon_location.name"),
+        this.addDirectionPanel("icon_directions", Side.LEFT, Component.translatable("cold_sweat.config.temp_icon_location.name"),
                 amount -> ConfigSettings.BODY_ICON_POS.set(new Vector2i(ConfigSettings.BODY_ICON_POS.get().x() + amount * ConfigScreen.SHIFT_AMOUNT.get(),
                                                                         ConfigSettings.BODY_ICON_POS.get().y())),
                 amount -> ConfigSettings.BODY_ICON_POS.set(new Vector2i(ConfigSettings.BODY_ICON_POS.get().x(),
@@ -88,7 +48,7 @@ public class ConfigPageTwo extends AbstractConfigPage
                                           Component.translatable("cold_sweat.config.offset_shift.name").withStyle(ChatFormatting.GRAY));
 
         // Direction Buttons: Temp Readout
-        this.addDirectionPanel("readout_directions", Side.RIGHT, Component.translatable("cold_sweat.config.temp_readout_location.name"),
+        this.addDirectionPanel("readout_directions", Side.LEFT, Component.translatable("cold_sweat.config.temp_readout_location.name"),
                 amount -> ConfigSettings.BODY_READOUT_POS.set(new Vector2i(ConfigSettings.BODY_READOUT_POS.get().x() + amount * ConfigScreen.SHIFT_AMOUNT.get(),
                                                                       ConfigSettings.BODY_READOUT_POS.get().y())),
                 amount -> ConfigSettings.BODY_READOUT_POS.set(new Vector2i(ConfigSettings.BODY_READOUT_POS.get().x(),
@@ -104,7 +64,7 @@ public class ConfigPageTwo extends AbstractConfigPage
                                               Component.translatable("cold_sweat.config.offset_shift.name").withStyle(ChatFormatting.GRAY));
 
         // Direction Buttons: World Temp Gauge
-        this.addDirectionPanel("gauge_directions", Side.RIGHT, Component.translatable("cold_sweat.config.world_temp_location.name"),
+        this.addDirectionPanel("gauge_directions", Side.LEFT, Component.translatable("cold_sweat.config.world_temp_location.name"),
                 amount -> ConfigSettings.WORLD_GAUGE_POS.set(new Vector2i(ConfigSettings.WORLD_GAUGE_POS.get().x() + amount * ConfigScreen.SHIFT_AMOUNT.get(),
                                                                           ConfigSettings.WORLD_GAUGE_POS.get().y())),
                 amount -> ConfigSettings.WORLD_GAUGE_POS.set(new Vector2i(ConfigSettings.WORLD_GAUGE_POS.get().x(),
@@ -120,7 +80,7 @@ public class ConfigPageTwo extends AbstractConfigPage
                                           Component.translatable("cold_sweat.config.offset_shift.name").withStyle(ChatFormatting.GRAY));
 
         // Direction Buttons: World Temp Gauge
-        this.addDirectionPanel("food_effects_directions", Side.RIGHT, Component.translatable("cold_sweat.config.food_effects_location.name"),
+        this.addDirectionPanel("food_effects_directions", Side.LEFT, Component.translatable("cold_sweat.config.food_effects_location.name"),
                 amount -> ConfigSettings.FOOD_EFFECTS_POS.set(new Vector2i(ConfigSettings.FOOD_EFFECTS_POS.get().x() + amount * ConfigScreen.SHIFT_AMOUNT.get(),
                                                                           ConfigSettings.FOOD_EFFECTS_POS.get().y())),
                 amount -> ConfigSettings.FOOD_EFFECTS_POS.set(new Vector2i(ConfigSettings.FOOD_EFFECTS_POS.get().x(),
@@ -149,12 +109,21 @@ public class ConfigPageTwo extends AbstractConfigPage
         this.addButton("move_body_icon", Side.RIGHT, () -> getToggleButtonText(Component.translatable("cold_sweat.config.move_body_icon.name"), ConfigSettings.MOVE_BODY_ICON_WHEN_ADVANCED.get()),
                 button -> ConfigSettings.MOVE_BODY_ICON_WHEN_ADVANCED.set(!ConfigSettings.MOVE_BODY_ICON_WHEN_ADVANCED.get()),
                 false, false, true, Component.translatable("cold_sweat.config.move_body_icon.desc"));
-    }
 
-    @Override
-    public void onClose()
-    {
-        super.onClose();
-        ConfigScreen.saveConfig();
+        // Water Droplet Opacity
+        this.addSliderButton("water_droplet_opacity", Side.RIGHT,
+                             () -> getSliderPercentageText(Component.translatable("cold_sweat.config.water_droplet_opacity.name"), ConfigSettings.WATER_DROPLET_OPACITY.get(), 0),
+                             0, 1,
+                             (value, button) -> ConfigSettings.WATER_DROPLET_OPACITY.set(value),
+                             button -> button.setValue(ConfigSettings.WATER_DROPLET_OPACITY.get()),
+                             false, true, Component.translatable("cold_sweat.config.water_droplet_opacity.desc"));
+
+        // Water Droplet Scale
+        this.addSliderButton("water_droplet_scale", Side.RIGHT,
+                             () -> getSliderText(Component.translatable("cold_sweat.config.water_droplet_scale.name"), ConfigSettings.WATER_DROPLET_SCALE.get().min(), 5, 100, -1),
+                             5, 100,
+                             (value, button) -> ConfigSettings.WATER_DROPLET_SCALE.set(new IntegerBounds(value.intValue(), (int) (value * 1.2))),
+                             button -> button.setValue(CSMath.blend(0, 1, ConfigSettings.WATER_DROPLET_SCALE.get().min(), 5, 100)),
+                             false, true, Component.translatable("cold_sweat.config.water_droplet_scale.desc"));
     }
 }
