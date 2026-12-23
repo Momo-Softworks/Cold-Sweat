@@ -3,7 +3,6 @@ package com.momosoftworks.coldsweat.data.codec.configuration;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
@@ -14,19 +13,16 @@ import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import java.util.Map;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.EnumHelper;
-import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
@@ -86,6 +82,22 @@ public class ItemTempData extends ConfigData implements RequirementHolder
             Codec.unboundedMap(ResourceLocation.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0)).optionalFieldOf("immune_temp_modifiers", new HashMap<>()).forGetter(ItemTempData::immuneTempModifiers),
             ValueGetter.optionalFieldCodec("hide_if_unmet", Codec.BOOL, false).forGetter(ItemTempData::hideIfUnmet)
     ).apply(instance, ItemTempData::new)));
+
+    /**
+     * Format: {@code ["item_id", temperature, "slots", "trait", *"{nbt}", *maxEffect, *hideIfUnmet]}
+     */
+    public static final Codec<ItemTempData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+            TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "temperature").forGetter(ItemTempData::temperature),
+            TomlCodec.element(TomlCodec.commaSeparated(SlotType.CODEC), "slots").forGetter(data -> data.slots().stream().flatMap(slot -> slot.right().stream()).toList()),
+            TomlCodec.element(Temperature.Trait.CODEC, "trait").forGetter(ItemTempData::trait),
+            TomlCodec.optionalElement(NbtRequirement.TOML_CODEC, "nbt", NbtRequirement.NONE).forGetter(data -> data.item().first().map(ItemRequirement::nbt).orElse(NbtRequirement.NONE)),
+            TomlCodec.optionalElement(ValueGetter.codec(ExtraCodecs.DOUBLE, Double.POSITIVE_INFINITY), "max_effect", ValueGetter.constant(Double.POSITIVE_INFINITY)).forGetter(ItemTempData::maxEffect),
+            TomlCodec.optionalElement(ValueGetter.codec(Codec.BOOL, false), "hide_if_unmet", ValueGetter.constant(false)).forGetter(ItemTempData::hideIfUnmet)
+    ).apply(instance, (items, temperature, slots, trait, nbt, maxEffect, hideIfUnmet) ->
+            new ItemTempData(new NegatableList<>(new ItemRequirement(items, nbt)), slots.stream().map(Either::<IntegerBounds, SlotType>right).toList(),
+                             temperature, trait, maxEffect, ValueGetter.constant(Double.POSITIVE_INFINITY), ValueGetter.constant(Double.NEGATIVE_INFINITY),
+                             new NegatableList<>(), new AttributeModifierMap(), new HashMap<>(), hideIfUnmet)));
 
     public NegatableList<ItemRequirement> item()
     {   return item;
@@ -195,47 +207,6 @@ public class ItemTempData extends ConfigData implements RequirementHolder
             }
         }
         return false;
-    }
-
-    @Nullable
-    public static ItemTempData fromToml(List<?> entry)
-    {
-        if (entry.size() < 4)
-        {   ColdSweat.LOGGER.error("Error parsing item temp config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<TagKey<Item>, Item>> items = ConfigHelper.getItems((String) entry.get(0));
-        if (items.isEmpty())
-        {   return null;
-        }
-        //temp
-        ValueGetter<Double> temp = ValueGetter.parse(() -> entry.get(1), ExtraCodecs.DOUBLE, 0.0);
-        // slots
-        List<Either<IntegerBounds, SlotType>> slotTypes = Arrays.stream(((String) entry.get(2)).split(","))
-                                                          .map(String::trim).map(SlotType::byName)
-                                                          .map(Either::<IntegerBounds, SlotType>right).toList();
-        if (slotTypes.isEmpty())
-        {   ColdSweat.LOGGER.error("Error parsing item temp config: \"{}\" is not a valid slot type", entry.get(2));
-            return null;
-        }
-        // trait
-        Temperature.Trait trait = Temperature.Trait.fromID((String) entry.get(3));
-        // nbt
-        NbtRequirement nbtRequirement = entry.size() > 4
-                                        ? new NbtRequirement(NBTHelper.parseCompoundNbt((String) entry.get(4)))
-                                        : new NbtRequirement(new CompoundTag());
-        // max effect
-        ValueGetter<Double> maxEffect = ValueGetter.parse(() -> entry.get(5), ExtraCodecs.DOUBLE, Double.POSITIVE_INFINITY);
-        // hide if unmet
-        ValueGetter<Boolean> hideIfUnmet = ValueGetter.parse(() -> entry.get(6), Codec.BOOL, false);
-        // compile item requirement
-        ItemRequirement itemRequirement = new ItemRequirement(items, nbtRequirement);
-
-        ItemTempData result = new ItemTempData(new NegatableList<>(itemRequirement), slotTypes, temp, trait, maxEffect,
-                                               ValueGetter.constant(Double.POSITIVE_INFINITY), ValueGetter.constant(Double.NEGATIVE_INFINITY),
-                                               new NegatableList<>(), new AttributeModifierMap(), new HashMap<>(), hideIfUnmet);
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     public String getSlotRangeName()

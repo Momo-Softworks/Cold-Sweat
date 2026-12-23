@@ -7,6 +7,7 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.datafixers.util.Unit;
 import com.mojang.serialization.*;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -44,6 +45,13 @@ public class ExtraCodecs
         {   return "Double";
         }
     }.xmap(Number::doubleValue, n -> n);
+
+    /**
+     * A ResourceLocation that uses Cold Sweat's namespace by default
+     */
+    public static final Codec<ResourceLocation> COLD_SWEAT_LOCATION = Codec.STRING.comapFlatMap(
+            name -> ResourceLocation.read(name.contains(":") ? name : ColdSweat.MOD_ID + ":" + name),
+            id -> id.getNamespace().equals(ColdSweat.MOD_ID) ? id.getPath() : id.toString());
 
     /**
      * Like {@link Codec#optionalFieldOf(String, Object)}, but fails if the field is present but invalid, instead of using the default.
@@ -123,6 +131,30 @@ public class ExtraCodecs
                 firstCodec.fieldOf("first").forGetter(Pair::getFirst),
                 secondCodec.fieldOf("second").forGetter(Pair::getSecond)
         ).apply(instance, Pair::of));
+    }
+
+    /**
+     * A list that can also be written as a single element.<br>
+     * Errors in the element are reported, unlike {@link Codec#either}, which would only report that it isn't a list.
+     */
+    public static <T> Codec<List<T>> singleOrList(Codec<T> codec)
+    {
+        Codec<List<T>> listCodec = codec.listOf();
+        return new Codec<>()
+        {
+            @Override
+            public <O> DataResult<Pair<List<T>, O>> decode(DynamicOps<O> ops, O input)
+            {
+                return ops.getStream(input).result().isPresent()
+                       ? listCodec.decode(ops, input)
+                       : codec.decode(ops, input).map(pair -> pair.mapFirst(List::of));
+            }
+
+            @Override
+            public <O> DataResult<O> encode(List<T> input, DynamicOps<O> ops, O prefix)
+            {   return input.size() == 1 ? codec.encode(input.get(0), ops, prefix) : listCodec.encode(input, ops, prefix);
+            }
+        };
     }
 
     public static <A> Codec<Set<A>> setOf(Codec<A> elementCodec)

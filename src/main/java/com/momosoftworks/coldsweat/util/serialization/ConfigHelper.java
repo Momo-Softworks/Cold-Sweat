@@ -15,10 +15,12 @@ import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.configuration.*;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlOps;
 import net.minecraft.core.RegistryAccess;
 import com.momosoftworks.coldsweat.util.math.RegistryMultiMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -30,7 +32,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistry;
 import org.apache.logging.log4j.util.TriConsumer;
@@ -46,46 +47,108 @@ public class ConfigHelper
 {
     private ConfigHelper() {}
 
+    /*
+     Codecs for a string of comma-separated IDs, i.e. "minecraft:ice,#minecraft:logs,!minecraft:oak_log"
+     Unknown IDs are logged and skipped, unless none are valid
+     */
+    public static final Codec<NegatableList<Either<TagKey<Item>, Item>>> ITEM_LIST_CODEC = builtinListCodec(Registry.ITEM_REGISTRY, ForgeRegistries.ITEMS);
+    public static final Codec<NegatableList<Either<TagKey<Block>, Block>>> BLOCK_LIST_CODEC = builtinListCodec(Registry.BLOCK_REGISTRY, ForgeRegistries.BLOCKS);
+    public static final Codec<NegatableList<Either<TagKey<EntityType<?>>, EntityType<?>>>> ENTITY_LIST_CODEC = builtinListCodec(Registry.ENTITY_TYPE_REGISTRY, ForgeRegistries.ENTITY_TYPES);
+
+    private static <T> Codec<NegatableList<Either<TagKey<T>, T>>> builtinListCodec(ResourceKey<Registry<T>> registryKey, IForgeRegistry<T> registry)
+    {   return idListCodec(registryKey, ops -> Optional.of(id -> getBuiltin(registry, id)), registry::getKey);
+    }
+
+    /**
+     * Must be decoded with {@link RegistryOps}
+     */
+    public static <T> Codec<NegatableList<Either<TagKey<T>, OptionalHolder<T>>>> holderListCodec(ResourceKey<Registry<T>> registry)
+    {
+        return idListCodec(registry,
+                           ops -> ops instanceof RegistryOps<?> registryOps
+                                  ? registryOps.registry(registry).map(reg -> id -> reg.getHolder(ResourceKey.create(registry, id)).map(OptionalHolder::ofHolder))
+                                  : Optional.empty(),
+                           holder -> holder.key().location());
+    }
+
+    private static <T, V> Codec<NegatableList<Either<TagKey<T>, V>>> idListCodec(ResourceKey<Registry<T>> registry,
+                                                                                 Function<DynamicOps<?>, Optional<Function<ResourceLocation, Optional<V>>>> lookupGetter,
+                                                                                 Function<V, ResourceLocation> idGetter)
+    {
+        return new Codec<>()
+        {
+            @Override
+            public <S> DataResult<Pair<NegatableList<Either<TagKey<T>, V>>, S>> decode(DynamicOps<S> ops, S input)
+            {
+                Function<ResourceLocation, Optional<V>> lookup = lookupGetter.apply(ops).orElse(null);
+                if (lookup == null)
+                {   return DataResult.error("Can't access registry " + registry.location());
+                }
+                return ops.getStringValue(input).flatMap(string ->
+                {
+                    List<String> errors = new ArrayList<>();
+                    NegatableList<Either<TagKey<T>, V>> values = parseIds(registry, string.split(","), lookup, errors::add);
+                    if (values.isEmpty())
+                    {   return DataResult.error(String.join("; ", errors));
+                    }
+                    errors.forEach(error -> ColdSweat.LOGGER.error("Error parsing config: {}", error));
+                    return DataResult.success(Pair.of(values, ops.empty()));
+                });
+            }
+
+            @Override
+            public <S> DataResult<S> encode(NegatableList<Either<TagKey<T>, V>> input, DynamicOps<S> ops, S prefix)
+            {
+                if (input.isEmpty())
+                {   return DataResult.error("No " + registry.location().getPath() + " IDs");
+                }
+                Function<Either<TagKey<T>, V>, String> toString = either -> either.map(tag -> "#" + tag.location(), value -> idGetter.apply(value).toString());
+                List<String> ids = new ArrayList<>();
+                input.forEach(value -> ids.add(toString.apply(value)), value -> ids.add("!" + toString.apply(value)));
+                return ops.mergeToPrimitive(prefix, ops.createString(String.join(",", ids)));
+            }
+        };
+    }
+
+    private static <T, V> NegatableList<Either<TagKey<T>, V>> parseIds(ResourceKey<Registry<T>> registry, String[] objects,
+                                                                       Function<ResourceLocation, Optional<V>> lookup, Consumer<String> onError)
+    {
+        NegatableList<Either<TagKey<T>, V>> values = new NegatableList<>();
+        String type = registry.location().getPath();
+        for (String object : objects)
+        {
+            boolean negate = object.startsWith("!");
+            String name = negate ? object.substring(1) : object;
+            boolean isTag = name.startsWith("#");
+            ResourceLocation id = ResourceLocation.tryParse(isTag ? name.replace("#", "") : name);
+            if (id == null)
+            {   onError.accept(String.format("%s \"%s\" is not a valid %s", type, name, isTag ? "tag ID" : "ID"));
+                continue;
+            }
+            if (isTag)
+            {   values.add(Either.left(TagKey.create(registry, id)), negate);
+                continue;
+            }
+            lookup.apply(id).ifPresentOrElse(value -> values.add(Either.right(value), negate),
+                                             () -> onError.accept(String.format("%s \"%s\" does not exist", type, name)));
+        }
+        return values;
+    }
+
+    // Registries with a default value return it for unknown IDs
+    private static <T> Optional<T> getBuiltin(IForgeRegistry<T> registry, ResourceLocation id)
+    {   return registry.containsKey(id) ? Optional.ofNullable(registry.getValue(id)) : Optional.empty();
+    }
+
     public static <T> NegatableList<Either<TagKey<T>, OptionalHolder<T>>> parseRegistryItems(ResourceKey<Registry<T>> registry, RegistryAccess registryAccess, String objects)
     {   return parseRegistryItems(registry, registryAccess, objects.split(","));
     }
 
     public static <T> NegatableList<Either<TagKey<T>, OptionalHolder<T>>> parseRegistryItems(ResourceKey<Registry<T>> registry, RegistryAccess registryAccess, String[] objects)
     {
-        NegatableList<Either<TagKey<T>, OptionalHolder<T>>> registryList = new NegatableList<>();
         Registry<T> reg = registryAccess.registryOrThrow(registry);
-
-        for (String objString : objects)
-        {
-            boolean negate = objString.startsWith("!");
-            if (negate) objString = objString.substring(1);
-            if (objString.startsWith("#"))
-            {
-                final String tagString = objString.replace("#", "");
-                ResourceLocation tagID = ResourceLocation.tryParse(tagString);
-                if (tagID == null)
-                {   ColdSweat.LOGGER.error("Error parsing config: {} \"{}\" is not a valid tag ID", registry.location().getPath(), tagString);
-                    continue;
-                }
-                registryList.add(Either.left(TagKey.create(registry, tagID)), negate);
-            }
-            else
-            {
-                ResourceLocation id = ResourceLocation.tryParse(objString);
-                if (id == null)
-                {   ColdSweat.LOGGER.error("Error parsing config: {} \"{}\" is not a valid ID", registry.location().getPath(), objString);
-                    continue;
-                }
-                Optional<Holder<T>> obj = reg.getHolder(ResourceKey.create(registry, id));
-                if (!reg.containsKey(id) || obj.isEmpty())
-                {
-                    ColdSweat.LOGGER.error("Error parsing config: {} \"{}\" does not exist", registry.location().getPath(), objString);
-                    continue;
-                }
-                registryList.add(Either.right(OptionalHolder.ofHolder(obj.get())), negate);
-            }
-        }
-        return registryList;
+        return parseIds(registry, objects, id -> reg.getHolder(ResourceKey.create(registry, id)).map(OptionalHolder::ofHolder),
+                        error -> ColdSweat.LOGGER.error("Error parsing config: {}", error));
     }
 
     public static <T> NegatableList<Either<TagKey<T>, T>> parseBuiltinItems(ResourceKey<Registry<T>> registryKey, IForgeRegistry<T> registry, String objects)
@@ -93,39 +156,7 @@ public class ConfigHelper
     }
 
     public static <T> NegatableList<Either<TagKey<T>, T>> parseBuiltinItems(ResourceKey<Registry<T>> registryKey, IForgeRegistry<T> registry, String[] objects)
-    {
-        NegatableList<Either<TagKey<T>, T>> registryList = new NegatableList<>();
-
-        for (String objString : objects)
-        {
-            boolean negate = objString.startsWith("!");
-            if (negate) objString = objString.substring(1);
-            if (objString.startsWith("#"))
-            {
-                final String tagString = objString.replace("#", "");
-                ResourceLocation tagID = ResourceLocation.tryParse(tagString);
-                if (tagID == null)
-                {   ColdSweat.LOGGER.error("Error parsing config: {} \"{}\" is not a valid tag ID", registryKey.location().getPath(), tagString);
-                    continue;
-                }
-                registryList.add(Either.left(TagKey.create(registryKey, tagID)), negate);
-            }
-            else
-            {
-                ResourceLocation id = ResourceLocation.tryParse(objString);
-                if (id == null)
-                {   ColdSweat.LOGGER.error("Error parsing config: {} \"{}\" is not a valid ID", registryKey.location().getPath(), objString);
-                    continue;
-                }
-                if (!registry.containsKey(id))
-                {   ColdSweat.LOGGER.error("Error parsing config: {} \"{}\" does not exist", registryKey.location().getPath(), objString);
-                    continue;
-                }
-                T obj = registry.getValue(id);
-                registryList.add(Either.right(obj), negate);
-            }
-        }
-        return registryList;
+    {   return parseIds(registryKey, objects, id -> getBuiltin(registry, id), error -> ColdSweat.LOGGER.error("Error parsing config: {}", error));
     }
 
     public static NegatableList<Either<TagKey<Block>, Block>> getBlocks(String blocks)
@@ -149,75 +180,77 @@ public class ConfigHelper
     {   return parseBuiltinItems(Registry.ENTITY_TYPE_REGISTRY, ForgeRegistries.ENTITY_TYPES, entities);
     }
 
-    public static <K, V extends ConfigData> Multimap<K, V> parseTomlRegistry(CSConfigSpec.ConfigValue<List<? extends List<?>>> config, Function<List<?>, V> tomlParser, Function<V, NegatableList<Either<TagKey<K>, K>>> keyListGetter,
+    /**
+     * @return The decoded value, or empty if it is invalid. Errors are logged.
+     */
+    public static <T> Optional<T> parseToml(Object toml, Codec<T> codec, DynamicOps<Object> ops, String configName)
+    {   return codec.parse(ops, toml).resultOrPartial(error -> ColdSweat.LOGGER.error("Error parsing {} config {}: {}", configName, toml, error));
+    }
+
+    /**
+     * @return The decoded entries, without any that are invalid
+     */
+    public static <V extends ConfigData> List<V> parseTomlEntries(List<? extends List<?>> entries, Codec<V> codec, DynamicOps<Object> ops, String configName)
+    {
+        List<V> results = new ArrayList<>();
+        for (List<?> entry : entries)
+        {
+            parseToml(entry, codec, ops, configName).ifPresent(data ->
+            {   data.setConfigType(ConfigData.Type.TOML);
+                results.add(data);
+            });
+        }
+        return results;
+    }
+
+    /**
+     * Sets a list-type setting to its value if it is valid
+     */
+    public static <T> void loadToml(CSConfigSpec.ConfigValue<? extends List<?>> config, Codec<T> codec, DynamicHolder<T> holder)
+    {   parseToml(config.get(), codec, TomlOps.INSTANCE, config.getPath().get(config.getPath().size() - 1)).ifPresent(holder::set);
+    }
+
+    public static <T, E> void saveToml(CSConfigSpec.ConfigValue<List<? extends E>> config, Codec<T> codec, T value)
+    {
+        codec.encodeStart(TomlOps.INSTANCE, value)
+             .resultOrPartial(error -> ColdSweat.LOGGER.error("Error saving {} config: {}", config.getPath(), error))
+             .ifPresent(toml -> config.set((List<E>) toml));
+    }
+
+    public static <K, V extends ConfigData> Multimap<K, V> parseTomlRegistry(CSConfigSpec.ConfigValue<List<? extends List<?>>> config, Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, K>>> keyListGetter,
                                                                              IForgeRegistry<K> keyRegistry, RegistryHolder<V> valueRegistry)
     {
         Multimap<K, V> dataMap = new RegistryMultiMap<>();
-        for (List<?> entry : config.get())
-        {
-            V data = tomlParser.apply(entry);
-            if (data == null) continue;
-
-            data.setConfigType(ConfigData.Type.TOML);
-
-            RegistryHelper.mapForgeRegistryTagList(keyRegistry, keyListGetter.apply(data)).forEach(ent -> dataMap.put(ent, data));
+        for (V data : parseTomlEntries(config.get(), tomlCodec, TomlOps.INSTANCE, valueRegistry.key().location().getPath()))
+        {   RegistryHelper.mapForgeRegistryTagList(keyRegistry, keyListGetter.apply(data)).forEach(ent -> dataMap.put(ent, data));
         }
         // Handle registry modifiers
         ConfigLoadingHandler.modifyEntries(dataMap, valueRegistry);
         return dataMap;
     }
 
-    public static <K, V extends ConfigData> Map<K, V> parseTomlRegistryUnique(ForgeConfigSpec.ConfigValue<List<? extends List<?>>> config, Function<List<?>, V> tomlParser, Function<V, List<Either<TagKey<K>, K>>> keyListGetter,
-                                                                              IForgeRegistry<K> keyRegistry, RegistryHolder<V> valueRegistry)
-    {
-        Map<K, V> dataMap = new HashMap<>();
-        for (List<?> entry : config.get())
-        {
-            V data = tomlParser.apply(entry);
-            if (data == null) continue;
-
-            data.setConfigType(ConfigData.Type.TOML);
-
-            RegistryHelper.mapForgeRegistryTagList(keyRegistry, keyListGetter.apply(data)).forEach(ent -> dataMap.put(ent, data));
-        }
-        // Handle registry removals
-        ConfigLoadingHandler.modifyEntries(dataMap, valueRegistry);
-        return dataMap;
-    }
-
-    private static <K, V> void putRegistryEntries(Multimap<K, V> map, IForgeRegistry<K> registry, List<Either<TagKey<K>, K>> list, V data)
-    {
-        RegistryHelper.mapForgeRegistryTagList(registry, list).forEach(entry -> map.put(entry, data));
-    }
-
     public static <K, V extends ConfigData> Map<Holder<K>, V> getRegistryMap(List<? extends List<?>> source, RegistryAccess registryAccess, ResourceKey<Registry<K>> keyRegistry,
-                                                                             Function<List<?>, V> valueCreator, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter)
+                                                                             Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter)
     {
-        return getRegistryMapLike(source, registryAccess, keyRegistry, valueCreator, taggedListGetter, HashMap::new, HashMap::put);
+        return getRegistryMapLike(source, registryAccess, keyRegistry, tomlCodec, taggedListGetter, HashMap::new, HashMap::put);
     }
 
     public static <K, V extends ConfigData> Multimap<Holder<K>, V> getRegistryMultimap(List<? extends List<?>> source, RegistryAccess registryAccess, ResourceKey<Registry<K>> keyRegistry,
-                                                                                       Function<List<?>, V> valueCreator, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter)
+                                                                                       Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter)
     {
-        return getRegistryMapLike(source, registryAccess, keyRegistry, valueCreator, taggedListGetter, RegistryMultiMap::new, RegistryMultiMap::put);
+        return getRegistryMapLike(source, registryAccess, keyRegistry, tomlCodec, taggedListGetter, RegistryMultiMap::new, RegistryMultiMap::put);
     }
 
     private static <K, V extends ConfigData, M> M getRegistryMapLike(List< ? extends List<?>> source, RegistryAccess registryAccess, ResourceKey<Registry<K>> keyRegistry,
-                                                                     Function<List<?>, V> valueCreator, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter,
+                                                                     Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter,
                                                                      Supplier<M> mapSupplier, TriConsumer<M, Holder<K>, V> mapAdder)
     {
         M map = mapSupplier.get();
-        for (List<?> entry : source)
+        for (V data : parseTomlEntries(source, tomlCodec, RegistryOps.create(TomlOps.INSTANCE, registryAccess), keyRegistry.location().getPath()))
         {
-            V data = valueCreator.apply(entry);
-            if (data != null)
-            {
-                data.setConfigType(ConfigData.Type.TOML);
-                for (OptionalHolder<K> key : RegistryHelper.mapVanillaRegistryTagList(keyRegistry, taggedListGetter.apply(data), registryAccess))
-                {   mapAdder.accept(map, key.get(), data);
-                }
+            for (OptionalHolder<K> key : RegistryHelper.mapVanillaRegistryTagList(keyRegistry, taggedListGetter.apply(data), registryAccess))
+            {   mapAdder.accept(map, key.get(), data);
             }
-            else ColdSweat.LOGGER.error("Error parsing {} config \"{}\"", keyRegistry.location(), entry.toString());
         }
         return map;
     }

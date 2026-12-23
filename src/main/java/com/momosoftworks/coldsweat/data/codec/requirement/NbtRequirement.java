@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.data.codec.requirement;
 
 import com.mojang.serialization.Codec;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.nbt.*;
 import net.minecraft.world.entity.Entity;
@@ -14,6 +15,7 @@ import static net.minecraft.advancements.critereon.NbtPredicate.getEntityTagToCo
 public record NbtRequirement(CompoundTag tag)
 {
     public static final Codec<NbtRequirement> CODEC = CompoundTag.CODEC.xmap(NbtRequirement::new, NbtRequirement::tag);
+    public static final Codec<NbtRequirement> TOML_CODEC = TomlCodec.NBT.xmap(NbtRequirement::new, NbtRequirement::tag);
 
     public static final NbtRequirement NONE = new NbtRequirement();
 

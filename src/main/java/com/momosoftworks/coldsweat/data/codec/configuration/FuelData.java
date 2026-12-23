@@ -1,26 +1,20 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.EnumHelper;
-import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import javax.annotation.Nullable;
 import java.util.*;
 
 public class FuelData extends ConfigData implements RequirementHolder
@@ -47,6 +41,18 @@ public class FuelData extends ConfigData implements RequirementHolder
             ValueGetter.fieldCodec("fuel", Codec.INT, 0).forGetter(FuelData::fuel)
     ).apply(instance, FuelData::new)));
 
+    /**
+     * Format: {@code ["item_id", amount, *"{nbt}"]}
+     */
+    public static Codec<FuelData> tomlCodec(FuelType fuelType)
+    {
+        return TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+                TomlCodec.element(ValueGetter.codec(Codec.INT, 0), "amount").forGetter(FuelData::fuel),
+                TomlCodec.optionalElement(NbtRequirement.TOML_CODEC, "nbt", NbtRequirement.NONE).forGetter(data -> data.item().first().map(ItemRequirement::nbt).orElse(NbtRequirement.NONE))
+        ).apply(instance, (items, fuel, nbt) -> new FuelData(new NegatableList<>(new ItemRequirement(items, nbt)), fuelType, fuel)));
+    }
+
     public NegatableList<ItemRequirement> item()
     {   return item;
     }
@@ -63,27 +69,6 @@ public class FuelData extends ConfigData implements RequirementHolder
     @Override
     public boolean test(ItemStack stack)
     {   return item.test(req -> req.test(stack, true));
-    }
-
-    @Nullable
-    public static FuelData fromToml(List<?> entry, FuelType fuelType)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing fuel config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<TagKey<Item>, Item>> items = ConfigHelper.getItems((String) entry.get(0));
-        if (items.isEmpty()) return null;
-
-        ValueGetter<Integer> fuel = ValueGetter.parse(() -> entry.get(1), Codec.INT, 0);
-        NbtRequirement nbtRequirement = entry.size() > 2
-                                        ? new NbtRequirement(NBTHelper.parseCompoundNbt((String) entry.get(3)))
-                                        : new NbtRequirement(new CompoundTag());
-        ItemRequirement itemRequirement = new ItemRequirement(items, nbtRequirement);
-
-        FuelData result = new FuelData(new NegatableList<>(itemRequirement), fuelType, fuel);
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override
