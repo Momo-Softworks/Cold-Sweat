@@ -2,7 +2,7 @@ package com.momosoftworks.coldsweat.util;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.momosoftworks.coldsweat.client.event.HearthDebugRenderer;
-import com.momosoftworks.coldsweat.client.gui.config.pages.ConfigPageOne;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -46,7 +46,7 @@ public class ClientOnlyHelper
     }
 
     public static void openConfigScreen()
-    {   Minecraft.getInstance().gui.setScreen(new ConfigPageOne(Minecraft.getInstance().gui.screen()));
+    {   ConfigScreen.open(Minecraft.getInstance().gui.screen());
     }
 
     public static Player getClientPlayer()

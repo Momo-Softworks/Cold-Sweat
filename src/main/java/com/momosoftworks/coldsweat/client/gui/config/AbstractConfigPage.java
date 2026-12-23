@@ -3,27 +3,27 @@ package com.momosoftworks.coldsweat.client.gui.config;
 import net.minecraft.server.permissions.Permissions;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.MouseButtonEvent;
 import com.momosoftworks.coldsweat.ColdSweat;
-import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
@@ -63,16 +63,15 @@ public abstract class AbstractConfigPage extends Screen
         }
     }
 
-    private final Screen parentScreen;
-
-    public Map<String, Pair<List<GuiEventListener>, Boolean>> widgetBatches = new HashMap<>();
-    public Map<String, List<Component>> tooltips = new HashMap<>();
-
-    protected int rightSideLength = 0;
-    protected int leftSideLength = 0;
-
-    private static final int TITLE_HEIGHT = ConfigScreen.TITLE_HEIGHT;
-    private static final int BOTTOM_BUTTON_HEIGHT_OFFSET = ConfigScreen.BOTTOM_BUTTON_HEIGHT_OFFSET;
+    private static final int COLUMN_WIDTH = 152;
+    private static final int STACKED_SECTION_GAP = 32;
+    private static final int SCROLL_SPEED = 12;
+    private static final int TAB_SPACING = 2;
+    private static final int TAB_Y = 4;
+    private static final int TABS_UNDERLINE_LENGTH = 128;
+    private static final int SCROLLBAR_WIDTH = 3;
+    private static final int TITLE_Y = ConfigScreen.TITLE_Y;
+    private static final int BOTTOM_BUTTON_Y_OFFSET = ConfigScreen.BOTTOM_BUTTON_Y_OFFSET;
     private static final int BOTTOM_BUTTON_WIDTH = ConfigScreen.BOTTOM_BUTTON_WIDTH;
 
     private static final String GUI_TEXTURE_PATH = "config/";
@@ -120,39 +119,239 @@ public abstract class AbstractConfigPage extends Screen
     public static final WidgetSprites SLIDER_HEAD_SPRITES = new WidgetSprites(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "slider_head"),
                                                                               Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "slider_head_focus"));
 
-    ImageButton nextNavButton;
-    ImageButton prevNavButton;
+    private final Screen parentScreen;
+
+    private final Map<Side, List<ConfigGuiElement>> elements = new EnumMap<>(Side.class);
+    private final Map<Side, Integer> scroll = new EnumMap<>(Side.class);
+    @Nullable
+    private Side draggedScrollbar = null;
+    private int pageButtonY = TAB_Y;
 
     public AbstractConfigPage(Screen parentScreen)
-    {   super(Component.translatable("cold_sweat.config.title"));
-        this.parentScreen = parentScreen;
+    {   this(parentScreen, Component.translatable("cold_sweat.config.title"));
     }
 
     public AbstractConfigPage(Screen parentScreen, Component title)
-    {   super(title);
+    {
+        super(title);
         this.parentScreen = parentScreen;
+        for (Side side : Side.values())
+        {   elements.put(side, new ArrayList<>());
+            scroll.put(side, 0);
+        }
     }
 
-    public abstract Component sectionOneTitle();
-
+    /**
+     * @return The title of the left section. May be null (blank).
+     */
     @Nullable
-    public abstract Component sectionTwoTitle();
+    public abstract Component leftSectionTitle();
 
+    /**
+     * @return The title of the right section. May be null (blank).
+     */
+    @Nullable
+    public abstract Component rightSectionTitle();
+
+    /**
+     * @return Whether the tab bar and page buttons are displayed
+     */
     public boolean showNavigation()
     {   return true;
+    }
+
+    protected Component getBottomButtonText()
+    {   return CommonComponents.GUI_DONE;
+    }
+
+    protected void onDonePressed()
+    {   this.onClose();
+    }
+
+    // Sections are only displayed if they have elements
+    protected boolean hasSection(Side side)
+    {   return !this.elements.get(side).isEmpty();
+    }
+
+    protected boolean hasBothSections()
+    {   return this.hasSection(Side.LEFT) && this.hasSection(Side.RIGHT);
+    }
+
+    // Whether the right section is displayed below the left
+    protected boolean isStacked()
+    {   return this.hasBothSections() && this.width < COLUMN_WIDTH * 2;
+    }
+
+    protected boolean isFullWidth()
+    {   return !this.hasBothSections() || this.isStacked();
+    }
+
+    protected int getColumnWidth()
+    {   return this.isFullWidth() ? Math.min(COLUMN_WIDTH * 2, this.width - 60) : COLUMN_WIDTH;
+    }
+
+    protected int getColumnX(Side side)
+    {
+        return this.isFullWidth() ? (this.width - this.getColumnWidth()) / 2
+             : side == Side.LEFT ? this.width / 2 - 179
+             : this.width / 2 + 56;
+    }
+
+    protected int getSectionTop()
+    {
+        // Make room for the page buttons if they are below the tabs
+        boolean buttonsBelowTabs = this.showNavigation() && ConfigScreen.getSelectedTab().getPageCount() > 1 && this.pageButtonY >= TAB_Y + ConfigTabButton.HEIGHT;
+        return buttonsBelowTabs ? Math.max(this.height / 4, this.pageButtonY + 50) : this.height / 4;
+    }
+
+    // Unscrolled bounds of the side's elements
+    protected int getContentTop(Side side)
+    {
+        if (side == Side.LEFT || !this.isStacked()) return this.getSectionTop() - 8;
+        return this.getContentBottom(Side.LEFT) + (this.rightSectionTitle() != null ? STACKED_SECTION_GAP : 8);
+    }
+    protected int getContentBottom(Side side)
+    {   return this.getContentTop(side) + this.elements.get(side).stream().mapToInt(ConfigGuiElement::height).sum();
+    }
+
+    // Bounds of the scrollable area
+    protected int getViewTop()
+    {   return this.getSectionTop() - (this.isStacked() ? 30 : 16);
+    }
+    protected int getViewBottom()
+    {   return this.height - BOTTOM_BUTTON_Y_OFFSET - 6;
+    }
+
+    protected boolean isInView(double mouseY)
+    {   return mouseY >= this.getViewTop() && mouseY < this.getViewBottom();
+    }
+
+    protected static boolean hasPermission(boolean requireOP)
+    {
+        Player player = Minecraft.getInstance().player;
+        return !requireOP || player == null || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+    }
+
+    /**
+     * Adds an element to the end of the list on the given side.
+     * @param id The internal id of the element. Its widgets can be accessed by this id.
+     * @param height The vertical space that the element occupies.
+     * @param enabled If false, the tooltip is replaced with the "requires OP" message.
+     * @param widgets The element's widgets, positioned relative to the element's top-left corner.
+     */
+    protected ConfigGuiElement addElement(String id, Side side, int height, boolean enabled, List<AbstractWidget> widgets, Component... tooltip)
+    {   return this.addElement(id, side, this.getElements(side).size(), height, enabled, widgets, tooltip);
+    }
+
+    /**
+     * @param index The position of the element in the given side's list.
+     */
+    protected ConfigGuiElement addElement(String id, Side side, int index, int height, boolean enabled, List<AbstractWidget> widgets, Component... tooltip)
+    {
+        List<Component> wrappedTooltip = new ArrayList<>();
+        for (Component component : tooltip)
+        {   // wrap lines at 300 px
+            for (FormattedText line : font.getSplitter().splitLines(component, 300, component.getStyle()))
+            {   wrappedTooltip.add(Component.literal(line.getString()).withStyle(component.getStyle()));
+            }
+        }
+        ConfigGuiElement element = new ConfigGuiElement(id, side, height, enabled, widgets, wrappedTooltip);
+        this.elements.get(side).add(index, element);
+        element.widgets().forEach(this::addWidget);
+        return element;
+    }
+
+    /**
+     * Adds a custom-rendered element to the end of the list on the given side.
+     */
+    protected ConfigGuiElement addElement(String id, Side side, int height, ConfigGuiElement.Renderer renderer, Component... tooltip)
+    {
+        AbstractWidget widget = new AbstractWidget(0, 0, 0, height, CommonComponents.EMPTY)
+        {
+            @Override
+            protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+            {   renderer.render(graphics, this.getX(), this.getY(), this.width, this.height, mouseX, mouseY, partialTick);
+            }
+
+            @Override
+            protected void updateWidgetNarration(NarrationElementOutput narration) {}
+        };
+        widget.active = false;
+        return this.addElement(id, side, height, true, List.of(widget), tooltip).onResize(widget::setWidth);
+    }
+
+    // Adds an element with an optional clientside indicator
+    private ConfigGuiElement addOption(String id, Side side, int height, boolean enabled, boolean clientside, List<AbstractWidget> widgets, Component... tooltip)
+    {
+        List<AbstractWidget> widgetList = new ArrayList<>(widgets);
+        List<Component> tooltipList = new ArrayList<>(Arrays.asList(tooltip));
+        if (clientside)
+        {   widgetList.add(new ConfigImageWidget(CLIENTSIDE_ICON_TEXTURE, -16, 4, 12, 12, 0, 0));
+            tooltipList.add(Component.translatable("cold_sweat.config.clientside_warning").withStyle(ChatFormatting.DARK_GRAY));
+        }
+        return this.addElement(id, side, height, enabled, widgetList, tooltipList.toArray(Component[]::new));
+    }
+
+    protected void removeElement(String id)
+    {
+        ConfigGuiElement element = this.getElement(id);
+        if (element == null) return;
+        this.elements.get(element.side()).remove(element);
+        for (AbstractWidget widget : element.widgets())
+        {
+            if (this.getFocused() == widget)
+            {   this.setFocused(null);
+            }
+            this.removeWidget(widget);
+        }
+    }
+
+    @Nullable
+    public ConfigGuiElement getElement(String id)
+    {   return this.elements.values().stream().flatMap(List::stream).filter(element -> element.id().equals(id)).findFirst().orElse(null);
+    }
+
+    public List<ConfigGuiElement> getElements(Side side)
+    {   return Collections.unmodifiableList(this.elements.get(side));
+    }
+
+    public List<AbstractWidget> getWidgetBatch(String id)
+    {   return Objects.requireNonNull(this.getElement(id), () -> "No config element with id " + id).widgets();
+    }
+
+    // Stacked sections scroll together
+    private Side getScrollSide(Side side)
+    {   return this.isStacked() ? Side.LEFT : side;
+    }
+
+    private int getMaxScroll(Side side)
+    {
+        if (this.getScrollSide(side) != side) return 0;
+        return Math.max(0, this.getContentBottom(this.isStacked() ? Side.RIGHT : side) - this.getViewBottom());
+    }
+
+    protected void setScroll(Side side, int amount)
+    {   this.scroll.put(side, CSMath.clamp(amount, 0, this.getMaxScroll(side)));
+    }
+
+    private void layoutElements()
+    {
+        for (Side side : Side.values())
+        {
+            this.setScroll(side, this.scroll.get(side));
+            int y = this.getContentTop(side) - this.scroll.get(this.getScrollSide(side));
+            for (ConfigGuiElement element : this.elements.get(side))
+            {   element.layout(this.getColumnX(side), y, this.getColumnWidth());
+                y += element.height();
+            }
+        }
     }
 
     /**
      * Adds an empty block to the list on the given side. One unit is the height of a button.
      */
     protected void addEmptySpace(Side side, double height)
-    {
-        if (side == Side.LEFT)
-        {   this.leftSideLength += (int) (ConfigScreen.OPTION_SIZE * height);
-        }
-        else
-        {   this.rightSideLength += (int) (ConfigScreen.OPTION_SIZE * height);
-        }
+    {   this.addElement("", side, (int) (ConfigScreen.OPTION_SIZE * height), true, List.of());
     }
 
     /**
@@ -160,19 +359,7 @@ public abstract class AbstractConfigPage extends Screen
      * @param id The internal id of the label. This widget can be accessed by this id.
      */
     protected void addLabel(String id, Side side, Component text)
-    {
-        int labelX = side == Side.LEFT ? this.width / 2 - 185 : this.width / 2 + 51;
-        int labelY = this.height / 4 - 8 + (side == Side.LEFT ? leftSideLength : rightSideLength);
-        ConfigLabel label = new ConfigLabel(id, text, labelX, labelY);
-
-        this.addWidgetBatch(id, List.of(label), true);
-
-        if (side == Side.LEFT)
-        {   this.leftSideLength += font.lineHeight + 4;
-        }
-        else
-        {   this.rightSideLength += font.lineHeight + 4;
-        }
+    {   this.addElement(id, side, font.lineHeight + 4, true, List.of(new ConfigLabel(id, text, -6, 0)));
     }
 
     /**
@@ -191,18 +378,12 @@ public abstract class AbstractConfigPage extends Screen
     {
         Component label = dynamicLabel.get();
 
-        boolean shouldBeActive = !requireOP || Minecraft.getInstance().player == null || Minecraft.getInstance().player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
-        int widgetX = this.width / 2 + (side == Side.LEFT ? -179 : 56);
-        int widgetY = this.height / 4 - 8 + (side == Side.LEFT ? leftSideLength : rightSideLength);
-        // Extend the button if the text is too long
-        int buttonWidth = 152 + Math.max(0, font.width(label) - 140);
-
+        boolean shouldBeActive = hasPermission(requireOP);
         // Make the button
-        Button button = new ConfigButton(widgetX, widgetY, buttonWidth, 20, label, button1 ->
+        Button button = new ConfigButton(0, 0, COLUMN_WIDTH, 20, label, button1 ->
         {
             onClick.accept(button1);
             button1.setMessage(dynamicLabel.get());
-            button1.setWidth(Math.max(button1.getWidth(), font.width(button1.getMessage()) + 12));
         })
         {
             @Override
@@ -212,26 +393,9 @@ public abstract class AbstractConfigPage extends Screen
         };
         button.active = shouldBeActive;
 
-        // Add the clientside indicator
-        if (clientside)
-        {   this.createClientsideIcon(id, widgetX - 16, widgetY + 4);
-        }
-
-        List<Component> tooltipList = new ArrayList<>(Arrays.asList(tooltip));
-        // Add the client disclaimer if the setting is marked clientside
-        if (clientside)
-        {   tooltipList.add(Component.translatable("cold_sweat.config.clientside_warning").withStyle(ChatFormatting.DARK_GRAY));
-        }
-        // Assign the tooltip
-        this.setTooltip(id, tooltipList);
-
-        this.addWidgetBatch(id, List.of(button), shouldBeActive);
-
-        // Mark this space as used
-        if (side == Side.LEFT)
-            this.leftSideLength += ConfigScreen.OPTION_SIZE;
-        else
-            this.rightSideLength += ConfigScreen.OPTION_SIZE;
+        this.addOption(id, side, ConfigScreen.OPTION_SIZE, shouldBeActive, clientside, List.of(button), tooltip)
+            // Extend the button if the text is too long
+            .onResize(width -> button.setWidth(Math.max(width, font.width(label) + 12)));
     }
 
     /**
@@ -249,15 +413,9 @@ public abstract class AbstractConfigPage extends Screen
                                    boolean requireOP, boolean setsCustomDifficulty, boolean clientside,
                                    Component... tooltip)
     {
-        boolean shouldBeActive = !requireOP || Minecraft.getInstance().player == null || Minecraft.getInstance().player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
-        int labelOffset = font.width(label.getString()) > 90 ?
-                          font.width(label.getString()) - 86 : 0;
-        int boxWidth = Math.max(51 - labelOffset, 30);
-        int widgetX = this.width / 2 + (side == Side.LEFT ? -80 : 155);
-        int widgetY = this.height / 4 + (side == Side.LEFT ? this.leftSideLength : this.rightSideLength) - 2;
-
+        boolean shouldBeActive = hasPermission(requireOP);
         // Make the input
-        EditBox textBox = new EditBox(this.font, widgetX + labelOffset, widgetY - 6, boxWidth, 18, Component.literal(""))
+        EditBox textBox = new EditBox(this.font, 0, 0, 51, 18, Component.literal(""))
         {
             public void onEdit()
             {
@@ -300,28 +458,21 @@ public abstract class AbstractConfigPage extends Screen
         textBox.setValue(ConfigScreen.TWO_PLACES.format(Double.parseDouble(textBox.getValue())));
 
         // Make the label
-        ConfigLabel configLabel = new ConfigLabel(id, label.withStyle(Style.EMPTY.withColor(shouldBeActive ? 16777215 : 8421504)), widgetX - 95, widgetY);
-        // Add the clientside indicator
-        if (clientside)
-        {   this.createClientsideIcon(id, widgetX - 115, widgetY - 2);
-        }
+        ConfigLabel configLabel = new ConfigLabel(id, label.withStyle(Style.EMPTY.withColor(shouldBeActive ? 16777215 : 8421504)), 4, 6);
 
-        List<Component> tooltipList = new ArrayList<>(Arrays.asList(tooltip));
-        // Add the client disclaimer if the setting is marked clientside
-        if (clientside)
-        {   tooltipList.add(Component.translatable("cold_sweat.config.clientside_warning").withStyle(ChatFormatting.DARK_GRAY));
-        }
-        // Assign the tooltip
-        this.setTooltip(id, tooltipList);
-
-        // Add the widget
-        this.addWidgetBatch(id, List.of(textBox, configLabel), shouldBeActive);
-
-        // Mark this space as used
-        if (side == Side.LEFT)
-            this.leftSideLength += ConfigScreen.OPTION_SIZE * 1;
-        else
-            this.rightSideLength += ConfigScreen.OPTION_SIZE * 1;
+        this.addOption(id, side, ConfigScreen.OPTION_SIZE, shouldBeActive, clientside, List.of(textBox, configLabel), tooltip).onResize(width ->
+        {
+            // Shrink the input if the text is too long
+            int labelWidth = configLabel.getWidth();
+            int labelOffset = labelWidth > width - 62 ? labelWidth - (width - 66) : 0;
+            int boxWidth = Math.max(51 - labelOffset, 30);
+            textBox.setX(width - 53 + labelOffset);
+            if (textBox.getWidth() != boxWidth)
+            {   textBox.setWidth(boxWidth);
+                // Keep the cursor in view
+                textBox.moveCursorTo(textBox.getCursorPosition(), false);
+            }
+        });
     }
 
     /**
@@ -339,20 +490,12 @@ public abstract class AbstractConfigPage extends Screen
     protected void addDirectionPanel(String id, Side side, MutableComponent label, Consumer<Integer> leftRightPressed, Consumer<Integer> upDownPressed, Runnable reset, Supplier<Boolean> visible,
                                      boolean requireOP, boolean setsCustomDifficulty, boolean clientside, boolean canHide, Component... tooltip)
     {
-        int widgetX = this.width / 2 + (side == Side.LEFT ? -97 : 136);
-        int widgetY = this.height / 4 + (side == Side.LEFT ? this.leftSideLength : this.rightSideLength);
+        boolean shouldBeActive = hasPermission(requireOP);
 
-        boolean shouldBeActive = !requireOP || Minecraft.getInstance().player == null || Minecraft.getInstance().player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
-
-        int labelWidth = font.width(label.getString());
-        int labelOffset = labelWidth > 84
-                        ? labelWidth - 84
-                        : 0;
-
-        List<GuiEventListener> widgetBatch = new ArrayList<>();
+        List<AbstractWidget> widgetBatch = new ArrayList<>();
 
         // Left button
-        ImageButton leftButton = new ImageButton(widgetX + labelOffset, widgetY - 8, 14, 20, DIRECTION_LEFT_SPRITES, button ->
+        ImageButton leftButton = new ImageButton(0, 0, 14, 20, DIRECTION_LEFT_SPRITES, button ->
         {
             leftRightPressed.accept(-1);
             if (setsCustomDifficulty)
@@ -363,7 +506,7 @@ public abstract class AbstractConfigPage extends Screen
         widgetBatch.add(leftButton);
 
         // Up button
-        ImageButton upButton = new ImageButton(widgetX + 14 + labelOffset, widgetY - 8, 20, 10, DIRECTION_UP_SPRITES, button ->
+        ImageButton upButton = new ImageButton(14, 0, 20, 10, DIRECTION_UP_SPRITES, button ->
         {
             upDownPressed.accept(-1);
             if (setsCustomDifficulty)
@@ -374,7 +517,7 @@ public abstract class AbstractConfigPage extends Screen
         widgetBatch.add(upButton);
 
         // Down button
-        ImageButton downButton = new ImageButton(widgetX + 14 + labelOffset, widgetY + 2, 20, 10, DIRECTION_DOWN_SPRITES, button ->
+        ImageButton downButton = new ImageButton(14, 10, 20, 10, DIRECTION_DOWN_SPRITES, button ->
         {
             upDownPressed.accept(1);
             if (setsCustomDifficulty)
@@ -385,7 +528,7 @@ public abstract class AbstractConfigPage extends Screen
         widgetBatch.add(downButton);
 
         // Right button
-        ImageButton rightButton = new ImageButton(widgetX + 34 + labelOffset, widgetY - 8, 14, 20, DIRECTION_RIGHT_SPRITES, button ->
+        ImageButton rightButton = new ImageButton(34, 0, 14, 20, DIRECTION_RIGHT_SPRITES, button ->
         {
             leftRightPressed.accept(1);
             if (setsCustomDifficulty)
@@ -396,9 +539,7 @@ public abstract class AbstractConfigPage extends Screen
         widgetBatch.add(rightButton);
 
         // Reset button
-        ImageButton resetButton = new ImageButton(widgetX + 52 + labelOffset, widgetY - 8, 20, canHide ? 10 : 20,
-                                                  canHide ? DIRECTION_RESET_SMALL_SPRITES : DIRECTION_RESET_SPRITES,
-                                                  button ->
+        ImageButton resetButton = new ImageButton(52, 0, 20, canHide ? 10 : 20, canHide ? DIRECTION_RESET_SMALL_SPRITES : DIRECTION_RESET_SPRITES, button ->
         {
             reset.run();
             if (setsCustomDifficulty)
@@ -411,7 +552,7 @@ public abstract class AbstractConfigPage extends Screen
         // hide button, displayed directly under the reset button if canHide is true
         if (canHide)
         {
-            ImageButton hideButton = new ImageButton(widgetX + 52 + labelOffset, widgetY + 2, 20, 10, DIRECTION_VISIBILITY_ON_SPRITES, button ->
+            ImageButton hideButton = new ImageButton(52, 10, 20, 10, DIRECTION_VISIBILITY_ON_SPRITES, button ->
             {
                 if (setsCustomDifficulty)
                 {   ConfigSettings.DIFFICULTY.set(ConfigSettings.Difficulty.CUSTOM);
@@ -425,28 +566,15 @@ public abstract class AbstractConfigPage extends Screen
         }
 
         // Add the option text
-        ConfigLabel configLabel = new ConfigLabel(id, label.withStyle(Style.EMPTY.withColor(shouldBeActive ? 16777215 : 8421504)), widgetX - 79, widgetY);
-        // Add the clientside indicator
-        if (clientside)
-        {   this.createClientsideIcon(id, widgetX - 96, widgetY - 8 + 5);
-        }
-        widgetBatch.add(configLabel);
+        List<AbstractWidget> buttons = List.copyOf(widgetBatch);
+        int labelWidth = font.width(label.getString());
+        widgetBatch.add(new ConfigLabel(id, label.withStyle(Style.EMPTY.withColor(shouldBeActive ? 16777215 : 8421504)), 2, 8));
 
-        List<Component> tooltipList = new ArrayList<>(Arrays.asList(tooltip));
-        // Add the client disclaimer if the setting is marked clientside
-        if (clientside)
-        {   tooltipList.add(Component.translatable("cold_sweat.config.clientside_warning").withStyle(ChatFormatting.DARK_GRAY));
-        }
-        // Assign the tooltip
-        this.setTooltip(id, tooltipList);
-
-        this.addWidgetBatch(id, widgetBatch, shouldBeActive);
-
-        // Add height to the list
-        if (side == Side.LEFT)
-            this.leftSideLength += ConfigScreen.OPTION_SIZE * 1.05;
-        else
-            this.rightSideLength += ConfigScreen.OPTION_SIZE * 1.05;
+        this.addOption(id, side, (int) (ConfigScreen.OPTION_SIZE * 1.05), shouldBeActive, clientside, widgetBatch, tooltip).onResize(width ->
+        {
+            int buttonX = width - 72 + Math.max(0, labelWidth - (width - 68));
+            buttons.forEach(button -> button.setX(button.getX() + buttonX));
+        });
     }
 
     protected void addSliderButton(String id, Side side, Supplier<Component> dynamicLabel, double minVal, double maxVal,
@@ -455,13 +583,10 @@ public abstract class AbstractConfigPage extends Screen
                                    Component... tooltip)
     {
         Component label = dynamicLabel.get();
-        boolean shouldBeActive = !requireOP || this.minecraft.player == null || this.minecraft.player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
-        int widgetX = this.width / 2 + (side == Side.LEFT ? -179 : 56);
-        int widgetY = this.height / 4 - 8 + (side == Side.LEFT ? leftSideLength : rightSideLength);
-        int buttonWidth = 152 + Math.max(0, font.width(label) - 140);
+        boolean shouldBeActive = hasPermission(requireOP);
 
         // Make the input
-        ConfigSliderButton sliderButton = new ConfigSliderButton(widgetX, widgetY, buttonWidth, 20, label, 0d)
+        ConfigSliderButton sliderButton = new ConfigSliderButton(0, 0, COLUMN_WIDTH, 20, label, 0d)
         {
             @Override
             protected void updateMessage()
@@ -482,37 +607,8 @@ public abstract class AbstractConfigPage extends Screen
         // Set the initial value
         onInit.accept(sliderButton);
 
-        // Add the clientside indicator
-        if (clientside)
-        {   this.createClientsideIcon(id, widgetX - 16, widgetY + 4);
-        }
-
-        List<Component> tooltipList = new ArrayList<>(Arrays.asList(tooltip));
-        // Add the client disclaimer if the setting is marked clientside
-        if (clientside)
-        {   tooltipList.add(Component.translatable("cold_sweat.config.clientside_warning").withStyle(ChatFormatting.DARK_GRAY));
-        }
-        // Assign the tooltip
-        this.setTooltip(id, tooltipList);
-
-        // Add the widget
-        this.addWidgetBatch(id, List.of(sliderButton), shouldBeActive);
-
-        // Mark this space as used
-        if (side == Side.LEFT)
-            this.leftSideLength += ConfigScreen.OPTION_SIZE;
-        else
-            this.rightSideLength += ConfigScreen.OPTION_SIZE;
-
-    }
-
-    protected void createClientsideIcon(String id, int x, int y)
-    {
-        ConfigImageWidget icon = new ConfigImageWidget(CLIENTSIDE_ICON_TEXTURE, x, y, 12, 12, 0, 0);
-        this.addRenderableOnly(icon);
-        String iconId = String.format("%s_client", id);
-        this.setTooltip(iconId, List.of(Component.translatable("cold_sweat.config.clientside_warning")));
-        this.addWidgetBatch(iconId, List.of(icon), true);
+        this.addOption(id, side, ConfigScreen.OPTION_SIZE, shouldBeActive, clientside, List.of(sliderButton), tooltip)
+            .onResize(width -> sliderButton.setWidth(Math.max(width, font.width(label) + 12)));
     }
 
     @Override
@@ -520,108 +616,234 @@ public abstract class AbstractConfigPage extends Screen
     {
         MOUSE_STILL_TIMER = 0;
         this.setDragging(false);
-        this.leftSideLength = 0;
-        this.rightSideLength = 0;
+        this.draggedScrollbar = null;
+        this.elements.values().forEach(List::clear);
 
-        this.addRenderableWidget(new Button.Builder(
-                Component.translatable("gui.done"),
-                button -> this.onClose())
-            .pos(this.width / 2 - BOTTOM_BUTTON_WIDTH / 2, this.height - BOTTOM_BUTTON_HEIGHT_OFFSET)
+        this.addRenderableWidget(new Button.Builder(this.getBottomButtonText(), button -> this.onDonePressed())
+            .pos(this.width / 2 - BOTTOM_BUTTON_WIDTH / 2, this.height - BOTTOM_BUTTON_Y_OFFSET)
             .size(BOTTOM_BUTTON_WIDTH, 20)
-            .createNarration(button -> MutableComponent.create(button.get().getContents()))
             .build()
         );
 
-        // Navigation
-        if (this.showNavigation())
-        {
-            nextNavButton = new ImageButton(this.width - 32, 12, 20, 20, NEXT_PAGE_SPRITES,
-                button ->
-                {   ConfigScreen.CURRENT_PAGE++;
-                    Minecraft.getInstance().gui.setScreen(ConfigScreen.getPage(ConfigScreen.CURRENT_PAGE, parentScreen));
-                });
-            if (ConfigScreen.CURRENT_PAGE < ConfigScreen.LAST_PAGE)
-                this.addRenderableWidget(nextNavButton);
+        if (!this.showNavigation()) return;
 
-            prevNavButton = new ImageButton(this.width - 76, 12, 20, 20, PREV_PAGE_SPRITES,
-                    button ->
-                    {   ConfigScreen.CURRENT_PAGE--;
-                        Minecraft.getInstance().gui.setScreen(ConfigScreen.getPage(ConfigScreen.CURRENT_PAGE, parentScreen));
-                    });
-            if (ConfigScreen.CURRENT_PAGE > ConfigScreen.FIRST_PAGE)
-                this.addRenderableWidget(prevNavButton);
+        // Tabs
+        ConfigTab currentTab = ConfigScreen.getSelectedTab();
+        int spacing = TAB_SPACING * (ConfigScreen.TABS.size() - 1);
+        // Collapse labels if there isn't enough room
+        boolean showLabels = ConfigScreen.TABS.stream().mapToInt(tab -> ConfigTabButton.getWidth(tab, true)).sum() + spacing <= this.width - 8;
+        int tabsWidth = ConfigScreen.TABS.stream().mapToInt(tab -> ConfigTabButton.getWidth(tab, showLabels || tab == currentTab)).sum() + spacing;
+        int tabX = (this.width - tabsWidth) / 2;
+
+        // Leading/trailing lines under tabs
+        this.addTabLine(tabX - TABS_UNDERLINE_LENGTH, tabX);
+        this.addTabLine(tabX + tabsWidth, tabX + tabsWidth + TABS_UNDERLINE_LENGTH);
+
+        // Place tabs
+        for (ConfigTab tab : ConfigScreen.TABS)
+        {
+            if (tab != ConfigScreen.TABS.get(0))
+            {   this.addTabLine(tabX - TAB_SPACING, tabX);
+            }
+            boolean selected = tab == currentTab;
+            tabX += this.addRenderableWidget(new ConfigTabButton(tabX, TAB_Y, tab, selected, showLabels || selected, button ->
+            {   if (!selected) ConfigScreen.openTab(tab, parentScreen);
+            })).getWidth() + TAB_SPACING;
         }
+
+        // Page buttons
+        this.pageButtonY = (this.width + tabsWidth) / 2 <= this.width - 74 ? TAB_Y + (ConfigTabButton.HEIGHT - 20) / 2 : TAB_Y + ConfigTabButton.HEIGHT + 2;
+        if (currentTab.getCurrentPage() < currentTab.getPageCount() - 1)
+        {   this.addRenderableWidget(new ImageButton(this.width - 24, this.pageButtonY, 20, 20, NEXT_PAGE_SPRITES, button -> this.changePage(1)));
+        }
+        if (currentTab.getCurrentPage() > 0)
+        {   this.addRenderableWidget(new ImageButton(this.width - 68, this.pageButtonY, 20, 20, PREV_PAGE_SPRITES, button -> this.changePage(-1)));
+        }
+    }
+
+    private void addTabLine(int left, int right)
+    {   this.addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> ConfigTabButton.renderUnderline(graphics, left, right, TAB_Y + ConfigTabButton.HEIGHT));
+    }
+
+    private void changePage(int amount)
+    {
+        ConfigTab tab = ConfigScreen.getSelectedTab();
+        tab.setCurrentPage(tab.getCurrentPage() + amount);
+        ConfigScreen.openTab(tab, parentScreen);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
     {
         super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
-        Font font = this.font;
+        this.layoutElements();
 
-        // Page Title
-        graphics.centeredText(this.font, this.title.getString(), this.width / 2, TITLE_HEIGHT, ClientOnlyHelper.legacyTextColor(0xFFFFFF));
-
-        // Page Number
-        if (showNavigation())
-        {   graphics.text(this.font, net.minecraft.network.chat.Component.literal((ConfigScreen.CURRENT_PAGE + 1) + "/" + (ConfigScreen.LAST_PAGE + 1)), this.width - 53, 18, ClientOnlyHelper.legacyTextColor(16777215), true);
+        if (this.showNavigation())
+        {
+            // Page Number
+            ConfigTab tab = ConfigScreen.getSelectedTab();
+            if (tab.getPageCount() > 1)
+            {   graphics.centeredText(this.font, (tab.getCurrentPage() + 1) + "/" + tab.getPageCount(), this.width - 36, this.pageButtonY + 6, ClientOnlyHelper.legacyTextColor(0xFFFFFF));
+            }
         }
+        else graphics.centeredText(this.font, this.title, this.width / 2, TITLE_Y, ClientOnlyHelper.legacyTextColor(0xFFFFFF));
 
-        // Section 1 Title
-        graphics.text(this.font, this.sectionOneTitle(), this.width / 2 - 204, this.height / 4 - 28, ClientOnlyHelper.legacyTextColor(16777215), true);
+        this.renderSection(graphics, Side.LEFT, this.leftSectionTitle());
+        this.renderSection(graphics, Side.RIGHT, this.rightSectionTitle());
 
-        // Section 1 Divider
-        graphics.blit(RenderPipelines.GUI_TEXTURED, DIVIDER_TEXTURE, this.width / 2 - 202, this.height / 4 - 16, 0, 0, 1, 154, 256, 256);
-
-        if (this.sectionTwoTitle() != null)
-        {   // Section 2 Title
-            graphics.text(this.font, this.sectionTwoTitle(), this.width / 2 + 32, this.height / 4 - 28, ClientOnlyHelper.legacyTextColor(16777215), true);
-
-            // Section 2 Divider
-            graphics.blit(RenderPipelines.GUI_TEXTURED, DIVIDER_TEXTURE, this.width / 2 + 34, this.height / 4 - 16, 0, 0, 1, 154, 256, 256);
+        // Hide the mouse from elements that are scrolled out of view
+        boolean mouseInView = this.isInView(mouseY);
+        int elementMouseX = mouseInView ? mouseX : -1;
+        int elementMouseY = mouseInView ? mouseY : -1;
+        graphics.enableScissor(0, this.getViewTop(), this.width, this.getViewBottom());
+        for (Side side : Side.values())
+        {
+            for (ConfigGuiElement element : List.copyOf(this.elements.get(side)))
+            {   element.widgets().forEach(widget -> widget.extractRenderState(graphics, elementMouseX, elementMouseY, partialTicks));
+            }
         }
-
-
+        graphics.disableScissor();
 
         // Render tooltip
         if (this.isDragging())
         {   MOUSE_STILL_TIMER = 0;
         }
-        if (MOUSE_STILL_TIMER < TOOLTIP_DELAY) return;
+        if (MOUSE_STILL_TIMER < TOOLTIP_DELAY || !mouseInView) return;
 
-        for (Map.Entry<String, Pair<List<GuiEventListener>, Boolean>> entry : widgetBatches.entrySet())
+        this.elements.values().stream().flatMap(List::stream).filter(element -> element.isMouseOver(mouseX, mouseY)).findFirst().ifPresent(element ->
         {
-            String id = entry.getKey();
-            List<GuiEventListener> widgets = entry.getValue().getFirst();
-            boolean enabled = entry.getValue().getSecond();
-            int minX = 0, minY = 0, maxX = 0, maxY = 0;
-            for (GuiEventListener listener : widgets)
-            {
-                if (listener instanceof AbstractWidget widget)
-                {
-                    if (minX == 0 || widget.getX() < minX)
-                        minX = widget.getX();
-                    if (minY == 0 || widget.getY() < minY)
-                        minY = widget.getY();
-                    if (maxX == 0 || widget.getX() + widget.getWidth() > maxX)
-                        maxX = widget.getX() + widget.getWidth();
-                    if (maxY == 0 || widget.getY() + widget.getHeight() > maxY)
-                        maxY = widget.getY() + widget.getHeight();
-                }
+            List<Component> tooltip = element.enabled()
+                                      ? element.tooltip()
+                                      : List.of(Component.translatable("cold_sweat.config.require_op").withStyle(ChatFormatting.RED));
+            if (!tooltip.isEmpty())
+            {   graphics.setTooltipForNextFrame(this.font, tooltip, Optional.empty(), mouseX, mouseY);
             }
+        });
+    }
 
-            // if the mouse is hovering over any of the widgets in the batch, show the corresponding tooltip
-            if (CSMath.betweenInclusive(mouseX, minX, maxX) && CSMath.betweenInclusive(mouseY, minY, maxY))
+    private void renderSection(GuiGraphicsExtractor graphics, Side side, @Nullable Component title)
+    {
+        if (!this.hasSection(side)) return;
+        int columnX = this.getColumnX(side);
+        int viewTop = this.getViewTop();
+        int viewHeight = this.getViewBottom() - viewTop;
+        int contentTop = this.getContentTop(side);
+        int stackedScroll = this.isStacked() ? this.scroll.get(Side.LEFT) : 0;
+
+        // Title & section marker
+        if (title != null)
+        {
+            graphics.enableScissor(0, this.isStacked() ? viewTop : 0, this.width, this.getViewBottom());
+            graphics.text(this.font, title, columnX - 25, contentTop - 20 - stackedScroll, ClientOnlyHelper.legacyTextColor(0xFFFFFF), true);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, DIVIDER_TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 0, 0, 1, 154, 1, 154);
+            graphics.disableScissor();
+        }
+
+        // Scrollbar
+        if (this.getMaxScroll(side) > 0)
+        {
+            int barX = this.getScrollbarX(side);
+            int barHeight = this.getScrollbarHeight(side);
+            int barY = viewTop + (viewHeight - barHeight) * this.scroll.get(side) / this.getMaxScroll(side);
+            graphics.fill(barX, viewTop, barX + SCROLLBAR_WIDTH, this.getViewBottom(), 0x80000000);
+            graphics.fill(barX, barY, barX + SCROLLBAR_WIDTH, barY + barHeight, this.draggedScrollbar == side ? 0xFFFFFFFF : 0xFFA0A0A0);
+        }
+    }
+
+    private int getScrollbarX(Side side)
+    {   return Math.min(this.getColumnX(side) + this.getColumnWidth() + 6, this.width - SCROLLBAR_WIDTH - 1);
+    }
+
+    private int getScrollbarHeight(Side side)
+    {
+        int viewHeight = this.getViewBottom() - this.getViewTop();
+        return Math.max(16, viewHeight * viewHeight / (viewHeight + this.getMaxScroll(side)));
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
+    {
+        if (this.isInView(event.y()))
+        {
+            for (Side side : Side.values())
             {
-                List<Component> tooltipList = enabled
-                                              ? this.tooltips.get(id)
-                                              : List.of(Component.translatable("cold_sweat.config.require_op").withStyle(ChatFormatting.RED));
-                if (tooltipList != null && !tooltipList.isEmpty())
-                {
-                    graphics.setTooltipForNextFrame(font, tooltipList, Optional.empty(), mouseX, mouseY);
+                int barX = this.getScrollbarX(side);
+                if (event.button() == 0 && this.getMaxScroll(side) > 0 && event.x() >= barX - 1 && event.x() < barX + SCROLLBAR_WIDTH + 1)
+                {   this.draggedScrollbar = side;
+                    this.dragScrollbar(event.y());
+                    return true;
                 }
-                break;
             }
+            boolean clicked = super.mouseClicked(event, doubleClick);
+            // The clicked widget may have removed itself
+            if (this.getFocused() != null && !this.children().contains(this.getFocused()))
+            {   this.setFocused(null);
+            }
+            return clicked;
+        }
+        // Only widgets outside the scrollable area can be clicked here
+        for (Renderable renderable : List.copyOf(this.renderables))
+        {
+            if (renderable instanceof GuiEventListener listener && listener.mouseClicked(event, doubleClick))
+            {   this.setFocused(listener);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY)
+    {
+        if (this.draggedScrollbar != null)
+        {   this.dragScrollbar(event.y());
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event)
+    {   this.draggedScrollbar = null;
+        return super.mouseReleased(event);
+    }
+
+    private void dragScrollbar(double mouseY)
+    {
+        int barHeight = this.getScrollbarHeight(this.draggedScrollbar);
+        int trackTop = this.getViewTop() + barHeight / 2;
+        this.setScroll(this.draggedScrollbar, (int) CSMath.blend(0, this.getMaxScroll(this.draggedScrollbar), mouseY, trackTop, this.getViewBottom() - barHeight / 2.0));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY)
+    {
+        if (super.mouseScrolled(mouseX, mouseY, deltaX, deltaY)) return true;
+        Side side = this.isStacked() || !this.hasSection(Side.RIGHT) ? Side.LEFT
+                  : !this.hasSection(Side.LEFT) || mouseX >= this.getColumnX(Side.RIGHT) - 23 ? Side.RIGHT
+                  : Side.LEFT;
+        if (this.getMaxScroll(side) == 0) return false;
+        this.setScroll(side, this.scroll.get(side) - (int) Math.round(deltaY * SCROLL_SPEED));
+        MOUSE_STILL_TIMER = 0;
+        return true;
+    }
+
+    @Override
+    public void setFocused(@Nullable GuiEventListener listener)
+    {
+        super.setFocused(listener);
+        // Scroll to elements focused with the keyboard
+        if (listener instanceof AbstractWidget widget && this.minecraft.getLastInputType().isKeyboard())
+        {
+            this.elements.forEach((elementSide, list) ->
+            {
+                Side side = this.getScrollSide(elementSide);
+                if (list.stream().noneMatch(element -> element.widgets().contains(widget))) return;
+                int overflowTop = this.getViewTop() + 8 - widget.getY();
+                int overflowBottom = widget.getY() + widget.getHeight() + 4 - this.getViewBottom();
+                if (overflowTop > 0) this.setScroll(side, this.scroll.get(side) - overflowTop);
+                else if (overflowBottom > 0) this.setScroll(side, this.scroll.get(side) + overflowBottom);
+            });
         }
     }
 
@@ -629,33 +851,6 @@ public abstract class AbstractConfigPage extends Screen
     {
         LEFT,
         RIGHT
-    }
-
-    protected void addWidgetBatch(String id, List<GuiEventListener> elements, boolean enabled)
-    {
-        for (GuiEventListener element : elements)
-        {
-            if (element instanceof Renderable widget)
-                this.addRenderableWidget((GuiEventListener & Renderable & NarratableEntry) widget);
-        }
-        this.widgetBatches.put(id, Pair.of(elements, enabled));
-    }
-
-    public List<GuiEventListener> getWidgetBatch(String id)
-    {
-        return this.widgetBatches.get(id).getFirst();
-    }
-
-    protected void setTooltip(String id, List<Component> tooltip)
-    {
-        List<Component> wrappedTooltip = new ArrayList<>();
-        for (Component component : tooltip)
-        {  // wrap lines at 300 px
-           List<FormattedText> wrappedText = font.getSplitter().splitLines(component, 300, component.getStyle());
-           // convert FormattedText back to styled Components
-           wrappedTooltip.addAll(wrappedText.stream().map(text -> Component.literal(text.getString()).withStyle(component.getStyle())).toList());
-        }
-        this.tooltips.put(id, wrappedTooltip);
     }
 
     public static void setButtonSprites(ImageButton button, WidgetSprites sprites)
