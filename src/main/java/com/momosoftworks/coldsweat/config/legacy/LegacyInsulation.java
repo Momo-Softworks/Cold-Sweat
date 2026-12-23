@@ -21,8 +21,12 @@ import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraftforge.registries.ForgeRegistries;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -51,6 +55,35 @@ public class LegacyInsulation
     {
         if (!fillSlots) return slot == Insulation.Slot.ARMOR ? 0 : 1;
         return insulation.stream().mapToInt(insul -> (int) Math.ceil(Math.abs(insul.getAmount()))).sum();
+    }
+
+    /**
+     * Attributes and immunities were defined by the insulator, instead of its insulation types
+     * @return Insulation with an inline type that has the given effects, or nothing if there are none
+     */
+    public static List<ConfiguredInsulation> fromEffects(AttributeModifierMap attributes, Map<ResourceLocation, Double> immuneTempModifiers)
+    {
+        Function<Map.Entry<Attribute, AttributeModifier>, String> keyGetter = entry ->
+        {   AttributeModifier modifier = entry.getValue();
+            return String.join("|", ForgeRegistries.ATTRIBUTES.getKey(entry.getKey()).toString(), modifier.getOperation().name(), "" + modifier.getAmount(), modifier.getName());
+        };
+        // Sorted, so the ID is the same on every load
+        List<Map.Entry<Attribute, AttributeModifier>> entries = attributes.getMap().entries().stream().sorted(Comparator.comparing(keyGetter)).toList();
+        if (entries.isEmpty() && immuneTempModifiers.isEmpty()) return List.of();
+
+        Map<Attribute, List<InsulationTypeData.Modifier>> modifiers = new HashMap<>();
+        entries.forEach(entry ->
+        {   AttributeModifier modifier = entry.getValue();
+            modifiers.computeIfAbsent(entry.getKey(), key -> new ArrayList<>())
+                     .add(new InsulationTypeData.Modifier(modifier.getOperation(), ValueGetter.constant(modifier.getAmount()), Optional.of(modifier.getName())));
+        });
+        Map<ResourceLocation, ValueGetter<Double>> immunities = new HashMap<>();
+        immuneTempModifiers.forEach((tempModifier, immunity) -> immunities.put(tempModifier, ValueGetter.constant(immunity)));
+
+        InsulationTypeData type = new InsulationTypeData(0, false, new CompoundTag(), modifiers, immunities, Map.of());
+        String contents = entries.stream().map(keyGetter).toList() + new TreeMap<>(immuneTempModifiers).toString();
+        type.setId(new ResourceLocation(ColdSweat.MOD_ID, "legacy_insulator/" + UUID.nameUUIDFromBytes(contents.getBytes(StandardCharsets.UTF_8))));
+        return List.of(new ConfiguredInsulation(type, 1, new CompoundTag()));
     }
 
     /**
@@ -135,33 +168,6 @@ public class LegacyInsulation
             List<ConfiguredInsulation> insulation = this.toInsulation();
             return ConfigHelper.ITEM_LIST_CODEC.parse(TomlOps.INSTANCE, items).map(
                     items -> new InsulatorData(new ItemRequirement(items, new NbtRequirement(nbt)), slot, getSlots(insulation, fillSlots, slot), insulation));
-        }
-    }
-
-    /**
-     * Attributes and immunities that were defined by the insulator, instead of its insulation types
-     */
-    public record Effects(AttributeModifierMap attributes, Map<ResourceLocation, Double> immuneTempModifiers)
-    {
-        public boolean isEmpty()
-        {   return attributes.isEmpty() && immuneTempModifiers.isEmpty();
-        }
-
-        public InsulationTypeData toInsulationType(ResourceLocation id)
-        {
-            Map<Attribute, List<InsulationTypeData.Modifier>> modifiers = new HashMap<>();
-            attributes.getMap().forEach((attribute, modifier) ->
-            {
-                // Unknown attributes decode as null
-                if (attribute == null) return;
-                modifiers.computeIfAbsent(attribute, key -> new ArrayList<>())
-                         .add(new InsulationTypeData.Modifier(modifier.getOperation(), ValueGetter.constant(modifier.getAmount()), Optional.of(modifier.getName())));
-            });
-            Map<ResourceLocation, ValueGetter<Double>> immunities = new HashMap<>();
-            immuneTempModifiers.forEach((tempModifier, immunity) -> immunities.put(tempModifier, ValueGetter.constant(immunity)));
-            InsulationTypeData type = new InsulationTypeData(0, false, new CompoundTag(), modifiers, immunities, Map.of());
-            type.setId(id);
-            return type;
         }
     }
 }
