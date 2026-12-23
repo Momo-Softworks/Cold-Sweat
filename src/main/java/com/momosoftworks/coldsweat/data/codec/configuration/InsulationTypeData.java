@@ -64,12 +64,8 @@ public class InsulationTypeData extends ConfigData
     {   this(tooltipOrder, render, nbt, attributeModifiers, immuneTempModifiers, damageMultipliers, new NegatableList<>());
     }
 
-    // Fails on unknown attributes, rather than decoding to null
-    private static final Codec<Attribute> ATTRIBUTE_CODEC = ResourceLocation.CODEC.comapFlatMap(
-            location -> ForgeRegistries.ATTRIBUTES.containsKey(location)
-                        ? DataResult.success(ForgeRegistries.ATTRIBUTES.getValue(location))
-                        : DataResult.error("Unknown attribute: " + location),
-            ForgeRegistries.ATTRIBUTES::getKey);
+    private static final Codec<Map<Attribute, List<Modifier>>> ATTRIBUTE_MODIFIERS_CODEC =
+            ExtraCodecs.orElseLogged(Codec.unboundedMap(AttributeCodecs.ATTRIBUTE_CODEC, Modifier.CODEC.listOf()), "attribute modifiers", CSMath.mapOf());
 
     private static MapCodec<InsulationTypeData> fields(boolean renderDefault)
     {
@@ -77,7 +73,7 @@ public class InsulationTypeData extends ConfigData
                 Codec.INT.optionalFieldOf("tooltip_order", 0).forGetter(InsulationTypeData::tooltipOrder),
                 ExtraCodecs.strictOptionalField(Codec.BOOL, "render", renderDefault).forGetter(InsulationTypeData::render),
                 CompoundNBT.CODEC.optionalFieldOf("nbt", new CompoundNBT()).forGetter(InsulationTypeData::nbt),
-                Codec.unboundedMap(ATTRIBUTE_CODEC, Modifier.CODEC.listOf()).optionalFieldOf("attribute_modifiers", CSMath.mapOf()).forGetter(InsulationTypeData::attributeModifiers),
+                ATTRIBUTE_MODIFIERS_CODEC.optionalFieldOf("attribute_modifiers", CSMath.mapOf()).forGetter(InsulationTypeData::attributeModifiers),
                 ExtraCodecs.strictOptionalField(Codec.unboundedMap(ResourceLocation.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0)), "immune_temp_modifiers", CSMath.mapOf()).forGetter(InsulationTypeData::immuneTempModifiers),
                 ExtraCodecs.strictOptionalField(Codec.unboundedMap(DamageTypeKey.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 1.0)), "damage_multipliers", CSMath.mapOf()).forGetter(InsulationTypeData::damageMultipliers)
         ).apply(instance, InsulationTypeData::new));

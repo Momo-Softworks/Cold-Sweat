@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.data.codec.util;
 
+import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.mojang.serialization.Codec;
@@ -10,7 +11,7 @@ import java.util.*;
 
 public class AttributeModifierMap
 {
-    public static final Codec<AttributeModifierMap> CODEC = Codec.unboundedMap(AttributeCodecs.ATTRIBUTE_CODEC, AttributeCodecs.MODIFIER_CODEC.listOf())
+    public static final Codec<AttributeModifierMap> CODEC = ExtraCodecs.orElseLogged(Codec.unboundedMap(AttributeCodecs.ATTRIBUTE_CODEC, AttributeCodecs.MODIFIER_CODEC.listOf()), "attribute modifiers", CSMath.mapOf())
             .xmap(AttributeModifierMap::new,
                   map -> map.getMap().asMap().entrySet()
                             .stream()

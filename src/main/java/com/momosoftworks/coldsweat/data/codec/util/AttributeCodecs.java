@@ -34,8 +34,10 @@ public class AttributeCodecs
             ).apply(instance, AttributeModifier::new)
     );
 
-    public static Codec<Attribute> ATTRIBUTE_CODEC = ResourceLocation.CODEC.xmap(
-            ForgeRegistries.ATTRIBUTES::getValue,
+    public static Codec<Attribute> ATTRIBUTE_CODEC = ResourceLocation.CODEC.comapFlatMap(
+            location -> ForgeRegistries.ATTRIBUTES.containsKey(location)
+                        ? DataResult.success(ForgeRegistries.ATTRIBUTES.getValue(location))
+                        : DataResult.error("Unknown attribute: " + location),
             ForgeRegistries.ATTRIBUTES::getKey
     );
 }
