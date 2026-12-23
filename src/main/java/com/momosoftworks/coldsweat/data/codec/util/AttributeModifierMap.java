@@ -16,7 +16,7 @@ import java.util.*;
 
 public class AttributeModifierMap
 {
-    public static final Codec<AttributeModifierMap> CODEC = Codec.unboundedMap(Attribute.CODEC, AttributeCodecs.MODIFIER_CODEC.listOf())
+    public static final Codec<AttributeModifierMap> CODEC = ExtraCodecs.orElseLogged(Codec.unboundedMap(Attribute.CODEC, AttributeCodecs.MODIFIER_CODEC.listOf()), "attribute modifiers", Map.of())
             .xmap(AttributeModifierMap::new,
                   map -> map.getMap().asMap().entrySet()
                             .stream()

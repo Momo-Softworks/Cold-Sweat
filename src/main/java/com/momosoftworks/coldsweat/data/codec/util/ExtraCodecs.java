@@ -89,6 +89,24 @@ public class ExtraCodecs
         };
     }
 
+    /**
+     * Like {@link Codec#orElse}, but logs the error, which DFU discards.
+     */
+    public static <A> Codec<A> orElseLogged(Codec<A> codec, String name, A defaultValue)
+    {
+        return Codec.of(codec, new Decoder<>()
+        {
+            @Override
+            public <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input)
+            {
+                DataResult<Pair<A, T>> result = codec.decode(ops, input);
+                if (result.error().isEmpty()) return result;
+                ColdSweat.LOGGER.error("Skipping invalid {}: {}", name, result.error().get().message());
+                return DataResult.success(Pair.of(defaultValue, input));
+            }
+        });
+    }
+
     public static Codec<Object> anyOf(Codec<?>... codecs)
     {
         return new Codec<>()

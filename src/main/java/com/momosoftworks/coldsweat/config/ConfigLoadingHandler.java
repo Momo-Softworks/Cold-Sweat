@@ -603,35 +603,16 @@ public class ConfigLoadingHandler
         insulators.forEach(holder ->
         {
             InsulatorData insulator = holder.value();
-            // Name for logging, and ID for the type that legacy effects are migrated into
-            String name;
-            Identifier legacyTypeId;
-            Optional<Identifier> key = holder.unwrapKey().map(ResourceKey::identifier);
-            if (key.isPresent())
-            {   name = key.get().toString();
-                legacyTypeId = Identifier.fromNamespaceAndPath(key.get().getNamespace(), "legacy_insulator/" + key.get().getPath());
-            }
-            else if (insulator.configType() == ConfigData.Type.KUBEJS)
-            {   int index = kubeJsIndex[0]++;
-                name = "(KubeJS #" + index + ")";
-                legacyTypeId = Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "legacy_insulator/kubejs/" + index);
-            }
-            else
-            {   name = insulator.sourceId().map(id -> "(config folder) " + id.getPath()).orElse("(config folder)");
-                legacyTypeId = Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "legacy_insulator/config/" + insulator.sourceId().map(Identifier::getPath).orElse(insulator.uuid().toString()));
-            }
-
-            // KubeJS insulators still define effects directly, so they aren't warned about
-            boolean migratedEffects = insulator.migrateLegacyEffects(legacyTypeId) && insulator.configType() != ConfigData.Type.KUBEJS;
-            if (insulator.isLegacy() || migratedEffects)
+            String name = holder.unwrapKey().map(key -> key.identifier().toString())
+                                .orElseGet(() -> insulator.configType() == ConfigData.Type.KUBEJS
+                                                 ? "(KubeJS #" + kubeJsIndex[0]++ + ")"
+                                                 : insulator.sourceId().map(id -> "(config folder) " + id.getPath()).orElse("(config folder)"));
+            if (insulator.isLegacy())
             {
                 String converted = InsulatorData.CODEC.encodeStart(JsonOps.INSTANCE, insulator).result()
                                    .map(json -> { for (String field : List.of("config_type", "id", "registry_name", "registry_key")) json.getAsJsonObject().remove(field); return json.toString(); })
                                    .orElse("?");
-                String format = insulator.isLegacy() && migratedEffects ? "legacy insulation format and insulator effects (\"attributes\"/\"immune_temp_modifiers\", now defined by insulation types)"
-                              : insulator.isLegacy() ? "legacy insulation format"
-                              : "legacy insulator effects (\"attributes\"/\"immune_temp_modifiers\", now defined by insulation types)";
-                ColdSweat.LOGGER.warn("Insulator {} uses the {}, and was converted to: {}", name, format, converted);
+                ColdSweat.LOGGER.warn("Insulator {} uses the legacy format, and was converted to: {}", name, converted);
             }
 
             // Add listed items as insulators
@@ -680,9 +661,10 @@ public class ConfigLoadingHandler
         for (InsulationTypeData type : defined)
         {
             Identifier id = type.id();
-            String error = inlineTypes.containsKey(id) ? "it is already defined inline by insulator " + inlineTypes.get(id)
+            String error = !ids.add(id) ? "it is defined more than once in this insulator; reference it by ID instead"
+                         // Insulators can share a type if their definitions are identical
+                         : inlineTypes.containsKey(id) ? type.equals(types.get(id)) ? null : "it is already defined differently by insulator " + inlineTypes.get(id)
                          : types.containsKey(id) ? "an insulation type file with that ID already exists"
-                         : !ids.add(id) ? "it is defined more than once in this insulator; reference it by ID instead"
                          : null;
             if (error != null)
             {   ColdSweat.LOGGER.error("Skipping insulator {}: cannot register inline insulation type {}, because {}", name, id, error);
