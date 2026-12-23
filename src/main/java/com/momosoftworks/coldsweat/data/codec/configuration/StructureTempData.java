@@ -3,21 +3,18 @@ package com.momosoftworks.coldsweat.data.codec.configuration;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
-import javax.annotation.Nullable;
-import java.util.List;
 
 public class StructureTempData extends ConfigData
 {
@@ -55,6 +52,18 @@ public class StructureTempData extends ConfigData
             Codec.BOOL.optionalFieldOf("offset", false).forGetter(StructureTempData::isOffset)
     ).apply(instance, StructureTempData::new)));
 
+    /**
+     * Format: {@code ["structure_id", temperature, *units]}
+     */
+    public static Codec<StructureTempData> tomlCodec(boolean isOffset)
+    {
+        return TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(ConfigHelper.holderListCodec(Registries.STRUCTURE), "structure_id").forGetter(StructureTempData::structures),
+                TomlCodec.element(ExtraCodecs.DOUBLE, "temperature").forGetter(StructureTempData::temperature),
+                TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(StructureTempData::units)
+        ).apply(instance, (structures, temperature, units) -> new StructureTempData(structures, temperature, units, isOffset)));
+    }
+
     public NegatableList<Either<TagKey<Structure>, OptionalHolder<Structure>>> structures()
     {   return structures;
     }
@@ -70,24 +79,6 @@ public class StructureTempData extends ConfigData
 
     public double getTemperature()
     {   return Temperature.convert(temperature, units, Temperature.Units.MC, isOffset);
-    }
-
-    @Nullable
-    public static StructureTempData fromToml(List<?> entry, boolean isOffset, RegistryAccess registryAccess)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing structure config: {} does not have enough arguments", entry);
-            return null;
-        }
-        NegatableList<Either<TagKey<Structure>, OptionalHolder<Structure>>> structures = ConfigHelper.parseRegistryItems(Registries.STRUCTURE, registryAccess, (String) entry.get(0));
-        if (structures.isEmpty()) return null;
-
-        double temp = ((Number) entry.get(1)).doubleValue();
-        Temperature.Units units = entry.size() == 3 ? Temperature.Units.valueOf(((String) entry.get(2)).toUpperCase()) : Temperature.Units.MC;
-
-        StructureTempData result = new StructureTempData(structures, temp, units, isOffset);
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

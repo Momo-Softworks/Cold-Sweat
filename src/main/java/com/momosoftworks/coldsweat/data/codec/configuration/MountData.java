@@ -1,26 +1,22 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class MountData extends ConfigData implements RequirementHolder
 {
@@ -57,6 +53,15 @@ public class MountData extends ConfigData implements RequirementHolder
             Codec.unboundedMap(ResourceLocation.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0)).optionalFieldOf("immune_temp_modifiers", new HashMap<>()).forGetter(MountData::modifierImmunities)
     ).apply(instance, MountData::new)));
 
+    /**
+     * Format: {@code ["entity_id", coldInsulation, *heatInsulation]}. Heat insulation defaults to the same as cold.
+     */
+    public static final Codec<MountData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ConfigHelper.ENTITY_LIST_CODEC, "entity_id").forGetter(data -> data.entity().merge(EntityRequirement::entities)),
+            TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "cold_insulation").forGetter(MountData::coldInsulation),
+            TomlCodec.optionalElement(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "heat_insulation").forGetter(data -> Optional.of(data.heatInsulation()))
+    ).apply(instance, (entities, cold, heat) -> new MountData(new NegatableList<>(new EntityRequirement(entities)), new NegatableList<>(), cold, heat.orElse(cold), Map.of())));
+
     public NegatableList<EntityRequirement> entity()
     {   return entity;
     }
@@ -84,25 +89,6 @@ public class MountData extends ConfigData implements RequirementHolder
         for (Map.Entry<ResourceLocation, ValueGetter<Double>> entry : modifierImmunities.entrySet())
         {   result.put(entry.getKey(), entry.getValue().get(Map.of("entity", entity, "rider", rider)));
         }
-        return result;
-    }
-
-    @Nullable
-    public static MountData fromToml(List<?> entry)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing insulating mount config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<TagKey<EntityType<?>>, EntityType<?>>> entities = ConfigHelper.getEntityTypes((String) entry.get(0));
-        if (entities.isEmpty()) return null;
-
-        ValueGetter<Double> coldInsul = ValueGetter.parse(() -> entry.get(1), ExtraCodecs.DOUBLE, 0.0);
-        ValueGetter<Double> hotInsul = entry.size() < 3 ? coldInsul
-                                                        : ValueGetter.parse(() -> entry.get(2), ExtraCodecs.DOUBLE, 0.0);
-
-        MountData result = new MountData(new NegatableList<>(new EntityRequirement(entities)), new NegatableList<>(), coldInsul, hotInsul, Map.of());
-        result.setConfigType(Type.TOML);
         return result;
     }
 

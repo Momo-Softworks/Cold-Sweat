@@ -3,21 +3,18 @@ package com.momosoftworks.coldsweat.data.codec.configuration;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.dimension.DimensionType;
 
-import javax.annotation.Nullable;
-import java.util.List;
 
 public class DimensionTempData extends ConfigData
 {
@@ -63,6 +60,18 @@ public class DimensionTempData extends ConfigData
             Codec.BOOL.optionalFieldOf("is_offset", false).forGetter(DimensionTempData::isOffset)
     ).apply(instance, DimensionTempData::new)));
 
+    /**
+     * Format: {@code ["dimension_id", temperature, *units]}
+     */
+    public static Codec<DimensionTempData> tomlCodec(boolean isOffset)
+    {
+        return TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(ConfigHelper.holderListCodec(Registries.DIMENSION_TYPE), "dimension_id").forGetter(DimensionTempData::dimensions),
+                TomlCodec.element(ExtraCodecs.DOUBLE, "temperature").forGetter(data -> (data.min() + data.max()) / 2),
+                TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(DimensionTempData::units)
+        ).apply(instance, (dimensions, temperature, units) -> new DimensionTempData(dimensions, temperature, temperature, units, isOffset)));
+    }
+
     public NegatableList<Either<TagKey<DimensionType>, OptionalHolder<DimensionType>>> dimensions()
     {   return dimensions;
     }
@@ -84,24 +93,6 @@ public class DimensionTempData extends ConfigData
     }
     public double getMaxTemp()
     {   return Temperature.convert(max, units, Temperature.Units.MC, !isOffset);
-    }
-
-    @Nullable
-    public static DimensionTempData fromToml(List<?> entry, boolean isOffset, RegistryAccess registryAccess)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing dimension config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<TagKey<DimensionType>, OptionalHolder<DimensionType>>> dimensions = ConfigHelper.parseRegistryItems(Registries.DIMENSION_TYPE, registryAccess, (String) entry.get(0));
-        if (dimensions.isEmpty()) return null;
-
-        double temp = ((Number) entry.get(1)).doubleValue();
-        Temperature.Units units = entry.size() == 3 ? Temperature.Units.valueOf(((String) entry.get(2)).toUpperCase()) : Temperature.Units.MC;
-
-        DimensionTempData result = new DimensionTempData(dimensions, temp, temp, units, isOffset);
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

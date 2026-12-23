@@ -57,11 +57,7 @@ public class EntitySettingsConfig
                          " └── Format: [[\"entity_id\", coldResistance, heatResistance], [...], etc]",
                          " ⌄ ")
                 .defineListAllowEmpty(List.of("Insulated Mounts"), () -> Arrays.asList(),
-                it -> it instanceof List<?> list
-                      && list.size() == 3
-                      && list.get(0) instanceof String
-                      && (list.get(1) instanceof Number || list.get(1) instanceof String)
-                      && (list.get(2) instanceof Number || list.get(2) instanceof String));
+                it -> it instanceof List<?>);
 
         ENTITY_TEMPERATURES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -75,13 +71,7 @@ public class EntitySettingsConfig
                          "   (Represents the minimum temp if the entity temp is negative)",
                          " ⌄ ")
                 .defineListAllowEmpty(List.of("Entity Temperatures"), () -> Arrays.asList(),
-                it -> it instanceof List<?> list
-                      && list.size() >= 3
-                      && list.get(0) instanceof String
-                      && (list.get(1) instanceof Number || list.get(1) instanceof String)
-                      && (list.get(2) instanceof Number || list.get(2) instanceof String)
-                      && (list.size() < 4 || list.get(3) instanceof String)
-                      && (list.size() < 5 || list.get(4) instanceof Number || list.get(4) instanceof String));
+                it -> it instanceof List<?>);
 
         ENTITY_CLIMATES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -105,13 +95,7 @@ public class EntitySettingsConfig
                         List.of("minecraft:mule", -5, 10, 0.3, "F"),
                         List.of("minecraft:llama", -10, 0, 0.4, "F")
                 ),
-                it -> it instanceof List<?> list
-                      && list.size() >= 3
-                      && list.get(0) instanceof String
-                      && list.get(1) instanceof Number
-                      && list.get(2) instanceof Number
-                      && (list.size() < 4 || list.get(3) instanceof Number)
-                      && (list.size() < 5 || list.get(4) instanceof String));
+                it -> it instanceof List<?>);
 
         ENABLE_ENTITY_CLIMATES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────",
@@ -229,7 +213,7 @@ public class EntitySettingsConfig
                                 () -> List.of("wythers:tropical_forest", 10),
                                 () -> List.of("wythers:tropical_rainforest", 80)
                         ).build(),
-                        it -> it instanceof List<?> list && list.size() == 2 && list.get(0) instanceof String && list.get(1) instanceof Number);
+                        it -> it instanceof List<?>);
 
         GOAT_SPAWN_BIOMES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -276,7 +260,7 @@ public class EntitySettingsConfig
                                 () -> List.of("terralith:cloud_forest", 4),
                                 () -> List.of("terralith:haze_mountain", 4)
                         ).build(),
-                        it -> it instanceof List<?> list && list.size() == 2 && list.get(0) instanceof String && list.get(1) instanceof Number);
+                        it -> it instanceof List<?>);
         BUILDER.pop();
 
         SPEC = BUILDER.build();

@@ -1,23 +1,16 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import javax.annotation.Nullable;
-import java.util.List;
 
 public class ItemInsulationSlotsData extends ConfigData implements RequirementHolder
 {
@@ -40,6 +33,15 @@ public class ItemInsulationSlotsData extends ConfigData implements RequirementHo
             Codec.INT.fieldOf("slots").forGetter(ItemInsulationSlotsData::slots)
     ).apply(instance, ItemInsulationSlotsData::new)));
 
+    /**
+     * Format: {@code ["item_id", slots, *"{nbt}"]}
+     */
+    public static final Codec<ItemInsulationSlotsData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+            TomlCodec.element(Codec.INT, "slots").forGetter(ItemInsulationSlotsData::slots),
+            TomlCodec.optionalElement(NbtRequirement.TOML_CODEC, "nbt", NbtRequirement.NONE).forGetter(data -> data.item().first().map(ItemRequirement::nbt).orElse(NbtRequirement.NONE))
+    ).apply(instance, (items, slots, nbt) -> new ItemInsulationSlotsData(new NegatableList<>(new ItemRequirement(items, nbt)), slots)));
+
     public NegatableList<ItemRequirement> item()
     {   return item;
     }
@@ -50,26 +52,6 @@ public class ItemInsulationSlotsData extends ConfigData implements RequirementHo
     @Override
     public boolean test(ItemStack stack)
     {   return item.test(req -> req.test(stack, true));
-    }
-
-    @Nullable
-    public static ItemInsulationSlotsData fromToml(List<?> entry)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing insulation slot override config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<TagKey<Item>, Item>> items = ConfigHelper.getItems((String) entry.get(0));
-        if (items.isEmpty()) return null;
-        int slots = ((Number) entry.get(1)).intValue();
-        NbtRequirement nbtRequirement = entry.size() > 2
-                                        ? new NbtRequirement(NBTHelper.parseCompoundNbt((String) entry.get(2)))
-                                        : new NbtRequirement(new CompoundTag());
-        ItemRequirement itemRequirement = new ItemRequirement(items, nbtRequirement);
-
-        ItemInsulationSlotsData result = new ItemInsulationSlotsData(new NegatableList<>(itemRequirement), slots);
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override
