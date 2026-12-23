@@ -129,6 +129,14 @@
 
 
   "cold_sweat.config.title":                        "Cold Sweat Config",
+  "cold_sweat.config.save":                         "Save",
+  "cold_sweat.config.tab.gameplay":                 "Gameplay",
+  "cold_sweat.config.tab.difficulty":               "Difficulty",
+  "cold_sweat.config.tab.temp_effects":             "Effects",
+  "cold_sweat.config.tab.client":                   "Client",
+  "cold_sweat.config.tab.hud":                      "HUD",
+  "cold_sweat.config.section.visual":               "Visual Settings",
+  "cold_sweat.config.section.hud_positions":        "HUD Positions",
   "cold_sweat.config.section.difficulty":           "Difficulty Settings",
   "cold_sweat.config.section.hud_settings":         "HUD Settings",
   "cold_sweat.config.section.preference":           "Preference Settings",
@@ -159,7 +167,7 @@
   "cold_sweat.config.units.name":                   "Units",
   "cold_sweat.config.max_temperature.name":         "Max Temperature",
   "cold_sweat.config.min_temperature.name":         "Min Temperature",
-  "cold_sweat.config.temp_damage.name":             "Temp. Damage",
+  "cold_sweat.config.temp_damage.name":             "Temperature Damage",
   "cold_sweat.config.temp_damage_interval.name":    "Damage Interval",
   "cold_sweat.config.temperature_rate.name":        "Rate Multiplier",
   "cold_sweat.config.difficulty.name":              "Difficulty",

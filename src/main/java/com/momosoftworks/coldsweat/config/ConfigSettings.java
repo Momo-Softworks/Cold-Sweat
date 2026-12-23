@@ -557,7 +557,10 @@ public class ConfigSettings
         (saver) -> {},
         SyncType.ONE_WAY);
 
-        CHECK_SLEEP_CONDITIONS = addSetting(ColdSweat.createKey("check_sleep_conditions"), () -> true, holder -> holder.set(WorldSettingsConfig.SHOULD_CHECK_SLEEP.get()));
+        CHECK_SLEEP_CONDITIONS = addSyncedSetting(ColdSweat.createKey("check_sleep_conditions"), () -> true, holder -> holder.set(WorldSettingsConfig.SHOULD_CHECK_SLEEP.get()),
+        Codec.BOOL,
+        (saver) -> WorldSettingsConfig.SHOULD_CHECK_SLEEP.set(saver),
+        SyncType.BOTH_WAYS);
 
         SLEEP_CHECK_IGNORE_BLOCKS = addSyncedSetting(ColdSweat.createKey("sleep_check_override_blocks"), ArrayList::new, holder ->
         {

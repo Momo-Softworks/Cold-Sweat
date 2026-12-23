@@ -1,7 +1,5 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
-import com.momosoftworks.coldsweat.client.gui.config.pages.ConfigPageOne;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import net.minecraft.network.chat.Component;
@@ -9,8 +7,7 @@ import net.minecraft.network.chat.Component;
 public class ConfigButton extends Button
 {
     public ConfigButton(int x, int y, int width, int height, Component title, Button.OnPress pressedAction)
-    {
-        super(x, y, width, height, title, pressedAction);
+    {   super(x, y, width, height, title, pressedAction);
     }
 
     public boolean setsCustomDifficulty() {
@@ -21,17 +18,8 @@ public class ConfigButton extends Button
     public void onPress()
     {
         if (setsCustomDifficulty())
-        {
-            ConfigSettings.DIFFICULTY.set(ConfigSettings.Difficulty.CUSTOM);
-
-            if (Minecraft.getInstance().screen instanceof ConfigPageOne page)
-            {
-                ((Button) page.getWidgetBatch("difficulty").get(0)).setMessage(
-                        Component.literal(Component.translatable("cold_sweat.config.difficulty.name").getString() +
-                                " (" + ConfigSettings.Difficulty.getFormattedName(ConfigSettings.DIFFICULTY.get()).getString() + ")..."));
-            }
+        {   ConfigSettings.DIFFICULTY.set(ConfigSettings.Difficulty.CUSTOM);
         }
-
         super.onPress();
     }
 }

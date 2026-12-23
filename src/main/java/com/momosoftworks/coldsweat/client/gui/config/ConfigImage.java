@@ -1,55 +1,46 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Widget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.resources.ResourceLocation;
 
-public class ConfigImage extends AbstractWidget implements Widget, GuiEventListener, NarratableEntry
+public class ConfigImage extends AbstractWidget implements GuiEventListener, NarratableEntry
 {
     ResourceLocation texture;
-    int x, y, width, height, u, v;
+    int u, v;
 
     public ConfigImage(ResourceLocation texture, int x, int y, int width, int height, int u, int v)
-    {
-        super(x, y, width, height, Component.empty());
+    {   super(x, y, width, height, CommonComponents.EMPTY);
         this.texture = texture;
-        this.x = x;
-        this.y = y;
-        this.width = width;
-        this.height = height;
         this.u = u;
         this.v = v;
     }
 
     @Override
-    public void render(PoseStack poseStack, int x, int y, float partialTick)
+    public void renderButton(PoseStack poseStack, int mouseX, int mouseY, float partialTick)
     {
-        RenderSystem.setShaderTexture(0, texture);
-        this.blit(poseStack, this.x, this.y, u, v, width, height);
+        GuiGraphics graphics = new GuiGraphics(poseStack);
+        graphics.blit(texture, this.x, this.y, u, v, width, height);
     }
 
     @Override
     public boolean isMouseOver(double mouseX, double mouseY)
-    {
-        return mouseX >= this.x && mouseY >= this.y && mouseX < this.x + this.width && mouseY < this.y + this.height;
+    {   return mouseX >= this.x && mouseY >= this.y && mouseX < this.x + this.width && mouseY < this.y + this.height;
     }
 
     @Override
     public NarrationPriority narrationPriority()
-    {
-        return NarrationPriority.HOVERED;
+    {   return NarrationPriority.HOVERED;
     }
 
     @Override
     public void updateNarration(NarrationElementOutput narration)
-    {
-        narration.add(NarratedElementType.HINT, "image");
+    {   narration.add(NarratedElementType.HINT, "image");
     }
 }
