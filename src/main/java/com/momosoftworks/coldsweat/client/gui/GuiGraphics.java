@@ -17,6 +17,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.gui.GuiUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -193,6 +194,24 @@ public class GuiGraphics
         Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(stack, x, y);
         modelView.popPose();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    public void fillGradient(int minX, int minY, int maxX, int maxY, int z, int fromColor, int toColor)
+    {   GuiUtils.drawGradientRect(poseStack.last().pose(), z, minX, minY, maxX, maxY, fromColor, toColor);
+    }
+
+    public void renderTooltipBackground(int x, int y, int width, int height, int z)
+    {
+        int left = x - 3, top = y - 3, right = x + width + 3, bottom = y + height + 3;
+        int background = 0xF0100010, borderTop = 0x505000FF, borderBottom = 0x5028007F;
+        this.fill(left, top - 1, right, bottom + 1, z, background);
+        this.fill(left - 1, top, left, bottom, z, background);
+        this.fill(right, top, right + 1, bottom, z, background);
+        // Border
+        this.fill(left, top, right, top + 1, z, borderTop);
+        this.fill(left, bottom - 1, right, bottom, z, borderBottom);
+        this.fillGradient(left, top + 1, left + 1, bottom - 1, z, borderTop, borderBottom);
+        this.fillGradient(right - 1, top + 1, right, bottom - 1, z, borderTop, borderBottom);
     }
 
     public void renderTooltip(Font font, List<Component> lines, Optional<TooltipComponent> image, int x, int y)
