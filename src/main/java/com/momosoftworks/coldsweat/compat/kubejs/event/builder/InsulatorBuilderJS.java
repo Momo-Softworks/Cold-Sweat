@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.compat.kubejs.util.KubeHelper;
+import com.momosoftworks.coldsweat.config.legacy.LegacyInsulation;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
@@ -97,7 +98,7 @@ public class InsulatorBuilderJS
     @Deprecated
     public InsulatorBuilderJS insulation(double cold, double heat)
     {
-        this.legacyInsulation.addAll(InsulatorData.fromLegacyStatic(cold, heat));
+        this.legacyInsulation.addAll(new LegacyInsulation.Static(cold, heat).toInsulation());
         return this;
     }
 
@@ -107,7 +108,7 @@ public class InsulatorBuilderJS
     @Deprecated
     public InsulatorBuilderJS adaptiveInsulation(double insulation, double speed)
     {
-        this.legacyInsulation.addAll(InsulatorData.fromLegacyAdaptive(insulation, speed));
+        this.legacyInsulation.addAll(new LegacyInsulation.Adaptive(insulation, speed).toInsulation());
         return this;
     }
 
@@ -194,12 +195,12 @@ public class InsulatorBuilderJS
         {
             entries.addAll(this.legacyInsulation);
             if (this.slots == null)
-            {   slotCount = InsulatorData.legacySlots(this.legacyInsulation, this.fillSlots, this.slot == Insulation.Slot.ARMOR);
+            {   slotCount = LegacyInsulation.getSlots(this.legacyInsulation, this.fillSlots, this.slot);
             }
         }
-        InsulatorData data = new InsulatorData(this.itemPredicate, this.slot, Math.max(this.slot == Insulation.Slot.ITEM ? 1 : 0, slotCount), entries,
+        InsulatorData data = new InsulatorData(this.itemPredicate, this.slot, slotCount, entries,
                                                this.entityPredicate, this.hideIfUnmet, hint);
-        data.setLegacyEffects(new InsulatorData.LegacyEffects(this.attributes, this.immuneTempModifiers));
+        data.setLegacyEffects(new LegacyInsulation.Effects(this.attributes, this.immuneTempModifiers));
         data.setConfigType(ConfigData.Type.KUBEJS);
         return data;
     }

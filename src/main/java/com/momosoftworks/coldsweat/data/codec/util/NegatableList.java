@@ -222,6 +222,24 @@ public class NegatableList<T>
         return new NegatableList<>(requirements, exclusions, this.requireAll, this.excludeAll);
     }
 
+    /**
+     * Like {@link #flatten}, but keeps the exclusions within each requirement, and turns excluded elements' requirements into exclusions.
+     */
+    public <N> NegatableList<N> merge(Function<T, NegatableList<N>> mapper)
+    {
+        NegatableList<N> merged = new NegatableList<>();
+        this.requirements.stream().map(mapper).forEach(list -> list.forEach(el -> merged.add(el, false), el -> merged.add(el, true)));
+        this.exclusions.stream().map(mapper).forEach(list -> list.requirements.forEach(el -> merged.add(el, true)));
+        return merged;
+    }
+
+    /**
+     * @return The first requirement, if any
+     */
+    public Optional<T> first()
+    {   return this.requirements.stream().findFirst();
+    }
+
     public boolean test(Predicate<T> test)
     {
         if (!this.requirements.isEmpty())
