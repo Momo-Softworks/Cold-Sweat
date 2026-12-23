@@ -1,4 +1,4 @@
-package com.momosoftworks.coldsweat.config;
+package com.momosoftworks.coldsweat.config.legacy;
 
 import com.google.common.io.Files;
 import com.mojang.datafixers.util.Pair;
@@ -8,14 +8,15 @@ import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.compat.CompatManager;
+import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
 import com.momosoftworks.coldsweat.config.enums.GraceMode;
 import com.momosoftworks.coldsweat.config.spec.CSConfigSpec;
 import com.momosoftworks.coldsweat.config.spec.ItemSettingsConfig;
 import com.momosoftworks.coldsweat.config.spec.MainSettingsConfig;
 import com.momosoftworks.coldsweat.config.spec.WorldSettingsConfig;
-import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
+import com.momosoftworks.coldsweat.data.codec.util.TomlOps;
 import com.momosoftworks.coldsweat.util.math.CSMath;
-import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
+import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -386,13 +387,14 @@ public class ModUpdater
     @Nullable
     private static List<List<?>> convertLegacyInsulator(List<?> entry, Insulation.Slot slot)
     {
-        if (entry.size() > 4 && entry.get(4) instanceof String itemNbt && !itemNbt.isBlank()
-        && !NBTHelper.parseCompoundNbt(itemNbt).isEmpty())
+        LegacyInsulation.Toml legacy = ConfigHelper.parseToml(entry, LegacyInsulation.Toml.CODEC, TomlOps.INSTANCE, "legacy insulator").orElse(null);
+        if (legacy == null) return null;
+        if (!legacy.components().components().isEmpty())
         {   ColdSweat.LOGGER.warn("Couldn't convert legacy insulator {}: item NBT requirements can only be defined with JSON", entry);
             return null;
         }
-        List<ConfiguredInsulation> pieces = InsulatorData.fromLegacyToml(entry);
-        if (pieces == null || pieces.isEmpty())
+        List<ConfiguredInsulation> pieces = legacy.toInsulation();
+        if (pieces.isEmpty())
         {   ColdSweat.LOGGER.warn("Couldn't convert legacy insulator {}: no valid insulation values", entry);
             return null;
         }
@@ -400,7 +402,7 @@ public class ModUpdater
         Map<ConfiguredInsulation, Integer> groups = new LinkedHashMap<>();
         pieces.forEach(piece -> groups.merge(piece, 1, Integer::sum));
 
-        boolean fillSlots = entry.size() <= 5 || !(entry.get(5) instanceof Boolean fill) || fill;
+        boolean fillSlots = legacy.fillSlots();
         if (!fillSlots && slot == Insulation.Slot.ITEM && groups.size() > 1)
         {   ColdSweat.LOGGER.warn("Couldn't convert legacy insulator {}: a sewable insulator with multiple insulation types must fill one slot per type", entry);
             return null;
@@ -420,7 +422,7 @@ public class ModUpdater
 
             List<Object> newEntry = new ArrayList<>(List.of(entry.get(0),
                                                             typeId.getNamespace().equals(ColdSweat.MOD_ID) ? typeId.getPath() : typeId.toString(),
-                                                            simplifyNumber(piece.getAmount() / cellsPerPiece),
+                                                            TomlOps.INSTANCE.createNumeric(piece.getAmount() / cellsPerPiece),
                                                             cells));
             if (!fillSlots)
             {   newEntry.add(slot == Insulation.Slot.ARMOR ? 0 : 1);
@@ -435,10 +437,6 @@ public class ModUpdater
         });
         ColdSweat.LOGGER.info("Converted legacy insulator {} to {}", entry, converted);
         return converted;
-    }
-
-    private static Number simplifyNumber(double value)
-    {   return value == Math.rint(value) ? (Number) (int) value : (Number) value;
     }
 
     /**

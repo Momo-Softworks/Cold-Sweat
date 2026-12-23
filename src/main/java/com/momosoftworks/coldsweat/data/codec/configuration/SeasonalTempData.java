@@ -4,8 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 
-import java.util.List;
 
 public record SeasonalTempData(double start, double middle, double end, Temperature.Units units)
 {
@@ -15,6 +15,16 @@ public record SeasonalTempData(double start, double middle, double end, Temperat
             ExtraCodecs.DOUBLE.fieldOf("end").forGetter(SeasonalTempData::end),
             Temperature.Units.CODEC.fieldOf("units").forGetter(SeasonalTempData::units)
     ).apply(builder, SeasonalTempData::new));
+
+    /**
+     * Format: {@code [start, middle, end, *units]}
+     */
+    public static final Codec<SeasonalTempData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ExtraCodecs.DOUBLE, "start").forGetter(SeasonalTempData::start),
+            TomlCodec.element(ExtraCodecs.DOUBLE, "middle").forGetter(SeasonalTempData::middle),
+            TomlCodec.element(ExtraCodecs.DOUBLE, "end").forGetter(SeasonalTempData::end),
+            TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(SeasonalTempData::units)
+    ).apply(instance, SeasonalTempData::new));
 
     public SeasonalTempData()
     {   this(0, 0, 0, Temperature.Units.MC);
@@ -30,16 +40,5 @@ public record SeasonalTempData(double start, double middle, double end, Temperat
 
     public double getEndTemp()
     {   return Temperature.convert(end, units, Temperature.Units.MC, false);
-    }
-
-    public static SeasonalTempData fromToml(List<?> toml)
-    {
-        double start = (double) toml.get(0);
-        double middle = (double) toml.get(1);
-        double end = (double) toml.get(2);
-        Temperature.Units units = toml.size() < 4 ? Temperature.Units.MC
-                                                  : (Temperature.Units) toml.get(3);
-
-        return new SeasonalTempData(start, middle, end, units);
     }
 }
