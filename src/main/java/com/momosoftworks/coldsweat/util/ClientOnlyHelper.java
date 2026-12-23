@@ -3,7 +3,7 @@ package com.momosoftworks.coldsweat.util;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.momosoftworks.coldsweat.client.event.HearthDebugRenderer;
-import com.momosoftworks.coldsweat.client.gui.config.pages.ConfigPageOne;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.Minecraft;
@@ -49,7 +49,7 @@ public class ClientOnlyHelper
     }
 
     public static void openConfigScreen()
-    {   Minecraft.getInstance().setScreen(new ConfigPageOne(Minecraft.getInstance().screen));
+    {   ConfigScreen.open(Minecraft.getInstance().screen);
     }
 
     public static PlayerEntity getClientPlayer()

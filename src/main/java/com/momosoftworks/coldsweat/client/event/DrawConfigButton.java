@@ -20,7 +20,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.client.gui.widget.Slider;
+import net.minecraft.client.gui.widget.AbstractSlider;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
@@ -62,7 +62,6 @@ public class DrawConfigButton
                                      new ResourceLocation("cold_sweat:textures/gui/screen/config_gui.png"),
                                      button ->
                                      {
-                                         ConfigScreen.CURRENT_PAGE = 0;
                                          if (Minecraft.getInstance().player != null)
                                          {   ColdSweatPacketHandler.INSTANCE.sendToServer(new ClientConfigAskMessage(Minecraft.getInstance().player.getUUID()));
                                          }
@@ -114,8 +113,8 @@ public class DrawConfigButton
                             button.setWidth(button.getWidth() - 72);
                         }
                     }
-                    if (child instanceof Slider)
-                    {   ((Slider) child).active = false;
+                    if (child instanceof AbstractSlider)
+                    {   ((AbstractSlider) child).active = false;
                     }
                 });
 

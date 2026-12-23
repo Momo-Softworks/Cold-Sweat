@@ -1,33 +1,32 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
+import java.util.Arrays;
+import net.minecraft.util.text.TranslationTextComponent;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
 import com.momosoftworks.coldsweat.client.gui.config.pages.*;
 import com.momosoftworks.coldsweat.config.spec.ClientSettingsConfig;
 import com.momosoftworks.coldsweat.core.network.message.SyncConfigSettingsMessage;
 import com.momosoftworks.coldsweat.core.network.message.SyncPreferencesMessage;
-import com.momosoftworks.coldsweat.util.math.CSMath;
+import com.momosoftworks.coldsweat.util.registries.ModItems;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.registry.DynamicRegistries;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import com.momosoftworks.coldsweat.core.network.ColdSweatPacketHandler;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT)
 public class ConfigScreen
 {
-    public static final int TITLE_HEIGHT = 16;
-    public static final int BOTTOM_BUTTON_HEIGHT_OFFSET = 26;
+    public static final int TITLE_Y = 16;
+    public static final int BOTTOM_BUTTON_Y_OFFSET = 26;
     public static final int OPTION_SIZE = 25;
     public static final int BOTTOM_BUTTON_WIDTH = 150;
 
@@ -35,19 +34,35 @@ public class ConfigScreen
 
     public static DecimalFormat TWO_PLACES = new DecimalFormat("#.##");
 
-    public static boolean IS_MOUSE_DOWN = false;
-    public static int MOUSE_X = 0;
-    public static int MOUSE_Y = 0;
-
-    static List<Function<Screen, AbstractConfigPage>> PAGES = new ArrayList<>(Arrays.asList(ConfigPageOne::new, ConfigPageTwo::new, ConfigPageThree::new, ConfigPageFour::new));
-    public static int FIRST_PAGE = 0;
-    public static int LAST_PAGE = PAGES.size() - 1;
-    public static int CURRENT_PAGE = 0;
+    public static final List<ConfigTab> TABS = new ArrayList<>(Arrays.asList(
+            createTab("gameplay", () -> ModItems.THERMOMETER, ConfigPageGameplay::new),
+            createTab("difficulty", () -> Items.IRON_SWORD, ConfigPageDifficulty::new),
+            createTab("temp_effects", () -> Items.LAVA_BUCKET, ConfigPageTempEffects::new),
+            createTab("client", () -> Items.REDSTONE_LAMP, ConfigPageClient::new),
+            createTab("hud", () -> Items.PAINTING, ConfigPageHud::new)));
+    private static ConfigTab SELECTED_TAB = TABS.get(0);
 
     public static final Supplier<Integer> SHIFT_AMOUNT = () -> TooltipHandler.isShiftDown() ? Screen.hasControlDown() ? 100 : 10 : 1;
 
-    public static Screen getPage(int index, Screen parentScreen)
-    {   return PAGES.get(CSMath.clamp(index, FIRST_PAGE, LAST_PAGE)).apply(parentScreen);
+    @SafeVarargs
+    private static ConfigTab createTab(String name, Supplier<Item> icon, Function<Screen, AbstractConfigPage>... pages)
+    {   return new ConfigTab(new TranslationTextComponent("cold_sweat.config.tab." + name), () -> new ItemStack(icon.get()), Arrays.asList(pages));
+    }
+
+    public static ConfigTab getSelectedTab()
+    {   return SELECTED_TAB;
+    }
+
+    public static void open(Screen parentScreen)
+    {
+        TABS.forEach(tab -> tab.setCurrentPage(0));
+        openTab(TABS.get(0), parentScreen);
+    }
+
+    public static void openTab(ConfigTab tab, Screen parentScreen)
+    {
+        SELECTED_TAB = tab;
+        MC.setScreen(tab.createPage(parentScreen));
     }
 
     public static void saveConfig()
@@ -59,19 +74,5 @@ public class ConfigScreen
             ColdSweatPacketHandler.INSTANCE.sendToServer(SyncPreferencesMessage.create());
         }
         ClientSettingsConfig.writeAndSave();
-    }
-
-    @SubscribeEvent
-    public static void onClicked(GuiScreenEvent.MouseClickedEvent event)
-    {
-        if (event.getButton() == 0 && Minecraft.getInstance().screen instanceof ConfigPageDifficulty)
-            IS_MOUSE_DOWN = true;
-    }
-
-    @SubscribeEvent
-    public static void onReleased(GuiScreenEvent.MouseReleasedEvent event)
-    {
-        if (event.getButton() == 0 && Minecraft.getInstance().screen instanceof ConfigPageDifficulty)
-            IS_MOUSE_DOWN = false;
     }
 }

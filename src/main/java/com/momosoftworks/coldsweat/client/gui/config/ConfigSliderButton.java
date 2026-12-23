@@ -1,21 +1,30 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
 import com.momosoftworks.coldsweat.util.math.CSMath;
+import net.minecraft.client.gui.widget.AbstractSlider;
 import net.minecraft.util.text.ITextComponent;
-import net.minecraftforge.fml.client.gui.widget.Slider;
 
-public class ConfigSliderButton extends Slider
+public class ConfigSliderButton extends AbstractSlider
 {
-    public ConfigSliderButton(int xPos, int yPos, ITextComponent displayStr, double minVal, double maxVal, double currentVal, IPressable handler, ISlider par)
-    {   super(xPos, yPos, displayStr, minVal, maxVal, currentVal, handler, par);
-        this.setMessage(displayStr);
+    public ConfigSliderButton(int x, int y, int width, int height, ITextComponent message, double value)
+    {   super(x, y, width, height, message, value);
+    }
+
+    @Override
+    protected void updateMessage()
+    {
+    }
+
+    @Override
+    protected void applyValue()
+    {
     }
 
     public void setValue(double value)
-    {   this.sliderValue = CSMath.clamp(value, 0, 1);
+    {   this.value = CSMath.clamp(value, 0, 1);
     }
 
     public double getValue()
-    {   return this.sliderValue;
+    {   return this.value;
     }
 }

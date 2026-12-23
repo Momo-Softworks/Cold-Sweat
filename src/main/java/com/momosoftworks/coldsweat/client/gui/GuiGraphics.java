@@ -16,6 +16,7 @@ import net.minecraft.util.IReorderingProcessor;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.fml.client.gui.GuiUtils;
 
 import java.util.List;
 
@@ -140,6 +141,7 @@ public class GuiGraphics
     public void blit(ResourceLocation texture, int x, int y, int z, float u, float v, int width, int height, int textureWidth, int textureHeight)
     {
         Minecraft.getInstance().textureManager.bind(texture);
+        RenderSystem.enableAlphaTest();
         // Texture height comes before width in this version
         AbstractGui.blit(poseStack, x, y, z, u, v, width, height, textureHeight, textureWidth);
     }
@@ -147,6 +149,7 @@ public class GuiGraphics
     public void blit(ResourceLocation texture, int x, int y, int width, int height, float u, float v, int uWidth, int vHeight, int textureWidth, int textureHeight)
     {
         Minecraft.getInstance().textureManager.bind(texture);
+        RenderSystem.enableAlphaTest();
         AbstractGui.blit(poseStack, x, y, width, height, u, v, uWidth, vHeight, textureWidth, textureHeight);
     }
 
@@ -188,6 +191,24 @@ public class GuiGraphics
         RenderSystem.multMatrix(poseStack.last().pose());
         Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(stack, x, y);
         RenderSystem.popMatrix();
+    }
+
+    public void fillGradient(int minX, int minY, int maxX, int maxY, int z, int fromColor, int toColor)
+    {   GuiUtils.drawGradientRect(poseStack.last().pose(), z, minX, minY, maxX, maxY, fromColor, toColor);
+    }
+
+    public void renderTooltipBackground(int x, int y, int width, int height, int z)
+    {
+        int left = x - 3, top = y - 3, right = x + width + 3, bottom = y + height + 3;
+        int background = 0xF0100010, borderTop = 0x505000FF, borderBottom = 0x5028007F;
+        this.fill(left, top - 1, right, bottom + 1, z, background);
+        this.fill(left - 1, top, left, bottom, z, background);
+        this.fill(right, top, right + 1, bottom, z, background);
+        // Border
+        this.fill(left, top, right, top + 1, z, borderTop);
+        this.fill(left, bottom - 1, right, bottom, z, borderBottom);
+        this.fillGradient(left, top + 1, left + 1, bottom - 1, z, borderTop, borderBottom);
+        this.fillGradient(right - 1, top + 1, right, bottom - 1, z, borderTop, borderBottom);
     }
 
     public void renderTooltip(FontRenderer font, List<ITextComponent> lines, int x, int y)
