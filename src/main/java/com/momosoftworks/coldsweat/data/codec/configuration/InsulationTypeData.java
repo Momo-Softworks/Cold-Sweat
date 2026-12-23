@@ -85,15 +85,9 @@ public class InsulationTypeData extends ConfigData
 
     public static final Codec<InsulationTypeData> CODEC = createCodec(fields(true));
 
-    private static DataResult<ResourceLocation> readId(String string)
-    {
-        ResourceLocation id = ResourceLocation.tryParse(string);
-        return id != null ? DataResult.success(id) : DataResult.error("Not a valid resource location: " + string);
-    }
-
     private static final Codec<ResourceLocation> NAMESPACED_ID_CODEC = Codec.STRING.comapFlatMap(
             string -> string.contains(":")
-                      ? readId(string)
+                      ? ExtraCodecs.readId(string)
                       : DataResult.error("Inline insulation type ID must include a namespace (i.e. \"my_pack:" + string + "\"): " + string),
             ResourceLocation::toString);
 
@@ -328,10 +322,10 @@ public class InsulationTypeData extends ConfigData
 
         public static final Codec<DamageTypeKey> CODEC = Codec.STRING.comapFlatMap(
                 string -> string.startsWith("#")
-                          ? readId(string.substring(1)).flatMap(id -> id.getNamespace().equals("minecraft") && TAGS.containsKey(id.getPath())
+                          ? ExtraCodecs.readId(string.substring(1)).flatMap(id -> id.getNamespace().equals("minecraft") && TAGS.containsKey(id.getPath())
                                                                                      ? DataResult.success(new DamageTypeKey(id, true))
                                                                                      : DataResult.error("Unknown damage type tag: " + id))
-                          : readId(string).map(id -> new DamageTypeKey(id, false)),
+                          : ExtraCodecs.readId(string).map(id -> new DamageTypeKey(id, false)),
                 DamageTypeKey::toString);
 
         public boolean matches(DamageSource damage)

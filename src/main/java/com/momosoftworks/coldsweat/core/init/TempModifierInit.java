@@ -30,9 +30,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Mod.EventBusSubscriber
 public class TempModifierInit
@@ -55,9 +53,7 @@ public class TempModifierInit
     public static void buildBlockConfigs()
     {
         // Auto-generate BlockTemps from config
-        List<BlockTempData> blockTemps = WorldSettingsConfig.BLOCK_TEMPERATURES.get().stream()
-                                         .map(BlockTempData::fromToml)
-                                         .filter(Objects::nonNull).collect(ArrayList::new, ArrayList::add, ArrayList::addAll);
+        List<BlockTempData> blockTemps = ConfigHelper.parseTomlEntries(WorldSettingsConfig.BLOCK_TEMPERATURES.get(), BlockTempData.TOML_CODEC, "block temp");
         // Handle entries removed by configs
         ConfigLoadingHandler.modifyEntries(blockTemps, ModRegistries.BLOCK_TEMP_DATA);
 

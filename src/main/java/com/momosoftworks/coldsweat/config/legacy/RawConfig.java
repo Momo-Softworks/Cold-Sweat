@@ -1,4 +1,4 @@
-package com.momosoftworks.coldsweat.config;
+package com.momosoftworks.coldsweat.config.legacy;
 
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.momosoftworks.coldsweat.ColdSweat;

@@ -192,20 +192,6 @@ public class NBTHelper
         }
     }
 
-    public static CompoundNBT parseCompoundNbt(String tag)
-    {
-        if (isBlank(tag)) return new CompoundNBT();
-        try
-        {   return JsonToNBT.parseTag(tag);
-        }
-        catch (Exception e)
-        {
-            ColdSweat.LOGGER.error("Error parsing compound tag \"{}\": {}", tag, e.getMessage());
-            e.printStackTrace();
-            return new CompoundNBT();
-        }
-    }
-
     public static ListNBT listTagOf(List<?> list)
     {
         ListNBT tag = new ListNBT();

@@ -1,25 +1,21 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.tags.ITag;
 
-import javax.annotation.Nullable;
-import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class EntityTempData extends ConfigData implements RequirementHolder
 {
@@ -69,6 +65,29 @@ public class EntityTempData extends ConfigData implements RequirementHolder
             ValueGetter.optionalFieldCodec("affects_self", Codec.BOOL, false).forGetter(EntityTempData::affectsSelf)
     ).apply(instance, EntityTempData::new)));
 
+    /**
+     * Format: {@code ["entity_id", temperature, range, *units, *maxEffect, *tempLimit]}<br>
+     * The limit is a maximum for positive temperatures, and a minimum for negative ones.
+     */
+    public static final Codec<EntityTempData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ConfigHelper.ENTITY_LIST_CODEC, "entity_id").forGetter(data -> data.entity().merge(EntityRequirement::entities)),
+            TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "temperature").forGetter(EntityTempData::temperature),
+            TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "range").forGetter(EntityTempData::range),
+            TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(EntityTempData::units),
+            TomlCodec.optionalElement(ValueGetter.codec(ExtraCodecs.DOUBLE, Double.POSITIVE_INFINITY), "max_effect", ValueGetter.constant(Double.POSITIVE_INFINITY)).forGetter(EntityTempData::maxEffect),
+            TomlCodec.optionalElement(ValueGetter.codec(ExtraCodecs.DOUBLE, Double.POSITIVE_INFINITY), "temp_limit").forGetter(data ->
+            {
+                ValueGetter<Double> limit = data.temperature().constantSign() < 0 ? data.minTemp() : data.maxTemp();
+                return Optional.of(limit).filter(value -> data.temperature().constantSign() != 0 && !(value.isConstant() && value.get(CSMath.mapOf()).isInfinite()));
+            })
+    ).apply(instance, (entities, temperature, range, units, maxEffect, tempLimit) ->
+    {
+        ValueGetter<Double> maxTemp = tempLimit.filter(limit -> temperature.constantSign() > 0).orElse(ValueGetter.constant(Double.POSITIVE_INFINITY));
+        ValueGetter<Double> minTemp = tempLimit.filter(limit -> temperature.constantSign() < 0).orElse(ValueGetter.constant(Double.NEGATIVE_INFINITY));
+        return new EntityTempData(new NegatableList<>(new EntityRequirement(entities)), temperature, range, units, new NegatableList<>(),
+                                  maxEffect, maxTemp, minTemp, ValueGetter.constant(false));
+    }));
+
     public NegatableList<EntityRequirement> entity()
     {   return entity;
     }
@@ -114,39 +133,6 @@ public class EntityTempData extends ConfigData implements RequirementHolder
     }
     public boolean isAffectsSelf(Entity entity, Entity affectedEntity)
     {   return affectsSelf.get(CSMath.mapOf("entity", entity, "target", affectedEntity));
-    }
-
-    @Nullable
-    public static EntityTempData fromToml(List<?> entry)
-    {
-        if (entry.size() < 3)
-        {   ColdSweat.LOGGER.error("Error parsing entity temp config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<ITag<EntityType<?>>, EntityType<?>>> entities = ConfigHelper.getEntityTypes((String) entry.get(0));
-        if (entities.isEmpty()) return null;
-
-        ValueGetter<Double> temp = ValueGetter.parse(() -> entry.get(1), ExtraCodecs.DOUBLE, 0.0);
-        ValueGetter<Double> range = ValueGetter.parse(() -> entry.get(2), ExtraCodecs.DOUBLE, 0.0);
-        Temperature.Units units = entry.size() > 3
-                                  ? Temperature.Units.fromID((String) entry.get(3))
-                                  : Temperature.Units.MC;
-        ValueGetter<Double> maxEffect = ValueGetter.parse(() -> entry.get(4), ExtraCodecs.DOUBLE, Double.POSITIVE_INFINITY);
-        ValueGetter<Double> tempLimit = ValueGetter.parse(() -> entry.get(5), ExtraCodecs.DOUBLE, Double.POSITIVE_INFINITY);
-        ValueGetter<Double> maxTemp = ValueGetter.constant(Double.POSITIVE_INFINITY);
-        ValueGetter<Double> minTemp = ValueGetter.constant(Double.NEGATIVE_INFINITY);
-        if (entry.size() > 5)
-        {
-            double tempSign = entry.get(1) instanceof Number ? ((Number) entry.get(1)).doubleValue() : 0.0;
-            if (tempSign > 0) maxTemp = tempLimit;
-            if (tempSign < 0) minTemp = tempLimit;
-        }
-
-        EntityRequirement requirement = new EntityRequirement(entities);
-
-        EntityTempData result = new EntityTempData(new NegatableList<>(requirement), temp, range, units, new NegatableList<>(), maxEffect, maxTemp, minTemp, ValueGetter.constant(false));
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

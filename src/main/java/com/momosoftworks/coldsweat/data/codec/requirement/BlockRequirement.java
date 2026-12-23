@@ -1,13 +1,17 @@
 package com.momosoftworks.coldsweat.data.codec.requirement;
 
+import java.util.stream.Collectors;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
+import com.momosoftworks.coldsweat.util.serialization.StringRepresentable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.fluid.FluidState;
@@ -22,6 +26,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.world.World;
 
+import javax.annotation.Nullable;
 import java.util.*;
 
 public class BlockRequirement
@@ -134,6 +139,22 @@ public class BlockRequirement
         public static final Codec<StateRequirement> CODEC = Codec.unboundedMap(Codec.STRING, ExtraCodecs.anyOf(Codec.BOOL, IntegerBounds.CODEC, Codec.STRING, Codec.STRING.listOf()))
                                                                  .xmap(StateRequirement::new, req -> req.properties);
 
+        /**
+         * Predicates in the format {@code "lit=true,waterlogged=false"}
+         */
+        public static final Codec<Map<String, String>> TOML_CODEC = TomlCodec.commaSeparated(Codec.STRING).comapFlatMap(predicates ->
+        {
+            Map<String, String> values = new HashMap<>();
+            for (String predicate : predicates)
+            {
+                String[] pair = predicate.split("=", 2);
+                if (pair.length < 2) return DataResult.error("Expected \"property=value\", got \"" + predicate + "\"");
+                values.put(pair[0], pair[1]);
+            }
+            return DataResult.success(values);
+        },
+        values -> values.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue()).collect(Collectors.toList()));
+
         public static final StateRequirement NONE = new StateRequirement(new HashMap<>());
 
         public boolean test(BlockState state)
@@ -199,34 +220,40 @@ public class BlockRequirement
             return true;
         }
 
-        public static StateRequirement fromToml(String[] entries, Block block)
-        {   return fromToml(Arrays.asList(entries), block);
-        }
-
-        public static StateRequirement fromToml(List<String> entries, Block block)
+        /**
+         * @param block The block whose properties are used. If null, the values are kept as strings.
+         */
+        public static StateRequirement parse(Map<String, String> predicates, @Nullable Block block)
         {
-            Map<String, Object> blockPredicates = new HashMap<>();
-
-            // Iterate predicates
-            for (String predicate : entries)
+            Map<String, Object> properties = new HashMap<>();
+            if (block == null) properties.putAll(predicates);
+            else predicates.forEach((key, value) ->
             {
-                // Split predicate into key-value pairs separated by "="
-                String[] pair = predicate.split("=");
-                String key = pair[0];
-                String value = pair[1];
-
-                // Get the property with the given name
                 Property<?> property = block.getStateDefinition().getProperty(key);
                 if (property != null)
-                {
-                    // Parse the desired value for this property
-                    property.getValue(value).ifPresent(propertyValue ->
-                    {   // Add a new predicate to the list
-                        blockPredicates.put(key, propertyValue);
-                    });
+                {   property.getValue(value).ifPresent(propertyValue -> properties.put(key, propertyValue));
                 }
-            }
-            return new StateRequirement(blockPredicates);
+            });
+            return new StateRequirement(properties);
+        }
+
+        /**
+         * @return The required value of each property. Lists and ranges are left out.
+         */
+        public Map<String, String> toPredicates()
+        {
+            Map<String, String> predicates = new TreeMap<>();
+            properties.forEach((key, value) ->
+            {
+                if (value instanceof StringRepresentable) predicates.put(key, ((StringRepresentable) value).getSerializedName());
+                else if (value instanceof IntegerBounds)
+                {
+                    IntegerBounds bounds = (IntegerBounds) value;
+                    if (bounds.min() == bounds.max()) predicates.put(key, String.valueOf(bounds.min()));
+                }
+                else if (!(value instanceof List<?>)) predicates.put(key, value.toString());
+            });
+            return predicates;
         }
 
         @Override

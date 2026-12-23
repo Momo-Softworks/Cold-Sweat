@@ -1,9 +1,9 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
+import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.ModRegistries;
@@ -11,9 +11,9 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.*;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -22,7 +22,6 @@ import net.minecraft.tags.ITag;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.RegistryKey;
 
-import javax.annotation.Nullable;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -97,6 +96,36 @@ public class BlockTempData extends ConfigData
             ExtraCodecs.deferred(() -> ExtraCodecs.registry(ModRegistries.BLOCK_TEMP_DATA.key())).listOf().optionalFieldOf("effect_group").forGetter(BlockTempData::effectGroup)
     ).apply(instance, BlockTempData::new)));
 
+    /**
+     * Format: {@code ["block_id", temperature, range, *units, *maxEffect, *"predicates", *"{nbt}", *tempLimit, *logarithmic]}<br>
+     * The limit is a maximum for positive temperatures, and a minimum for negative ones.
+     */
+    public static final Codec<BlockTempData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ConfigHelper.BLOCK_LIST_CODEC, "block_id").forGetter(data -> data.block().merge(BlockRequirement::blocks)),
+            TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "temperature").forGetter(BlockTempData::temperature),
+            TomlCodec.element(ExtraCodecs.DOUBLE, "range").forGetter(BlockTempData::range),
+            TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(BlockTempData::units),
+            TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "max_effect", Double.POSITIVE_INFINITY).forGetter(BlockTempData::maxEffect),
+            TomlCodec.optionalElement(BlockRequirement.StateRequirement.TOML_CODEC, "predicates", CSMath.mapOf()).forGetter(data -> data.block().first().map(block -> block.state().toPredicates()).orElse(CSMath.mapOf())),
+            TomlCodec.optionalElement(NbtRequirement.TOML_CODEC, "nbt", NbtRequirement.NONE).forGetter(data -> data.block().first().map(BlockRequirement::nbt).orElse(NbtRequirement.NONE)),
+            TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "temp_limit").forGetter(data ->
+            {
+                WorldTempRequirement limit = data.temperature().constantSign() < 0 ? data.minTemp() : data.maxTemp();
+                return limit.temperature().left().filter(value -> data.temperature().constantSign() != 0 && !value.isInfinite());
+            }),
+            TomlCodec.optionalElement(Codec.BOOL, "logarithmic", false).forGetter(BlockTempData::logarithmic)
+    ).apply(instance, (blocks, temperature, range, units, maxEffect, predicates, nbt, tempLimit, logarithmic) ->
+    {
+        // Predicates use the properties of the first block
+        Block block = RegistryHelper.mapTaggableList(blocks).stream().findFirst().orElse(null);
+        BlockRequirement requirement = new BlockRequirement(blocks, BlockRequirement.StateRequirement.parse(predicates, block), nbt, Arrays.asList(), Optional.empty());
+        double maxTemp = tempLimit.filter(limit -> temperature.constantSign() > 0).orElse(Double.POSITIVE_INFINITY);
+        double minTemp = tempLimit.filter(limit -> temperature.constantSign() < 0).orElse(Double.NEGATIVE_INFINITY);
+        return new BlockTempData(new NegatableList<>(requirement), temperature, range, maxEffect, true,
+                                 new WorldTempRequirement(maxTemp), new WorldTempRequirement(minTemp),
+                                 units, new NegatableList<>(), new NegatableList<>(), logarithmic, Optional.empty());
+    }));
+
     public NegatableList<BlockRequirement> block()
     {   return block;
     }
@@ -151,63 +180,6 @@ public class BlockTempData extends ConfigData
     }
     public double getMinTemp()
     {   return minTemp.get(this.units);
-    }
-
-    @Nullable
-    public static BlockTempData fromToml(List<?> entry)
-    {
-        if (entry.size() < 3)
-        {   ColdSweat.LOGGER.error("Error parsing block config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<ITag<Block>, Block>> blocks = ConfigHelper.getBlocks((String) entry.get(0));
-        if (blocks.isEmpty()) return null;
-
-        // Parse block IDs into blocks
-        Block[] effectBlocks = RegistryHelper.mapTaggableList(blocks).toArray(new Block[0]);
-
-        // Temp of block
-        final ValueGetter<Double> blockTemp = ValueGetter.parse(() -> entry.get(1), ExtraCodecs.DOUBLE, 0.0);
-        // Range of effect
-        final double blockRange = entry.get(2) instanceof Number ? ((Number) entry.get(2)).doubleValue() : Double.POSITIVE_INFINITY;
-
-        final Temperature.Units units = entry.size() > 3 && entry.get(3) instanceof String
-                                         ? Temperature.Units.fromID((String) entry.get(3))
-                                         : Temperature.Units.MC;
-
-        // Get min/max effect
-        final double maxEffect = entry.size() > 4 && entry.get(4) instanceof Number
-                                 ? ((Number) entry.get(4)).doubleValue()
-                                 : Double.POSITIVE_INFINITY;
-
-        // Get block predicate
-        BlockRequirement.StateRequirement blockPredicates = entry.size() > 5 && entry.get(5) instanceof String && !NBTHelper.isBlank((String) entry.get(5))
-                                                            ? BlockRequirement.StateRequirement.fromToml(((String) entry.get(5)).split(","), effectBlocks[0])
-                                                            : BlockRequirement.StateRequirement.NONE;
-
-        NbtRequirement nbtRequirement = entry.size() > 6 && entry.get(6) instanceof String && !NBTHelper.isBlank((String) entry.get(6))
-                                        ? new NbtRequirement(NBTHelper.parseCompoundNbt((String) entry.get(6)))
-                                        : NbtRequirement.NONE;
-
-        boolean logarithmic = entry.size() > 8 && entry.get(8) instanceof Boolean && ((Boolean) entry.get(8));
-
-        double maxTemperature = Double.POSITIVE_INFINITY;
-        double minTemperature = Double.NEGATIVE_INFINITY;
-        if (entry.size() > 7 && entry.get(7) instanceof Number)
-        {
-            Number tempLimit = (Number) entry.get(7);
-            double tempSign = entry.get(1) instanceof Number ? ((Number) entry.get(1)).doubleValue() : 0.0;
-            if (tempSign > 0) maxTemperature = tempLimit.doubleValue();
-            if (tempSign < 0) minTemperature = tempLimit.doubleValue();
-        }
-
-        BlockRequirement blockRequirement = new BlockRequirement(blocks, blockPredicates, nbtRequirement, Arrays.asList(), Optional.empty());
-
-        BlockTempData result = new BlockTempData(new NegatableList<>(blockRequirement), blockTemp, blockRange, maxEffect, true,
-                                                 new WorldTempRequirement(maxTemperature), new WorldTempRequirement(minTemperature),
-                                                 units, new NegatableList<>(), new NegatableList<>(), logarithmic, Optional.empty());
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

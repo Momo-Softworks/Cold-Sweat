@@ -2,8 +2,10 @@ package com.momosoftworks.coldsweat.api.insulation.slot;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.serialization.EnumHelper;
 import com.momosoftworks.coldsweat.util.serialization.StringRepresentable;
@@ -12,6 +14,7 @@ import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.item.ItemStack;
 
 import java.util.*;
+import java.util.function.Function;
 
 public abstract class ScalingFormula
 {
@@ -22,10 +25,33 @@ public abstract class ScalingFormula
                           scaling -> scaling instanceof Static ? Either.left((Static) scaling) : Either.right((Dynamic) scaling));
     }
 
+    /**
+     * Format: {@code ["static", head, body, legs, feet]} or {@code ["type", multiplier, *maxSlots]}<br>
+     * Also reads the legacy format: {@code [head, body, legs, feet]}
+     */
+    public static Codec<ScalingFormula> tomlCodec()
+    {
+        return TomlCodec.withLegacy(
+                Codec.either(Static.TOML_CODEC, Dynamic.TOML_CODEC)
+                     .xmap(either -> either.map(left -> left, right -> right),
+                           scaling -> scaling instanceof Static ? Either.left((Static) scaling) : Either.right((Dynamic) scaling)),
+                Codec.INT.listOf().flatMap(
+                        slots -> slots.size() == 4 ? DataResult.success(new Static(slots.get(0), slots.get(1), slots.get(2), slots.get(3)))
+                                                   : DataResult.error("Expected 4 numbers")));
+    }
+
     Type scaling;
 
     protected ScalingFormula(Type scaling)
     {   this.scaling = scaling;
+    }
+
+    private static Codec<Type> typeCodec(boolean isStatic)
+    {
+        Function<Type, DataResult<Type>> check = type -> (type == Type.STATIC) == isStatic
+                                                         ? DataResult.success(type)
+                                                         : DataResult.error("Wrong format for \"" + type.getSerializedName() + "\"");
+        return Type.CODEC.flatXmap(check, check);
     }
 
     public abstract int getSlots(EquipmentSlotType slot, ItemStack stack);
@@ -43,6 +69,14 @@ public abstract class ScalingFormula
                 Codec.INT.fieldOf("legs").forGetter(s -> s.slots.getOrDefault(EquipmentSlotType.LEGS, 0)),
                 Codec.INT.fieldOf("feet").forGetter(s -> s.slots.getOrDefault(EquipmentSlotType.FEET, 0))
         ).apply(instance, Static::new));
+
+        public static final Codec<Static> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(typeCodec(true), "type").forGetter(ScalingFormula::getType),
+                TomlCodec.element(Codec.INT, "head").forGetter(s -> s.slots.get(EquipmentSlotType.HEAD)),
+                TomlCodec.element(Codec.INT, "body").forGetter(s -> s.slots.get(EquipmentSlotType.CHEST)),
+                TomlCodec.element(Codec.INT, "legs").forGetter(s -> s.slots.get(EquipmentSlotType.LEGS)),
+                TomlCodec.element(Codec.INT, "feet").forGetter(s -> s.slots.get(EquipmentSlotType.FEET))
+        ).apply(instance, (type, head, body, legs, feet) -> new Static(head, body, legs, feet)));
 
         Map<EquipmentSlotType, Integer> slots = new EnumMap<>(EquipmentSlotType.class);
 
@@ -76,6 +110,12 @@ public abstract class ScalingFormula
                 Type.CODEC.fieldOf("scaling").forGetter(Dynamic::getType),
                 ExtraCodecs.DOUBLE.fieldOf("factor").forGetter(s -> s.factor),
                 ExtraCodecs.DOUBLE.fieldOf("max").forGetter(s -> s.max)
+        ).apply(instance, Dynamic::new));
+
+        public static final Codec<Dynamic> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(typeCodec(false), "type").forGetter(ScalingFormula::getType),
+                TomlCodec.element(ExtraCodecs.DOUBLE, "multiplier").forGetter(s -> s.factor),
+                TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "max_slots", Double.POSITIVE_INFINITY).forGetter(s -> s.max)
         ).apply(instance, Dynamic::new));
 
         double factor;

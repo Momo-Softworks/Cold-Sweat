@@ -57,19 +57,8 @@ public class EntitySettingsConfig
                          " A value of 0 provides no insulation; 1 provides full insulation",
                          " └── Format: [[\"entity_id\", coldResistance, heatResistance], [...], etc]",
                          " ⌄ ")
-                .defineListAllowEmpty(Arrays.asList("Insulated Mounts"), () -> Arrays.asList(
-                ),
-                it ->
-                {
-                    if (it instanceof List<?>)
-                    {   List<?> list = ((List<?>) it);
-                        return list.size() == 3
-                               && list.get(0) instanceof String
-                               && (list.get(1) instanceof Number || list.get(1) instanceof String)
-                               && (list.get(2) instanceof Number || list.get(2) instanceof String);
-                    }
-                    return false;
-                });
+                .defineListAllowEmpty(Arrays.asList("Insulated Mounts"), () -> Arrays.asList(),
+                it -> it instanceof List<?>);
 
         ENTITY_TEMPERATURES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -83,20 +72,7 @@ public class EntitySettingsConfig
                          "   (Represents the minimum temp if the entity temp is negative)",
                          " ⌄ ")
                 .defineListAllowEmpty(Arrays.asList("Entity Temperatures"), () -> Arrays.asList(),
-                it ->
-                {
-                    if (it instanceof List<?>)
-                    {
-                        List<?> list = ((List<?>) it);
-                        return list.size() >= 3
-                               && list.get(0) instanceof String
-                               && (list.get(1) instanceof Number || list.get(1) instanceof String)
-                               && (list.get(2) instanceof Number || list.get(2) instanceof String)
-                               && (list.size() < 4 || list.get(3) instanceof String
-                               && (list.size() < 5 || list.get(4) instanceof Number || list.get(4) instanceof String));
-                    }
-                    return false;
-                });
+                it -> it instanceof List<?>);
 
         ENTITY_CLIMATES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -120,13 +96,7 @@ public class EntitySettingsConfig
                         Arrays.asList("minecraft:mule", -5, 10, 0.3, "F"),
                         Arrays.asList("minecraft:llama", -10, 0, 0.4, "F")
                 ),
-                it -> it instanceof List<?>
-                      && ((List<?>) it).size() >= 3
-                      && ((List<?>) it).get(0) instanceof String
-                      && ((List<?>) it).get(1) instanceof Number
-                      && ((List<?>) it).get(2) instanceof Number
-                      && (((List<?>) it).size() < 4 || ((List<?>) it).get(3) instanceof Number)
-                      && (((List<?>) it).size() < 5 || ((List<?>) it).get(4) instanceof String));
+                it -> it instanceof List<?>);
 
         ENABLE_ENTITY_CLIMATES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────",
@@ -223,14 +193,7 @@ public class EntitySettingsConfig
                                 () -> Arrays.asList("atmospheric:sparse_rainforest_plateau", 40),
                                 () -> Arrays.asList("atmospheric:sparse_rainforest_basin", 30)
                         ).build(),
-                        it ->
-                        {
-                            if (it instanceof List<?>)
-                            {   List<?> list = ((List<?>) it);
-                                return list.size() == 2 && list.get(0) instanceof String && list.get(1) instanceof Number;
-                            }
-                            return false;
-                        });
+                        it -> it instanceof List<?>);
 
         GOAT_SPAWN_BIOMES = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -260,14 +223,7 @@ public class EntitySettingsConfig
                                 () -> Arrays.asList("byg:skyris_highlands", 6),
                                 () -> Arrays.asList("byg:dover_mountains", 5)
                         ).build(),
-                        it ->
-                        {
-                            if (it instanceof List<?>)
-                            {   List<?> list = ((List<?>) it);
-                                return list.size() == 2 && list.get(0) instanceof String && list.get(1) instanceof Number;
-                            }
-                            return false;
-                        });
+                        it -> it instanceof List<?>);
         BUILDER.pop();
 
         SPEC = BUILDER.build();

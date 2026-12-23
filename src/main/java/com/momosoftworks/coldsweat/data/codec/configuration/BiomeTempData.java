@@ -3,18 +3,15 @@ package com.momosoftworks.coldsweat.data.codec.configuration;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.world.biome.Biome;
 
-import javax.annotation.Nullable;
-import java.util.List;
 import java.util.Optional;
 
 public class BiomeTempData extends ConfigData
@@ -53,7 +50,7 @@ public class BiomeTempData extends ConfigData
     }
 
     public static final Codec<BiomeTempData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
-            NegatableList.listCodec(ConfigHelper.dynamicCodec(Registry.BIOME_REGISTRY)).fieldOf("biomes").forGetter(data -> data.biomes),
+            ConfigHelper.dynamicListCodec(Registry.BIOME_REGISTRY).fieldOf("biomes").forGetter(data -> data.biomes),
             Codec.mapEither(ExtraCodecs.DOUBLE.fieldOf("temperature"),
                             ExtraCodecs.DOUBLE.fieldOf("min_temp"))
                     .xmap(either ->
@@ -69,6 +66,32 @@ public class BiomeTempData extends ConfigData
             Codec.BOOL.optionalFieldOf("is_offset", false).forGetter(BiomeTempData::isOffset),
             Codec.BOOL.optionalFieldOf("disable", false).forGetter(BiomeTempData::isDisabled)
     ).apply(instance, BiomeTempData::new)));
+
+    /**
+     * Format: {@code ["biome_id", lowTemp, highTemp, *units, *waterTemp, *freezingPoint]} or {@code ["biome_id", "disable"]}
+     */
+    public static Codec<BiomeTempData> tomlCodec(boolean isOffset)
+    {
+        return TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(ConfigHelper.dynamicIdListCodec(Registry.BIOME_REGISTRY), "biome_id").forGetter(BiomeTempData::biomes),
+                TomlCodec.element(Codec.either(ExtraCodecs.DOUBLE, Codec.STRING), "low_temp").forGetter(data -> data.isDisabled() ? Either.right("disable") : Either.left(data.min())),
+                TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "high_temp").forGetter(data -> data.isDisabled() ? Optional.empty() : Optional.of(data.max())),
+                TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(BiomeTempData::units),
+                TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "water_temp").forGetter(BiomeTempData::waterTemp),
+                TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "freezing_point").forGetter(BiomeTempData::freezingPoint)
+        ).apply(instance, (biomes, low, high, units, waterTemp, freezingPoint) ->
+        {
+            if (low.right().isPresent())
+            {
+                if (!low.right().get().equals("disable"))
+                {   throw new IllegalArgumentException("Expected a number or \"disable\", got \"" + low.right().get() + "\"");
+                }
+                return new BiomeTempData(biomes, 0, 0, Temperature.Units.MC, Optional.empty(), Optional.empty(), isOffset, true);
+            }
+            double max = high.orElseThrow(() -> new IllegalArgumentException("Missing \"high_temp\""));
+            return new BiomeTempData(biomes, low.left().get(), max, units, waterTemp, freezingPoint, isOffset, false);
+        }));
+    }
 
     public NegatableList<Biome> biomes()
     {   return biomes;
@@ -106,40 +129,6 @@ public class BiomeTempData extends ConfigData
     }
     public Optional<Double> getFreezingPoint()
     {   return freezingPoint.map(f -> Temperature.convert(f, units, Temperature.Units.MC, !this.isOffset));
-    }
-
-    @Nullable
-    public static BiomeTempData fromToml(List<?> entry, boolean isOffset, DynamicRegistries registryAccess)
-    {
-        if (!(entry.size() == 2 && entry.get(1) instanceof String || entry.size() >= 3))
-        {   ColdSweat.LOGGER.error("Error parsing biome config: not enough arguments");
-            return null;
-        }
-        NegatableList<Biome> biomes = ConfigHelper.parseRegistryItems(Registry.BIOME_REGISTRY, registryAccess, (String) entry.get(0));
-        if (biomes.isEmpty()) return null;
-
-        Temperature.Units units = Temperature.Units.MC;
-        double min = 0;
-        double max = 0;
-        Optional<Double> waterTemp = Optional.empty();
-        Optional<Double> freezingPoint = Optional.empty();
-        boolean isDisabled = false;
-        // Disabled
-        if (entry.get(1) instanceof String && entry.get(1).equals("disable"))
-        {   isDisabled = true;
-        }
-        // Normal
-        else
-        {
-            min = ((Number) entry.get(1)).doubleValue();
-            max = ((Number) entry.get(2)).doubleValue();
-            if (entry.size() >= 4) units = Temperature.Units.fromID(((String) entry.get(3)).toUpperCase());
-            if (entry.size() >= 5) waterTemp = Optional.of(((Number) entry.get(4)).doubleValue());
-            if (entry.size() >= 6) freezingPoint = Optional.of(((Number) entry.get(5)).doubleValue());
-        }
-        BiomeTempData result = new BiomeTempData(biomes, min, max, units, waterTemp, freezingPoint, isOffset, isDisabled);
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

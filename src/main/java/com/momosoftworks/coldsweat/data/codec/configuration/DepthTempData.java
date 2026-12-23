@@ -44,7 +44,7 @@ public class DepthTempData extends ConfigData
 
     public static final Codec<DepthTempData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
             TempRegion.CODEC.listOf().fieldOf("regions").forGetter(DepthTempData::temperatures),
-            NegatableList.listCodec(ConfigHelper.dynamicCodec(Registry.DIMENSION_TYPE_REGISTRY)).fieldOf("dimensions").forGetter(DepthTempData::dimensions)
+            ConfigHelper.dynamicListCodec(Registry.DIMENSION_TYPE_REGISTRY).fieldOf("dimensions").forGetter(DepthTempData::dimensions)
     ).apply(instance, DepthTempData::new)));
 
     public List<TempRegion> temperatures()

@@ -1,23 +1,17 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.RequirementHolder;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.tags.ITag;
 
-import javax.annotation.Nullable;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 public class EntityClimateData extends ConfigData implements RequirementHolder
@@ -50,6 +44,17 @@ public class EntityClimateData extends ConfigData implements RequirementHolder
             Temperature.Units.CODEC.optionalFieldOf("units", Temperature.Units.MC).forGetter(EntityClimateData::units)
     ).apply(instance, EntityClimateData::new)));
 
+    /**
+     * Format: {@code ["entity_id", minTemp, maxTemp, *rate, *units]}
+     */
+    public static final Codec<EntityClimateData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ConfigHelper.ENTITY_LIST_CODEC, "entity_id").forGetter(data -> data.entity().merge(EntityRequirement::entities)),
+            TomlCodec.element(ExtraCodecs.DOUBLE, "min_temp").forGetter(EntityClimateData::minTempOffset),
+            TomlCodec.element(ExtraCodecs.DOUBLE, "max_temp").forGetter(EntityClimateData::maxTempOffset),
+            TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "rate", 1.0).forGetter(EntityClimateData::rate),
+            TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(EntityClimateData::units)
+    ).apply(instance, (entities, minTemp, maxTemp, rate, units) -> new EntityClimateData(new NegatableList<>(new EntityRequirement(entities)), minTemp, maxTemp, rate, units)));
+
     public NegatableList<EntityRequirement> entity()
     {   return entity;
     }
@@ -71,26 +76,6 @@ public class EntityClimateData extends ConfigData implements RequirementHolder
     }
     public double getMaxOffset()
     {   return Temperature.convert(maxTemp, units, Temperature.Units.MC, false);
-    }
-
-    @Nullable
-    public static EntityClimateData fromToml(List<?> entry)
-    {
-        if (entry.size() < 3)
-        {   ColdSweat.LOGGER.error("Error parsing entity temp config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<ITag<EntityType<?>>, EntityType<?>>> entities = ConfigHelper.getEntityTypes((String) entry.get(0));
-        if (entities.isEmpty()) return null;
-
-        double minTemp = ((Number) entry.get(1)).doubleValue();
-        double maxTemp = ((Number) entry.get(2)).doubleValue();
-        double rate = entry.size() > 3 ? ((Number) entry.get(3)).doubleValue() : 1.0;
-        Temperature.Units units = entry.size() > 4 ? Temperature.Units.fromID(((String) entry.get(4)).toLowerCase(Locale.ROOT))
-                                                   : Temperature.Units.MC;
-        EntityClimateData result = new EntityClimateData(new NegatableList<>(new EntityRequirement(entities)), minTemp, maxTemp, rate, units);
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

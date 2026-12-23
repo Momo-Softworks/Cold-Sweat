@@ -129,14 +129,7 @@ public class WorldSettingsConfig
                 .addIf(CompatManager.isTwilightForestLoaded(), () -> Arrays.asList("twilightforest:twilight_forest_type", 10, "f"))
                 .addIf(CompatManager.isAetherLoaded(), () -> Arrays.asList("aether:the_aether", 32, "f"))
                 .build(),
-            it ->
-            {
-                if (!(it instanceof List<?>)) return false;
-                List<?> list = (List<?>) it;
-                return list.get(0) instanceof String
-                    && list.get(1) instanceof Number
-                    && (list.size() < 3 || list.get(2) instanceof String);
-            });
+            it -> it instanceof List<?>);
 
             DIMENSION_TEMPERATURES = BUILDER
             .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -149,14 +142,7 @@ public class WorldSettingsConfig
             .defineListAllowEmpty(Arrays.asList("Dimension Temperatures"), () -> Arrays.asList(
                     // No default values
             ),
-            it ->
-            {
-                if (!(it instanceof List<?>)) return false;
-                List<?> list = (List<?>) it;
-                return list.get(0) instanceof String
-                    && list.get(1) instanceof Number
-                    && (list.size() < 3 || ((List<?>) it).get(2) instanceof String);
-            });
+            it -> it instanceof List<?>);
 
         BUILDER.pop();
 
@@ -177,17 +163,7 @@ public class WorldSettingsConfig
                      " • *waterTemp: Offsets the temperature of water in the biome",
                      " • *freezingPoint: Offsets the temperature at which water freezes in the biome")
             .defineListAllowEmpty(Arrays.asList("Biome Temperature Offsets"), () -> Arrays.asList(),
-                it ->
-                {
-                    if (!(it instanceof List<?>)) return false;
-                    List<?> list = (List<?>) it;
-                    return list.get(0) instanceof String
-                        && list.get(1) instanceof Number
-                        && (list.size() < 3 || list.get(2) instanceof Number)
-                        && (list.size() < 4 || list.get(3) instanceof String)
-                        && (list.size() < 5 || list.get(4) instanceof Number)
-                        && (list.size() < 6 || list.get(5) instanceof Number);
-                });
+                it -> it instanceof List<?>);
 
         BIOME_TEMPERATURES = BUILDER
             .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -336,22 +312,7 @@ public class WorldSettingsConfig
                     .addIf(CompatManager.isEnvironmentalLoaded(),
                             () -> Arrays.asList("environmental:marsh", 60, 80, "F", 78)
                     ).build(),
-                it ->
-                {
-                    if (it instanceof List<?>)
-                    {
-                        List<?> list = (List<?>) it;
-                        return list.get(0) instanceof String
-                            && (list.get(1) instanceof String && list.get(1).equals("disable")
-                            || (list.get(1) instanceof Number
-                                && list.get(2) instanceof Number
-                                && (list.size() < 4 || list.get(3) instanceof String)
-                                && (list.size() < 5 || list.get(4) instanceof Number)
-                                && (list.size() < 6 || list.get(5) instanceof Number)));
-                    }
-                    return false;
-                }
-                );
+                it -> it instanceof List<?>);
 
         BUILDER.pop();
 
@@ -392,19 +353,7 @@ public class WorldSettingsConfig
                                             () -> Arrays.asList("create:blaze_burner", 20, 5, "f", 45, "blaze=kindled", "", 400),
                                             () -> Arrays.asList("create:blaze_burner", 30, 6, "f", 60, "blaze=seething", "", 400))
                                       .build(),
-                                      it -> {
-                                          if (!(it instanceof List<?>)) return false;
-                                          List<?> list = (List<?>) it;
-                                          return list.size() >= 3
-                                              && list.get(0) instanceof String
-                                              && (list.get(1) instanceof Number || list.get(1) instanceof String)
-                                              && list.get(2) instanceof Number
-                                              && (list.size() < 4 || list.get(3) instanceof String)
-                                              && (list.size() < 5 || list.get(4) instanceof Number)
-                                              && (list.size() < 6 || list.get(5) instanceof String)
-                                              && (list.size() < 7 || list.get(6) instanceof String)
-                                              && (list.size() < 8 || list.get(7) instanceof Number);
-                                      });
+                            it -> it instanceof List<?>);
 
             MAX_BLOCK_TEMP_RANGE = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────",
@@ -466,10 +415,7 @@ public class WorldSettingsConfig
                          " • *units: The units of the temperature (\"f\" for Fahrenheit, \"c\" for Celsius, \"mc\" for Minecraft units)")
                 .defineListAllowEmpty(Arrays.asList("Structure Temperatures"), () -> Arrays.asList(
                         // empty
-                ), it -> it instanceof List<?>
-                        && ((List<?>) it).get(0) instanceof String
-                        && ((List<?>) it).get(1) instanceof Number
-                        && (((List<?>) it).size() < 3 || ((List<?>) it).get(2) instanceof String));
+                ), it -> it instanceof List<?>);
 
             STRUCTURE_TEMP_OFFSETS = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────",
@@ -481,15 +427,7 @@ public class WorldSettingsConfig
                          " • *units: The units of the temperature (\"f\" for Fahrenheit, \"c\" for Celsius, \"mc\" for Minecraft units)")
                 .defineListAllowEmpty(Arrays.asList("Structure Temperature Offsets"), () -> Arrays.asList(
                         // empty
-                ),
-                it ->
-                {
-                    if (!(it instanceof List<?>)) return false;
-                    List<?> list = ((List<?>) it);
-                    return list.get(0) instanceof String
-                        && list.get(1) instanceof Number
-                        && list.size() < 3 || list.get(2) instanceof String;
-                });
+                ), it -> it instanceof List<?>);
 
         BUILDER.pop();
 
@@ -719,32 +657,6 @@ public class WorldSettingsConfig
 
     public static void save()
     {   SPEC.save();
-    }
-
-    public static List<?> getSummerTemps()
-    {   return getSeasonalTemperature(SUMMER_TEMPERATURES);
-    }
-    public static List<?> getAutumnTemps()
-    {   return getSeasonalTemperature(AUTUMN_TEMPERATURES);
-    }
-    public static List<?> getWinterTemps()
-    {   return getSeasonalTemperature(WINTER_TEMPERATURES);
-    }
-    public static List<?> getSpringTemps()
-    {   return getSeasonalTemperature(SPRING_TEMPERATURES);
-    }
-    private static List<?> getSeasonalTemperature(ForgeConfigSpec.ConfigValue<List<?>> setting)
-    {
-        return setting.get().stream().map(o ->
-        {
-            if (o instanceof Number)
-            {   return ((Number) o).doubleValue();
-            }
-            else if (o instanceof String)
-            {   return Temperature.Units.fromID((String) o);
-            }
-            throw new IllegalArgumentException(String.format("Invalid argument \"%s\" for seasonal temperature", o));
-        }).collect(Collectors.toList());
     }
 
     public static synchronized void setSourceSpreadWhitelist(List<ResourceLocation> whitelist)

@@ -3,22 +3,19 @@ package com.momosoftworks.coldsweat.data.codec.configuration;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.LocationRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.entity.EntityClassification;
 import net.minecraft.entity.EntityType;
 import net.minecraft.tags.ITag;
-import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.world.biome.Biome;
 
-import javax.annotation.Nullable;
 import java.util.Collection;
-import java.util.List;
 import java.util.stream.Collectors;
 
 public class SpawnBiomeData extends ConfigData
@@ -60,13 +57,25 @@ public class SpawnBiomeData extends ConfigData
     }
 
     public static final Codec<SpawnBiomeData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
-            NegatableList.listCodec(ConfigHelper.dynamicCodec(Registry.BIOME_REGISTRY)).fieldOf("biomes").forGetter(SpawnBiomeData::biomes),
+            ConfigHelper.dynamicListCodec(Registry.BIOME_REGISTRY).fieldOf("biomes").forGetter(SpawnBiomeData::biomes),
             NegatableList.listCodec(ConfigHelper.tagOrBuiltinCodec(Registry.ENTITY_TYPE_REGISTRY, Registry.ENTITY_TYPE)).fieldOf("entities").forGetter(SpawnBiomeData::entities),
             EntityClassification.CODEC.fieldOf("category").forGetter(SpawnBiomeData::category),
             Codec.INT.fieldOf("weight").forGetter(SpawnBiomeData::weight),
             IntegerBounds.CODEC.optionalFieldOf("count", IntegerBounds.NONE).forGetter(SpawnBiomeData::count),
             NegatableList.codec(LocationRequirement.CODEC).optionalFieldOf("location", new NegatableList<>()).forGetter(SpawnBiomeData::location)
     ).apply(instance, SpawnBiomeData::new)));
+
+    /**
+     * Format: {@code ["biome_id", weight]}
+     */
+    public static Codec<SpawnBiomeData> tomlCodec(EntityType<?> entityType)
+    {
+        return TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(ConfigHelper.dynamicIdListCodec(Registry.BIOME_REGISTRY), "biome_id").forGetter(SpawnBiomeData::biomes),
+                TomlCodec.element(Codec.INT, "weight").forGetter(SpawnBiomeData::weight)
+        ).apply(instance, (biomes, weight) -> new SpawnBiomeData(biomes, new NegatableList<>(Either.right(entityType)), EntityClassification.CREATURE,
+                                                                 weight, new IntegerBounds(1, 1), new NegatableList<>())));
+    }
 
     public NegatableList<Biome> biomes()
     {   return biomes;
@@ -85,22 +94,6 @@ public class SpawnBiomeData extends ConfigData
     }
     public NegatableList<LocationRequirement> location()
     {   return location;
-    }
-
-    @Nullable
-    public static SpawnBiomeData fromToml(List<?> entry, EntityType<?> entityType, DynamicRegistries registryAccess)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing entity spawn biome config: not enough arguments");
-            return null;
-        }
-        NegatableList<Biome> biomes = ConfigHelper.parseRegistryItems(Registry.BIOME_REGISTRY, registryAccess, (String) entry.get(0));
-        if (biomes.isEmpty()) return null;
-        SpawnBiomeData result =  new SpawnBiomeData(biomes, new NegatableList<>(Either.right(entityType)),
-                                                    EntityClassification.CREATURE, ((Number) entry.get(1)).intValue(),
-                                                    new IntegerBounds(1, 1), new NegatableList<>());
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

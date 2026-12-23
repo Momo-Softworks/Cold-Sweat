@@ -23,7 +23,6 @@ import net.minecraft.tileentity.TileEntity;
 
 import java.util.*;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 public class ValueGetter<T>
 {
@@ -50,6 +49,17 @@ public class ValueGetter<T>
 
     public T get(Map<String, Object> sources)
     {   return getter.apply(sources);
+    }
+
+    public boolean isConstant()
+    {   return type == Type.CONSTANT;
+    }
+
+    /**
+     * @return The sign of a constant number, or 0 if this is an expression
+     */
+    public double constantSign()
+    {   return isConstant() && get(CSMath.mapOf()) instanceof Number ? Math.signum(((Number) get(CSMath.mapOf())).doubleValue()) : 0;
     }
 
     public Set<String> parameters()
@@ -95,42 +105,6 @@ public class ValueGetter<T>
 
     public static <T> ValueGetter<T> of(Function<Map<String, Object>, T> getter)
     {   return new ValueGetter<>(Type.EXPRESSION, "custom", getter);
-    }
-
-    public static <T> ValueGetter<T> parse(Supplier<Object> value, Codec<T> codec, T defaultValue)
-    {
-        try
-        {
-            Object val = value.get();
-            if (val instanceof String)
-            {
-                String s = (String) val;
-                ValueGetter<T> getter = parseString(s, codec, defaultValue);
-                if (getter != null) return getter;
-            }
-            if (val instanceof Number)
-            {
-                Number n = (Number) val;
-                // Decode through the codec so widening conversions happen (e.g. TOML Integer → Double).
-                T decoded = recode(codec, n).orElse(defaultValue);
-                return new ValueGetter<>(Type.CONSTANT, null, sources -> decoded);
-            }
-            return new ValueGetter<>(Type.CONSTANT, null, sources -> (T) val);
-        }
-        catch (Exception e)
-        {   return new ValueGetter<>(Type.CONSTANT, null, sources -> defaultValue);
-        }
-    }
-
-    public static <T> ValueGetter<Optional<T>> parseOptional(Object value, Codec<T> codec)
-    {
-        if (value instanceof String)
-        {
-            String s = (String) value;
-            ValueGetter<Optional<T>> getter = parseStringOptional(s, codec);
-            if (getter != null) return getter;
-        }
-        return new ValueGetter<>(Type.CONSTANT, null, sources -> Optional.of((T) value));
     }
 
     public static <T> Codec<ValueGetter<T>> codec(Codec<T> valueCodec, T defaultValue)
