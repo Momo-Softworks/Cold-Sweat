@@ -13,7 +13,6 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.*;
 import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -64,8 +63,8 @@ public class InsulationTypeData extends ConfigData
     {   this(tooltipOrder, render, nbt, attributeModifiers, immuneTempModifiers, damageMultipliers, new NegatableList<>());
     }
 
-    // Fails on unknown attributes, rather than decoding to null
-    private static final Codec<Holder<Attribute>> ATTRIBUTE_CODEC = BuiltInRegistries.ATTRIBUTE.holderByNameCodec();
+    private static final Codec<Map<Holder<Attribute>, List<Modifier>>> ATTRIBUTE_MODIFIERS_CODEC =
+            ExtraCodecs.orElseLogged(Codec.unboundedMap(Attribute.CODEC, Modifier.CODEC.listOf()), "attribute modifiers", Map.of());
 
     private static MapCodec<InsulationTypeData> fields(boolean renderDefault)
     {
@@ -73,7 +72,7 @@ public class InsulationTypeData extends ConfigData
                 Codec.INT.optionalFieldOf("tooltip_order", 0).forGetter(InsulationTypeData::tooltipOrder),
                 ExtraCodecs.strictOptionalField(Codec.BOOL, "render", renderDefault).forGetter(InsulationTypeData::render),
                 CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(InsulationTypeData::nbt),
-                Codec.unboundedMap(ATTRIBUTE_CODEC, Modifier.CODEC.listOf()).optionalFieldOf("attribute_modifiers", Map.of()).forGetter(InsulationTypeData::attributeModifiers),
+                ATTRIBUTE_MODIFIERS_CODEC.optionalFieldOf("attribute_modifiers", Map.of()).forGetter(InsulationTypeData::attributeModifiers),
                 ExtraCodecs.strictOptionalField(Codec.unboundedMap(Identifier.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0)), "immune_temp_modifiers", Map.of()).forGetter(InsulationTypeData::immuneTempModifiers),
                 ExtraCodecs.strictOptionalField(Codec.unboundedMap(DamageTypeKey.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 1.0)), "damage_multipliers", Map.of()).forGetter(InsulationTypeData::damageMultipliers)
         ).apply(instance, InsulationTypeData::new));

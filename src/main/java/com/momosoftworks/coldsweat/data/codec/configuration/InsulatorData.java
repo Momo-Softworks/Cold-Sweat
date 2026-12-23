@@ -18,6 +18,7 @@ import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
+import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -40,13 +41,11 @@ public class InsulatorData extends ConfigData implements RequirementHolder
     final NegatableList<ItemRequirement> item;
     final Insulation.Slot slot;
     final int slots;
-    List<ConfiguredInsulation> insulation;
+    final List<ConfiguredInsulation> insulation;
     final NegatableList<EntityRequirement> entity;
     final ValueGetter<Boolean> hideIfUnmet;
     final Optional<HintText> hint;
     boolean legacy = false;
-    @Nullable
-    LegacyInsulation.Effects legacyEffects;
     @Nullable
     Identifier sourceId;
 
@@ -92,9 +91,10 @@ public class InsulatorData extends ConfigData implements RequirementHolder
                 // Armor with only legacy effects occupies no slots
                 current -> slot == Insulation.Slot.ARMOR && (current.isEmpty() || !fillSlots.orElse(true)) ? 0 : 1,
                 legacy -> LegacyInsulation.getSlots(legacy, fillSlots.orElse(true), slot))),
-             insulation.map(current -> current, legacy -> legacy), entity, hideIfUnmet, hint);
-        this.legacy = insulation.right().isPresent() || fillSlots.isPresent();
-        this.setLegacyEffects(new LegacyInsulation.Effects(attributes.orElseGet(AttributeModifierMap::new), immuneTempModifiers.orElseGet(Map::of)));
+             CSMath.append(insulation.map(current -> current, legacy -> legacy),
+                           LegacyInsulation.fromEffects(attributes.orElseGet(AttributeModifierMap::new), immuneTempModifiers.orElseGet(Map::of))),
+             entity, hideIfUnmet, hint);
+        this.legacy = insulation.right().isPresent() || fillSlots.isPresent() || attributes.isPresent() || immuneTempModifiers.isPresent();
     }
 
     public NegatableList<ItemRequirement> item()
@@ -126,14 +126,6 @@ public class InsulatorData extends ConfigData implements RequirementHolder
     {   return legacy;
     }
 
-    public Optional<LegacyInsulation.Effects> legacyEffects()
-    {   return Optional.ofNullable(legacyEffects);
-    }
-
-    public void setLegacyEffects(@Nullable LegacyInsulation.Effects legacyEffects)
-    {   this.legacyEffects = legacyEffects == null || legacyEffects.isEmpty() ? null : legacyEffects;
-    }
-
     public Optional<Identifier> sourceId()
     {   return Optional.ofNullable(sourceId);
     }
@@ -155,9 +147,9 @@ public class InsulatorData extends ConfigData implements RequirementHolder
             // Legacy; replaced by "slots"
             LegacyInsulation.FILL_SLOTS_CODEC.optionalFieldOf("fill_slots").forGetter(data -> Optional.empty()),
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("entity", new NegatableList<>()).forGetter(InsulatorData::entity),
-            // Legacy; migrated into an inline insulation type
-            AttributeModifierMap.CODEC.optionalFieldOf("attributes").forGetter(data -> data.legacyEffects().map(LegacyInsulation.Effects::attributes).filter(map -> !map.isEmpty())),
-            Codec.unboundedMap(Identifier.CODEC, ExtraCodecs.DOUBLE).optionalFieldOf("immune_temp_modifiers").forGetter(data -> data.legacyEffects().map(LegacyInsulation.Effects::immuneTempModifiers).filter(map -> !map.isEmpty())),
+            // Legacy; converted to an inline insulation type
+            AttributeModifierMap.CODEC.optionalFieldOf("attributes").forGetter(data -> Optional.empty()),
+            Codec.unboundedMap(Identifier.CODEC, ExtraCodecs.DOUBLE).optionalFieldOf("immune_temp_modifiers").forGetter(data -> Optional.empty()),
             ValueGetter.optionalFieldCodec("hide_if_unmet", Codec.BOOL, false).forGetter(InsulatorData::hideIfUnmet),
             HintText.CODEC.optionalFieldOf("hint").forGetter(InsulatorData::hint)
     ).apply(instance, InsulatorData::new)));
@@ -223,18 +215,6 @@ public class InsulatorData extends ConfigData implements RequirementHolder
     {   return entity == null || this.entity.test(rq -> rq.test(entity));
     }
 
-    public boolean migrateLegacyEffects(Identifier typeId)
-    {
-        if (legacyEffects == null) return false;
-        ConfiguredInsulation configured = new ConfiguredInsulation(legacyEffects.toInsulationType(typeId), 1, new CompoundTag());
-        configured.setInsulatorParent(this);
-        List<ConfiguredInsulation> migrated = new ArrayList<>(insulation);
-        migrated.add(configured);
-        this.insulation = List.copyOf(migrated);
-        this.legacyEffects = null;
-        return true;
-    }
-
     @Override
     public boolean equals(Object obj)
     {
@@ -247,8 +227,7 @@ public class InsulatorData extends ConfigData implements RequirementHolder
             && slots == that.slots
             && insulation.equals(that.insulation)
             && item.equals(that.item)
-            && entity.equals(that.entity)
-            && Objects.equals(legacyEffects, that.legacyEffects);
+            && entity.equals(that.entity);
     }
 
     public record HintText(Optional<String> key, Optional<String> text)

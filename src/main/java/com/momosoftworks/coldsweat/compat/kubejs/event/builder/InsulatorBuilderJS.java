@@ -198,9 +198,9 @@ public class InsulatorBuilderJS
             {   slotCount = LegacyInsulation.getSlots(this.legacyInsulation, this.fillSlots, this.slot);
             }
         }
+        entries.addAll(LegacyInsulation.fromEffects(this.attributes, this.immuneTempModifiers));
         InsulatorData data = new InsulatorData(this.itemPredicate, this.slot, slotCount, entries,
                                                this.entityPredicate, this.hideIfUnmet, hint);
-        data.setLegacyEffects(new LegacyInsulation.Effects(this.attributes, this.immuneTempModifiers));
         data.setConfigType(ConfigData.Type.KUBEJS);
         return data;
     }
