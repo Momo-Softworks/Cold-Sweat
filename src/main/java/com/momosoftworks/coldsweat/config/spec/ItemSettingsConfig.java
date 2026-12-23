@@ -68,7 +68,7 @@ public class ItemSettingsConfig
 
         BUILDER.comment("─────────────────────────────────────────────────────────────────────────",
                         " Defines items that can be used as fuel",
-                        " └── Format: [[\"item_id\", amount], [...], etc]",
+                        " └── Format: [[\"item_id\", amount, *\"{nbt}\"], [...], etc]",
                         " • item_id: The item's ID (i.e. \"minecraft:coal\").",
                         " • amount: The amount of fuel the item provides. Higher values mean the item burns longer",
                         " ⌄ ")
@@ -85,7 +85,7 @@ public class ItemSettingsConfig
                                 List.of("minecraft:lava_bucket",     1000)
                         ).build(),
                         () -> List.of(),
-                        it -> it instanceof List<?> list && list.size() == 2 && list.get(0) instanceof String && (list.get(1) instanceof Number || list.get(1) instanceof String));
+                        it -> it instanceof List<?>);
 
             ICEBOX_FUELS = BUILDER
                 .comment("─────────────────────────────────//v")
@@ -98,7 +98,7 @@ public class ItemSettingsConfig
                                 List.of("minecraft:powder_snow_bucket", 100),
                                 List.of("minecraft:packed_ice",         1000)
                         ).build(),
-                        it -> it instanceof List<?> list && list.size() == 2 && list.get(0) instanceof String && (list.get(1) instanceof Number || list.get(1) instanceof String));
+                        it -> it instanceof List<?>);
 
             HEARTH_FUELS = BUILDER
                 .comment("─────────────────────────────────//v",
@@ -121,7 +121,7 @@ public class ItemSettingsConfig
                                 List.of("minecraft:powder_snow_bucket", -100),
                                 List.of("minecraft:packed_ice",         -1000)
                         ).build(),
-                        it -> it instanceof List<?> list && list.size() == 2 && list.get(0) instanceof String && (list.get(1) instanceof Number || list.get(1) instanceof String));
+                        it -> it instanceof List<?>);
         BUILDER.pop();
 
 
@@ -154,14 +154,14 @@ public class ItemSettingsConfig
             SOULSPRING_LAMP_FUELS = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
                          " Defines items that the Soulspring Lamp can use as fuel",
-                         " └── Format: [[\"item_id\", amount], [...], etc]",
+                         " └── Format: [[\"item_id\", amount, *\"{nbt}\"], [...], etc]",
                          " • item_id: The item's ID (i.e. \"cold_sweat:soul_sprout\").",
                          " • amount: The amount of fuel the item provides. Higher values mean the item burns longer",
                          " ⌄ ")
                 .defineListAllowEmpty(List.of("Fuel Items"), () -> ListBuilder.<List<?>>begin(
                                     List.of("cold_sweat:soul_sprout", 4)
                         ).build(),
-                        it -> it instanceof List<?> list && list.size() == 2 && list.get(0) instanceof String && (list.get(1) instanceof Number || list.get(1) instanceof String));
+                        it -> it instanceof List<?>);
 
             SOULSPRING_LAMP_DIMENSIONS = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -200,7 +200,7 @@ public class ItemSettingsConfig
                                 List.of("#minecraft:wool",            "cold",     0.75, 1),
                                 List.of("minecraft:rabbit_hide",      "heat",     0.75, 1))
                             .build(),
-                        ItemSettingsConfig::isValidInsulator);
+                        it -> it instanceof List<?>);
 
             INSULATING_ARMOR = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -242,7 +242,7 @@ public class ItemSettingsConfig
                                 () -> List.of("toughasnails:wool_leggings",    "cold", 0.75, 6),
                                 () -> List.of("toughasnails:wool_boots",       "cold", 0.75, 5))
                             .build(),
-                        ItemSettingsConfig::isValidInsulator);
+                        it -> it instanceof List<?>);
 
             if (CompatManager.isCuriosLoaded())
             {
@@ -254,7 +254,7 @@ public class ItemSettingsConfig
                         .defineListAllowEmpty(List.of("Insulating Curios"), () -> List.of(
                                 // Nothing defined
                             ),
-                            ItemSettingsConfig::isValidInsulator);
+                            it -> it instanceof List<?>);
             }
             else INSULATING_CURIOS = null;
 
@@ -285,10 +285,7 @@ public class ItemSettingsConfig
                          " ⌄ ")
                 .defineListAllowEmpty(List.of("Insulation Slot Overrides"), () -> List.of(
                 ),
-                it -> it instanceof List<?> list && list.size() == 2
-                        && list.get(0) instanceof String
-                        && list.get(1) instanceof Number
-                        && (list.size() < 3 || list.get(2) instanceof String));
+                it -> it instanceof List<?>);
 
             INSULATION_BLACKLIST = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────//v",
@@ -321,12 +318,7 @@ public class ItemSettingsConfig
                         List.of("cold_sweat:soul_sprout", -20, "{}", 1200),
                         List.of("cold_sweat:filled_waterskin", "{item:cold_sweat:temperature}")
                 ),
-                it -> it instanceof List<?> list && list.size() >= 2
-                        && list.get(0) instanceof String
-                        && (list.get(1) instanceof Number || list.get(1) instanceof String)
-                        && (list.size() < 3 || list.get(2) instanceof String)
-                        && (list.size() < 4 || list.get(3) instanceof Number || list.get(3) instanceof String)
-                        && (list.size() < 5 || list.get(4) instanceof Number || list.get(4) instanceof String));
+                it -> it instanceof List<?>);
 
             WATERSKIN_CONSUME_STRENGTH = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────",
@@ -369,10 +361,7 @@ public class ItemSettingsConfig
                 .defineListAllowEmpty(List.of("Drying Items"), () -> List.of(
                         List.of("minecraft:sponge", "minecraft:wet_sponge")
                 ),
-                it -> it instanceof List<?> list
-                && list.size() == 2
-                && list.get(0) instanceof String
-                && list.get(1) instanceof String);
+                it -> it instanceof List<?>);
 
         BUILDER.pop();
 
@@ -399,14 +388,7 @@ public class ItemSettingsConfig
                         List.of("cold_sweat:filled_waterskin",  0.025, "hand,hotbar", "core", "{'cold_sweat:temperature':'0.1:'}", 999, true),
                         List.of("cold_sweat:filled_waterskin", -0.025, "hand,hotbar", "core", "{'cold_sweat:temperature':':-0.1'}", 999, true)
                 ),
-                it -> it instanceof List<?> list
-                        && list.get(0) instanceof String
-                        && (list.get(1) instanceof Number || list.get(1) instanceof String)
-                        && list.get(2) instanceof String
-                        && list.get(3) instanceof String
-                        && (list.size() < 5 || list.get(4) instanceof String)
-                        && (list.size() < 6 || list.get(5) instanceof Number || list.get(5) instanceof String)
-                        && (list.size() < 7 || list.get(6) instanceof Boolean || list.get(6) instanceof String));
+                it -> it instanceof List<?>);
 
         BUILDER.pop();
 
@@ -469,27 +451,5 @@ public class ItemSettingsConfig
 
     public static void save()
     {   SPEC.save();
-    }
-
-    private static boolean isValidInsulator(Object entry)
-    {
-        if (!(entry instanceof List<?> list) || list.size() < 3 || !(list.get(0) instanceof String))
-        {   return false;
-        }
-        // Current format: ["item_id", "type", amount, cells, *slots, *"{nbt}"]
-        if (list.get(1) instanceof String)
-        {
-            return list.size() >= 4 && list.size() <= 6
-                && list.get(2) instanceof Number
-                && list.get(3) instanceof Number
-                && (list.size() < 5 || list.get(4) instanceof Number)
-                && (list.size() < 6 || list.get(5) instanceof String);
-        }
-        // Legacy format: ["item_id", cold, heat, *"static"/"adaptive", *"{nbt}", *fillSlots]
-        return (list.get(1) instanceof Number || list.get(1) instanceof List<?>)
-            && (list.get(2) instanceof Number || list.get(2) instanceof List<?>)
-            && (list.size() < 4 || list.get(3) instanceof String)
-            && (list.size() < 5 || list.get(4) instanceof String)
-            && (list.size() < 6 || list.get(5) instanceof Boolean);
     }
 }
