@@ -1,9 +1,7 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
@@ -13,14 +11,11 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import org.jetbrains.annotations.Nullable;
@@ -64,6 +59,18 @@ public class FoodData extends ConfigData implements RequirementHolder, IForgeReg
             Codec.unboundedMap(Temperature.Trait.CODEC, TempModifier.Factory.CODEC.listOf()).optionalFieldOf("temp_modifiers", Map.of()).forGetter(FoodData::modifiers)
     ).apply(instance, FoodData::new)));
 
+    /**
+     * Format: {@code ["item_id", temperature, *"{nbt}", *duration, *stackLimit]}
+     */
+    public static final Codec<FoodData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
+            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+            TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "temperature").forGetter(FoodData::temperature),
+            TomlCodec.optionalElement(NbtRequirement.TOML_CODEC, "nbt", NbtRequirement.NONE).forGetter(data -> data.item().first().map(ItemRequirement::nbt).orElse(NbtRequirement.NONE)),
+            TomlCodec.optionalElement(ValueGetter.codec(Codec.INT, 0), "duration", ValueGetter.constant(0)).forGetter(FoodData::duration),
+            TomlCodec.optionalElement(ValueGetter.codec(Codec.INT, 1), "stack_limit", ValueGetter.constant(1)).forGetter(FoodData::stackLimit)
+    ).apply(instance, (items, temperature, nbt, duration, stackLimit) ->
+            new FoodData(new NegatableList<>(new ItemRequirement(items, nbt)), temperature, duration, stackLimit, new NegatableList<>(), Map.of())));
+
     public NegatableList<ItemRequirement> item()
     {   return item;
     }
@@ -100,28 +107,6 @@ public class FoodData extends ConfigData implements RequirementHolder, IForgeReg
     @Override
     public boolean test(Entity entity)
     {   return entityRequirement.test(req -> req.test(entity));
-    }
-
-    @Nullable
-    public static FoodData fromToml(List<?> entry)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing food config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<TagKey<Item>, Item>> items = ConfigHelper.getItems((String) entry.get(0));
-        if (items.isEmpty()) return null;
-        ValueGetter<Double> temperature = ValueGetter.parse(() -> entry.get(1), ExtraCodecs.DOUBLE, 0.0);
-        NbtRequirement nbtRequirement = entry.size() > 2
-                                        ? new NbtRequirement(NBTHelper.parseCompoundNbt((String) entry.get(2)))
-                                        : new NbtRequirement(new CompoundTag());
-        ValueGetter<Integer> duration = ValueGetter.parse(() -> entry.get(3), Codec.INT, 0);
-        ValueGetter<Integer> stackLimit = ValueGetter.parse(() -> entry.get(4), Codec.INT, 1);
-        ItemRequirement itemRequirement = new ItemRequirement(items, nbtRequirement);
-
-        FoodData result = new FoodData(new NegatableList<>(itemRequirement), temperature, duration, stackLimit, new NegatableList<>(), Map.of());
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override

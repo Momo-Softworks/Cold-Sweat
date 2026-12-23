@@ -12,6 +12,8 @@ import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
 import com.momosoftworks.coldsweat.config.spec.WorldSettingsConfig;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
+import com.momosoftworks.coldsweat.data.codec.util.TomlOps;
+import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -26,9 +28,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Mod.EventBusSubscriber
 public class TempModifierInit
@@ -51,9 +51,7 @@ public class TempModifierInit
     public static void buildBlockConfigs()
     {
         // Auto-generate BlockTemps from config
-        List<BlockTempData> blockTemps = WorldSettingsConfig.BLOCK_TEMPERATURES.get().stream()
-                                         .map(BlockTempData::fromToml)
-                                         .filter(Objects::nonNull).collect(ArrayList::new, ArrayList::add, ArrayList::addAll);
+        List<BlockTempData> blockTemps = ConfigHelper.parseTomlEntries(WorldSettingsConfig.BLOCK_TEMPERATURES.get(), BlockTempData.TOML_CODEC, TomlOps.INSTANCE, "block temp");
         // Handle entries removed by configs
         ConfigLoadingHandler.modifyEntries(blockTemps, ModRegistries.BLOCK_TEMP_DATA);
 

@@ -3,14 +3,13 @@ package com.momosoftworks.coldsweat.data.codec.configuration;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.LocationRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -22,7 +21,6 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.List;
 
 public class SpawnBiomeData extends ConfigData implements IForgeRegistryEntry<SpawnBiomeData>
 {
@@ -71,6 +69,18 @@ public class SpawnBiomeData extends ConfigData implements IForgeRegistryEntry<Sp
             NegatableList.codec(LocationRequirement.CODEC).optionalFieldOf("location", new NegatableList<>()).forGetter(SpawnBiomeData::location)
     ).apply(instance, SpawnBiomeData::new)));
 
+    /**
+     * Format: {@code ["biome_id", weight]}
+     */
+    public static Codec<SpawnBiomeData> tomlCodec(EntityType<?> entityType)
+    {
+        return TomlCodec.create(instance -> instance.group(
+                TomlCodec.element(ConfigHelper.holderListCodec(Registry.BIOME_REGISTRY), "biome_id").forGetter(SpawnBiomeData::biomes),
+                TomlCodec.element(Codec.INT, "weight").forGetter(SpawnBiomeData::weight)
+        ).apply(instance, (biomes, weight) -> new SpawnBiomeData(biomes, new NegatableList<>(Either.right(entityType)), MobCategory.CREATURE,
+                                                                 weight, new IntegerBounds(1, 1), new NegatableList<>())));
+    }
+
     public NegatableList<Either<TagKey<Biome>, OptionalHolder<Biome>>> biomes()
     {   return biomes;
     }
@@ -88,22 +98,6 @@ public class SpawnBiomeData extends ConfigData implements IForgeRegistryEntry<Sp
     }
     public NegatableList<LocationRequirement> location()
     {   return location;
-    }
-
-    @Nullable
-    public static SpawnBiomeData fromToml(List<?> entry, EntityType<?> entityType, RegistryAccess registryAccess)
-    {
-        if (entry.size() < 2)
-        {   ColdSweat.LOGGER.error("Error parsing entity spawn biome config: not enough arguments");
-            return null;
-        }
-        NegatableList<Either<TagKey<Biome>, OptionalHolder<Biome>>> biomes = ConfigHelper.parseRegistryItems(Registry.BIOME_REGISTRY, registryAccess, (String) entry.get(0));
-        if (biomes.isEmpty()) return null;
-        SpawnBiomeData result =  new SpawnBiomeData(biomes, new NegatableList<>(Either.right(entityType)),
-                                                    MobCategory.CREATURE, ((Number) entry.get(1)).intValue(),
-                                                    new IntegerBounds(1, 1), new NegatableList<>());
-        result.setConfigType(Type.TOML);
-        return result;
     }
 
     @Override
