@@ -124,7 +124,8 @@ public class FoodData extends ConfigData implements RequirementHolder, IForgeReg
         return super.equals(obj)
             && item.equals(that.item)
             && temperature.equals(that.temperature)
-            && duration == that.duration
+            && duration.equals(that.duration)
+            && stackLimit.equals(that.stackLimit)
             && entityRequirement.equals(that.entityRequirement)
             && modifiers.equals(that.modifiers);
     }
