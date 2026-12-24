@@ -61,6 +61,15 @@ public class SidedMappedCache<K, V> extends MappedCache<K, V>
     }
 
     @Override
+    public void removeIf(Predicate<K> predicate)
+    {
+        if (EffectiveSide.get().isClient())
+        {   clientCache.removeIf(predicate);
+        }
+        else super.removeIf(predicate);
+    }
+
+    @Override
     public void ifPresent(K key, Consumer<V> consumer)
     {
         if (EffectiveSide.get().isClient())

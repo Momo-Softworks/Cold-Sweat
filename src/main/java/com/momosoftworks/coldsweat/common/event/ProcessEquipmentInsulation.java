@@ -39,6 +39,7 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -124,6 +125,11 @@ public class ProcessEquipmentInsulation
         if (event.getEntity() instanceof LivingEntity entity && !(entity instanceof Player))
         {   ACTIVE_INSTANCES.remove(entity);
         }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event)
+    {   ACTIVE_INSTANCES.removeIf(entity -> entity.level() == event.getLevel());
     }
 
     @SubscribeEvent
