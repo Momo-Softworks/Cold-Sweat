@@ -12,7 +12,6 @@ import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.world.entity.Entity;
 
-import java.util.Objects;
 
 public class EntityClimateData extends ConfigData implements RequirementHolder
 {
@@ -36,7 +35,7 @@ public class EntityClimateData extends ConfigData implements RequirementHolder
     {   this(entity, minTemp, maxTemp, rate, units, new NegatableList<>());
     }
 
-    public static final Codec<EntityClimateData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<EntityClimateData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("entity", new NegatableList<>()).forGetter(EntityClimateData::entity),
             ExtraCodecs.DOUBLE.fieldOf("min_temp_offset").forGetter(EntityClimateData::minTempOffset),
             ExtraCodecs.DOUBLE.fieldOf("max_temp_offset").forGetter(EntityClimateData::maxTempOffset),
@@ -97,9 +96,9 @@ public class EntityClimateData extends ConfigData implements RequirementHolder
         EntityClimateData that = (EntityClimateData) obj;
         return super.equals(obj)
             && entity.equals(that.entity)
-            && Objects.equals(minTemp, that.minTemp)
-            && Objects.equals(maxTemp, that.maxTemp)
-            && Objects.equals(rate, that.rate)
+            && Double.compare(that.minTemp, minTemp) == 0
+            && Double.compare(that.maxTemp, maxTemp) == 0
+            && Double.compare(that.rate, rate) == 0
             && units == that.units;
     }
 }

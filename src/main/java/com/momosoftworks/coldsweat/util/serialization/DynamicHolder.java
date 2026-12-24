@@ -7,12 +7,12 @@ import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.util.exceptions.SerializationException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.util.thread.EffectiveSide;
 
+import javax.annotation.Nullable;
 import java.util.function.*;
 
 /**
@@ -100,6 +100,18 @@ public class DynamicHolder<T> implements Supplier<T>
         holder.saver = (val, registryAccess) -> saver.accept(val);
         holder.codec = codec;
         holder.syncType = syncType;
+        return holder;
+    }
+
+    /**
+     * Creates a value holder that is filled from registry entries, which are synced instead of the value itself.
+     * @param codec Only used to display the value. May be null.
+     */
+    public static <T> DynamicHolder<T> createFromRegistry(Identifier name, Supplier<T> valueCreator, Loader<T> loader, @Nullable Codec<T> codec, boolean requireRegistries)
+    {
+        DynamicHolder<T> holder = new DynamicHolder<>(name, valueCreator, loader);
+        holder.codec = codec;
+        holder.requireRegistries = requireRegistries;
         return holder;
     }
 
