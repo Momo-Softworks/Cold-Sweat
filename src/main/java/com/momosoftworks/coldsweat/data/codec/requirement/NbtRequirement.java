@@ -168,10 +168,12 @@ public record NbtRequirement(CompoundTag tag)
         try
         {
             String numberString = rangeTag.getAsString();
+            double value = numberTag.getAsDouble();
+            if (!numberString.contains(":")) return value == Double.parseDouble(numberString);
+
             String[] parts = numberString.split(":");
             if (parts.length == 0 || parts.length > 2) return false;
 
-            double value = numberTag.getAsDouble();
             double min = parts[0].isEmpty() ? Double.NEGATIVE_INFINITY : Double.parseDouble(parts[0]);
             double max = parts.length == 1 || parts[1].isEmpty() ? Double.POSITIVE_INFINITY : Double.parseDouble(parts[1]);
 
