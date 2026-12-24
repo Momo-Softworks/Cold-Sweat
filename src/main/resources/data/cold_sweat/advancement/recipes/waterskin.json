@@ -6,7 +6,7 @@
       "conditions": {
         "temperature": [
           {
-            "type": "core",
+            "trait": "core",
             "range": {
               "above": 10,
               "below": -10
