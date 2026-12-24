@@ -58,6 +58,15 @@ public class SidedCapabilityCache<C, K extends IAttachmentHolder> extends Capabi
     }
 
     @Override
+    public void removeIf(Predicate<K> predicate)
+    {
+        if (EffectiveSide.get().isClient())
+        {   clientCache.removeIf(predicate);
+        }
+        else super.removeIf(predicate);
+    }
+
+    @Override
     public void ifPresent(K key, Consumer<C> consumer)
     {
         if (EffectiveSide.get().isClient())
