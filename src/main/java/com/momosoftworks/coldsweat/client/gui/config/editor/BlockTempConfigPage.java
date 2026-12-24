@@ -1,12 +1,10 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonPrimitive;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
 import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
@@ -88,18 +86,15 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
     @Override
     protected void addOptions()
     {
-        this.addValidatedInput("temperature", "cold_sweat.config.block_temp.temperature", this.formatTemperature(), 70, text ->
-        {
-            JsonElement json = text.contains("{") ? new JsonPrimitive(text) : new JsonPrimitive(parseNumber(text));
-            Optional<ValueGetter<Double>> value = TEMPERATURE_CODEC.parse(JsonOps.INSTANCE, json).result();
-            value.ifPresent(getter -> temperature = getter);
-            return value.isPresent();
+        this.addValueInput("temperature", "cold_sweat.config.block_temp.temperature", temperature, TEMPERATURE_CODEC, 64, value ->
+        {   temperature = value;
+            return true;
         });
 
         this.addButton("units", Side.LEFT, () -> Component.translatable("cold_sweat.config.block_temp.units").append(": ").append(units.getFormattedName()),
                        button -> units = this.getNextCycle(units), false, false, false, Component.translatable("cold_sweat.config.block_temp.units.desc"));
 
-        this.addValidatedInput("range", "cold_sweat.config.block_temp.range", formatNumber(range), 40, text ->
+        this.addValidatedInput("range", "cold_sweat.config.block_temp.range", formatNumber(range), 40, false, text ->
         {
             double value = text.isEmpty() ? Double.POSITIVE_INFINITY : parseNumber(text);
             if (value < 0) return false;
@@ -107,7 +102,7 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
             return true;
         });
 
-        this.addValidatedInput("max_effect", "cold_sweat.config.block_temp.max_effect", formatNumber(maxEffect), 40, text ->
+        this.addValidatedInput("max_effect", "cold_sweat.config.block_temp.max_effect", formatNumber(maxEffect), 40, false, text ->
         {
             double value = text.isEmpty() ? Double.POSITIVE_INFINITY : parseNumber(text);
             if (value < 0) return false;
@@ -115,12 +110,12 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
             return true;
         });
 
-        this.addValidatedInput("max_temp", "cold_sweat.config.block_temp.max_temp", formatLimit(maxTemp), 50, text ->
+        this.addValidatedInput("max_temp", "cold_sweat.config.block_temp.max_temp", formatLimit(maxTemp), 50, true, text ->
         {   maxTemp = parseLimit(text, WorldTempRequirement.INFINITY);
             return true;
         });
 
-        this.addValidatedInput("min_temp", "cold_sweat.config.block_temp.min_temp", formatLimit(minTemp), 50, text ->
+        this.addValidatedInput("min_temp", "cold_sweat.config.block_temp.min_temp", formatLimit(minTemp), 50, true, text ->
         {   minTemp = parseLimit(text, WorldTempRequirement.NEGATIVE_INFINITY);
             return true;
         });
@@ -160,15 +155,17 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
         {   state.text = text;
             return this.isValid(state);
         });
-        EditBox textBox = this.createTextBox(Component.translatable("cold_sweat.config.block_temp.state"), state.text, 80, onEdited);
+        ConfigTextBox textBox = this.createTextBox(Component.translatable("cold_sweat.config.block_temp.state"), state.text, 80, onEdited);
         textBox.setHint(Component.translatable("cold_sweat.config.block_temp.state").withStyle(ChatFormatting.DARK_GRAY));
         textBox.setPosition(3, 3);
+        Button expandButton = this.createExpandButton(textBox, 2);
         state.validator = () -> textBox.setTextColor(onEdited.test(state.text) ? EditBox.DEFAULT_TEXT_COLOR : 0xFF5555);
         state.validator.run();
 
-        this.addElement(id, Side.LEFT, ConfigPanel.HEIGHT + 2, true, List.of(panel, textBox, removeButton), Component.translatable("cold_sweat.config.block_temp.state.desc")).onResize(width ->
+        this.addElement(id, Side.LEFT, ConfigPanel.HEIGHT + 2, true, List.of(panel, textBox, removeButton, expandButton), Component.translatable("cold_sweat.config.block_temp.state.desc")).onResize(width ->
         {   panel.setWidth(width);
-            textBox.setWidth(width - 27);
+            textBox.setWidth(width - 43);
+            expandButton.setX(width - 37);
             removeButton.setX(width - 22);
         });
     }
@@ -202,19 +199,6 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
     @Nullable
     private Block getFirstBlock()
     {   return RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.BLOCK, this.getTargets()).stream().findFirst().orElse(null);
-    }
-
-    private String formatTemperature()
-    {
-        if (temperature.isConstant()) return formatNumber(temperature.get(Map.of()));
-        return TEMPERATURE_CODEC.encodeStart(JsonOps.INSTANCE, temperature).result().map(JsonElement::getAsString).orElse("");
-    }
-
-    private static double parseNumber(String text)
-    {
-        double number = Double.parseDouble(text);
-        if (!Double.isFinite(number)) throw new NumberFormatException(text);
-        return number;
     }
 
     private static String formatLimit(WorldTempRequirement limit)

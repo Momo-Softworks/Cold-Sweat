@@ -51,6 +51,7 @@ public class ModRegistries
             .synced();
     public static final RegistryHolder<FoodData> FOOD_DATA = createRegistry(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "item/food"), FoodData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("food", ItemSettingsConfig.FOOD_TEMPERATURES, FoodData.TOML_CODEC)))
+            .withElements(BuiltInRegistries.ITEM, data -> data.item().merge(ItemRequirement::items))
             .synced();
     public static final RegistryHolder<ItemTempData> ITEM_TEMP_DATA = createRegistry(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "item/item_temp"), ItemTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("item", ItemSettingsConfig.ITEM_TEMPERATURES, ItemTempData.TOML_CODEC)))

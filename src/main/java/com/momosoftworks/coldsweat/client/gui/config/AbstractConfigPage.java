@@ -65,6 +65,7 @@ public abstract class AbstractConfigPage extends Screen
     private static final int STACKED_SECTION_GAP = 32;
     private static final int SCROLL_SPEED = 12;
     private static final int TAB_SPACING = 2;
+    protected static final int EXPAND_BUTTON_WIDTH = 14;
     private static final int TAB_Y = 4;
     private static final int TABS_UNDERLINE_LENGTH = 128;
     private static final int SCROLLBAR_WIDTH = 3;
@@ -119,6 +120,9 @@ public abstract class AbstractConfigPage extends Screen
 
     public static final WidgetSprites ENABLE_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "enable"),
                                                                          ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "enable_focus"));
+
+    public static final WidgetSprites EXPAND_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "expand"),
+                                                                         ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "expand_focus"));
 
     public static final WidgetSprites SLIDER_BAR_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "slider_bar"),
                                                                              ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "slider_bar_focus"));
@@ -524,21 +528,34 @@ public abstract class AbstractConfigPage extends Screen
      * @param label The label text of the input.
      * @param value The initial value of the input.
      * @param inputWidth The width of the text box.
+     * @param expandable Whether there is a button that expands the text box. Meant for expressions and other long text.
      * @param onEdited The action to perform when the input is changed. Returns false if the text is invalid.
      * @param tooltip The tooltip of the input when hovered.
      */
-    protected void addTextInput(String id, Side side, Component label, String value, int inputWidth, Predicate<String> onEdited, Component... tooltip)
+    protected void addTextInput(String id, Side side, Component label, String value, int inputWidth, boolean expandable, Predicate<String> onEdited, Component... tooltip)
     {
-        EditBox textBox = this.createTextBox(label, value, inputWidth, onEdited);
+        ConfigTextBox textBox = this.createTextBox(label, value, inputWidth, onEdited);
+        Button expandButton = this.createExpandButton(textBox, 0);
+        expandButton.visible = expandable;
         ConfigLabel configLabel = new ConfigLabel(id, label, 4, 6);
-        this.addOption(id, side, ConfigScreen.OPTION_SIZE, true, false, List.of(textBox, configLabel), tooltip)
-            .onResize(width -> textBox.setX(width - inputWidth - 1));
+        this.addOption(id, side, ConfigScreen.OPTION_SIZE, true, false, List.of(textBox, configLabel, expandButton), tooltip).onResize(width ->
+        {   textBox.setX(width - inputWidth - (expandable ? EXPAND_BUTTON_WIDTH + 3 : 1));
+            expandButton.setX(width - EXPAND_BUTTON_WIDTH);
+        });
     }
 
-    protected EditBox createTextBox(Component label, String value, int width, Predicate<String> onEdited)
+    /**
+     * Creates a button that opens a wider version of the text box
+     */
+    protected Button createExpandButton(ConfigTextBox textBox, int y)
     {
-        EditBox textBox = new EditBox(this.font, 0, 1, width, 18, label);
-        textBox.setMaxLength(256);
+        return new ImageButton(0, y, EXPAND_BUTTON_WIDTH, 20, EXPAND_SPRITES, button -> this.minecraft.pushGuiLayer(new ExpandedTextScreen(textBox)),
+                               Component.translatable("cold_sweat.config.editor.expand"));
+    }
+
+    protected ConfigTextBox createTextBox(Component label, String value, int width, Predicate<String> onEdited)
+    {
+        ConfigTextBox textBox = new ConfigTextBox(this.font, 0, 1, width, 18, label);
         textBox.setValue(value);
         textBox.moveCursorToStart(false);
         textBox.setResponder(text -> textBox.setTextColor(onEdited.test(text) ? EditBox.DEFAULT_TEXT_COLOR : 0xFF5555));
