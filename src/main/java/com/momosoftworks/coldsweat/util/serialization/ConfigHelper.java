@@ -9,14 +9,11 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.ColdSweat;
-import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
 import com.momosoftworks.coldsweat.config.spec.CSConfigSpec;
-import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlOps;
-import com.momosoftworks.coldsweat.util.math.RegistryMultiMap;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -31,7 +28,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import org.apache.logging.log4j.util.TriConsumer;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -41,7 +37,6 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 public class ConfigHelper
 {
@@ -188,22 +183,6 @@ public class ConfigHelper
     }
 
     /**
-     * @return The decoded entries, without any that are invalid
-     */
-    public static <V extends ConfigData> List<V> parseTomlEntries(List<? extends List<?>> entries, Codec<V> codec, DynamicOps<Object> ops, String configName)
-    {
-        List<V> results = new ArrayList<>();
-        for (List<?> entry : entries)
-        {
-            parseToml(entry, codec, ops, configName).ifPresent(data ->
-            {   data.setConfigType(ConfigData.Type.TOML);
-                results.add(data);
-            });
-        }
-        return results;
-    }
-
-    /**
      * Sets a list-type setting to its value if it is valid
      */
     public static <T> void loadToml(CSConfigSpec.ConfigValue<? extends List<?>> config, Codec<T> codec, DynamicHolder<T> holder)
@@ -215,44 +194,6 @@ public class ConfigHelper
         codec.encodeStart(TomlOps.INSTANCE, value)
              .resultOrPartial(error -> ColdSweat.LOGGER.error("Error saving {} config: {}", config.getPath(), error))
              .ifPresent(toml -> config.set((List<E>) toml));
-    }
-
-    public static <K, V extends ConfigData> Multimap<K, V> parseTomlRegistry(CSConfigSpec.ConfigValue<List<? extends List<?>>> config, Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, K>>> keyListGetter,
-                                                                             Registry<K> keyRegistry, RegistryHolder<V> valueRegistry)
-    {
-        Multimap<K, V> dataMap = new RegistryMultiMap<>();
-        for (V data : parseTomlEntries(config.get(), tomlCodec, TomlOps.INSTANCE, valueRegistry.key().location().getPath()))
-        {   RegistryHelper.mapBuiltinRegistryTagList(keyRegistry, keyListGetter.apply(data)).forEach(ent -> dataMap.put(ent, data));
-        }
-        // Handle registry modifiers
-        ConfigLoadingHandler.modifyEntries(dataMap, valueRegistry);
-        return dataMap;
-    }
-
-    public static <K, V extends ConfigData> Map<Holder<K>, V> getRegistryMap(List<? extends List<?>> source, RegistryAccess registryAccess, ResourceKey<Registry<K>> keyRegistry,
-                                                                             Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter)
-    {
-        return getRegistryMapLike(source, registryAccess, keyRegistry, tomlCodec, taggedListGetter, HashMap::new, HashMap::put);
-    }
-
-    public static <K, V extends ConfigData> Multimap<Holder<K>, V> getRegistryMultimap(List<? extends List<?>> source, RegistryAccess registryAccess, ResourceKey<Registry<K>> keyRegistry,
-                                                                                       Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter)
-    {
-        return getRegistryMapLike(source, registryAccess, keyRegistry, tomlCodec, taggedListGetter, RegistryMultiMap::new, RegistryMultiMap::put);
-    }
-
-    private static <K, V extends ConfigData, M> M getRegistryMapLike(List< ? extends List<?>> source, RegistryAccess registryAccess, ResourceKey<Registry<K>> keyRegistry,
-                                                                     Codec<V> tomlCodec, Function<V, NegatableList<Either<TagKey<K>, OptionalHolder<K>>>> taggedListGetter,
-                                                                     Supplier<M> mapSupplier, TriConsumer<M, Holder<K>, V> mapAdder)
-    {
-        M map = mapSupplier.get();
-        for (V data : parseTomlEntries(source, tomlCodec, RegistryOps.create(TomlOps.INSTANCE, registryAccess), keyRegistry.location().getPath()))
-        {
-            for (OptionalHolder<K> key : RegistryHelper.mapRegistryTagList(keyRegistry, taggedListGetter.apply(data), registryAccess))
-            {   mapAdder.accept(map, key.get(), data);
-            }
-        }
-        return map;
     }
 
     public static <T> Codec<Either<TagKey<T>, T>> tagOrBuiltinCodec(ResourceKey<Registry<T>> vanillaRegistry, Registry<T> forgeRegistry)

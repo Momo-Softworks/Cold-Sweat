@@ -20,6 +20,7 @@ public class ModPacketHandlers
         registrar.playToClient(ChameleonEatMessage.TYPE, ChameleonEatMessage.CODEC, ChameleonEatMessage::handle);
         registrar.playToServer(ClientConfigAskMessage.TYPE, ClientConfigAskMessage.CODEC, ClientConfigAskMessage::handle);
         registrar.playBidirectional(DisableHearthParticlesMessage.TYPE, DisableHearthParticlesMessage.CODEC, DisableHearthParticlesMessage::handle);
+        registrar.playToServer(EditConfigEntryMessage.TYPE, EditConfigEntryMessage.CODEC, EditConfigEntryMessage::handle);
         registrar.playToClient(HearthResetMessage.TYPE, HearthResetMessage.CODEC, HearthResetMessage::handle);
         registrar.playToClient(ParticleBatchMessage.TYPE, ParticleBatchMessage.CODEC, ParticleBatchMessage::handle);
         registrar.playToClient(PlayEntityAttachedSoundMessage.TYPE, PlayEntityAttachedSoundMessage.CODEC, PlayEntityAttachedSoundMessage::handle);
