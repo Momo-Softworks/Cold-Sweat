@@ -23,7 +23,7 @@ public class WorldTempRequirement
             "burning", () -> ConfigSettings.MAX_TEMP.get(),
             "cool", () -> CSMath.blend(ConfigSettings.MIN_TEMP.get(), ConfigSettings.MAX_TEMP.get(), 0.33, 0, 1),
             "cold", () -> CSMath.blend(ConfigSettings.MIN_TEMP.get(), ConfigSettings.MAX_TEMP.get(), 0.17, 0, 1),
-            "freezing", () -> ConfigSettings.MAX_TEMP.get());
+            "freezing", () -> ConfigSettings.MIN_TEMP.get());
 
     public static final Codec<WorldTempRequirement> CODEC = Codec.either(ExtraCodecs.DOUBLE, Codec.STRING)
             .xmap(either -> {
