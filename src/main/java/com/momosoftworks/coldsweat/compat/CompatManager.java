@@ -19,6 +19,7 @@ import com.simibubi.create.content.contraptions.components.structureMovement.Blo
 import com.simibubi.create.content.contraptions.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.contraptions.fluids.pipes.FluidPipeBlock;
 import com.simibubi.create.content.contraptions.fluids.pipes.GlassFluidPipeBlock;
+import com.simibubi.create.content.contraptions.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.ponder.PonderRegistry;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -251,6 +252,18 @@ public class CompatManager
                 && (state.getBlock() instanceof FluidPipeBlock
                  || state.getBlock() instanceof GlassFluidPipeBlock
                  || state.getBlock() instanceof EncasedPipeBlock);
+        }
+
+        /**
+         * @return The heat of the active Create heater (i.e. a fueled blaze burner) at this position, or 0 if there isn't one
+         */
+        public static int getHeaterLevel(World level, BlockPos pos)
+        {
+            if (!CompatManager.isCreateLoaded()) return 0;
+            BlazeBurnerBlock.HeatLevel heat = BlazeBurnerBlock.getHeatLevelOf(level.getBlockState(pos));
+            return heat == BlazeBurnerBlock.HeatLevel.SEETHING ? 2
+                 : heat.isAtLeast(BlazeBurnerBlock.HeatLevel.FADING) ? 1
+                 : 0;
         }
     }
 

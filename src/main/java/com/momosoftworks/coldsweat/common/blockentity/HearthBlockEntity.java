@@ -464,6 +464,14 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
         if (this.ticksExisted % 40 == 0)
         {   this.checkForFuel();
         }
+        // Gain fuel from Create heaters
+        if (!isClient && this.ticksExisted % 20 == 0 && this.supportsHeating())
+        {
+            int heat = CompatManager.Create.getHeaterLevel(level, pos.below());
+            if (heat > 0)
+            {   this.addHotFuel(heat, true);
+            }
+        }
         // Ensure correct block state
         if (!isClient)
         {   this.checkForStateChange();
