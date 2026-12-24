@@ -26,6 +26,7 @@ import com.simibubi.create.content.equipment.armor.BacktankUtil;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
+import com.simibubi.create.content.fluids.tank.BoilerHeaters;
 import com.simibubi.create.content.redstone.displayLink.AllDisplayBehaviours;
 import com.simibubi.create.foundation.ponder.PonderRegistry;
 import com.simibubi.create.infrastructure.ponder.AllPonderTags;
@@ -268,6 +269,15 @@ public class CompatManager
                 && (state.getBlock() instanceof FluidPipeBlock
                  || state.getBlock() instanceof GlassFluidPipeBlock
                  || state.getBlock() instanceof EncasedPipeBlock);
+        }
+
+        /**
+         * @return The heat of the active Create heater (i.e. a fueled blaze burner) at this position, or 0 if there isn't one
+         */
+        public static int getHeaterLevel(Level level, BlockPos pos)
+        {
+            if (!CompatManager.isCreateLoaded()) return 0;
+            return Math.max(0, (int) BoilerHeaters.getActiveHeat(level, pos, level.getBlockState(pos)));
         }
     }
 
