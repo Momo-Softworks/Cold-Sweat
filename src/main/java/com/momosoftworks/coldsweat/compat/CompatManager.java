@@ -23,6 +23,7 @@ import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.registries.ModBlocks;
 import com.momosoftworks.coldsweat.util.registries.ModItems;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
+import com.simibubi.create.api.boiler.BoilerHeater;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
 import com.simibubi.create.content.equipment.armor.BacktankItem;
 import com.simibubi.create.content.equipment.armor.BacktankUtil;
@@ -279,6 +280,15 @@ public class CompatManager
                 && (state.getBlock() instanceof FluidPipeBlock
                  || state.getBlock() instanceof GlassFluidPipeBlock
                  || state.getBlock() instanceof EncasedPipeBlock);
+        }
+
+        /**
+         * @return The heat of the active Create heater (i.e. a fueled blaze burner) at this position, or 0 if there isn't one
+         */
+        public static int getHeaterLevel(Level level, BlockPos pos)
+        {
+            if (!CompatManager.isCreateLoaded()) return 0;
+            return Math.max(0, (int) BoilerHeater.findHeat(level, pos, level.getBlockState(pos)));
         }
     }
 
