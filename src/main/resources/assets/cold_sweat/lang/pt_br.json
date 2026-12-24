@@ -1,6 +1,7 @@
 {
   "block.cold_sweat.boiler":            "Caldeira",
   "block.cold_sweat.hearth_bottom":     "Climatizador",
+  "block.cold_sweat.hearth":     "Climatizador",
   "block.cold_sweat.hearth_top":        "Climatizador",
   "block.cold_sweat.icebox":            "Caixa de Gelo",
   "block.cold_sweat.sewing_table":      "Mesa de Costura",
