@@ -1,102 +1,53 @@
 package com.momosoftworks.coldsweat.core.advancement.trigger;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Either;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 
-import java.util.List;
+import java.util.Optional;
 
 public class TriggerHelper
 {
-    public static Either<Double, Pair<Double, Double>> getTempValueOrRange(JsonObject entry)
+    /**
+     * Bounds are either a number, or "min_habitable"/"max_habitable" to use the configured value
+     */
+    record TempRange(Either<Double, String> below, Either<Double, String> above)
     {
-        if (entry.has("value"))
-        {
-            double value = entry.get("value").getAsDouble();
-            return Either.left(value);
-        }
-        else
-        {
-            JsonObject range = entry.getAsJsonObject("range");
-            double below = Double.POSITIVE_INFINITY;
-            double above = Double.NEGATIVE_INFINITY;
+        private static final Codec<Either<Double, String>> BOUND_CODEC = Codec.either(Codec.DOUBLE, Codec.STRING.validate(
+                name -> name.equals("min_habitable") || name.equals("max_habitable")
+                        ? DataResult.success(name)
+                        : DataResult.error(() -> "Unknown temperature bound: " + name)));
 
-            if (range != null)
-            {
-                if (range.has("below"))
-                {
-                    try
-                    {   below = range.get("below").getAsDouble();
-                    }
-                    catch (Exception e)
-                    {
-                        String builtinValue = range.get("below").getAsString();
-                        if (builtinValue.equals("max_habitable"))
-                            below = ConfigSettings.MAX_TEMP.get();
-                        else if (builtinValue.equals("min_habitable"))
-                            below = ConfigSettings.MIN_TEMP.get();
-                    }
-                }
+        public static final MapCodec<TempRange> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                BOUND_CODEC.optionalFieldOf("below", Either.left(Double.MAX_VALUE)).forGetter(TempRange::below),
+                BOUND_CODEC.optionalFieldOf("above", Either.left(-Double.MAX_VALUE)).forGetter(TempRange::above)
+        ).apply(instance, TempRange::new));
 
-                if (range.has("above"))
-                {
-                    try
-                    {   above = range.get("above").getAsDouble();
-                    }
-                    catch (Exception e)
-                    {
-                        String builtinValue = range.get("above").getAsString();
-                        if (builtinValue.equals("max_habitable"))
-                            above = ConfigSettings.MAX_TEMP.get();
-                        else if (builtinValue.equals("min_habitable"))
-                            above = ConfigSettings.MIN_TEMP.get();
-                    }
-                }
-            }
-
-            return Either.right(new Pair<>(below, above));
+        public static double getBound(Either<Double, String> bound)
+        {   return bound.map(value -> value, name -> name.equals("min_habitable") ? ConfigSettings.MIN_TEMP.get() : ConfigSettings.MAX_TEMP.get());
         }
     }
 
-    public static JsonArray serializeConditions(List<TempCondition> conditions)
+    record TempCondition(Temperature.Trait trait, TempRange range)
     {
-        JsonArray values = new JsonArray();
-
-        for (TempCondition condition : conditions)
-        {
-            double above = condition.above();
-            double below = condition.below();
-            JsonObject value = new JsonObject();
-            value.addProperty("type", condition.trait().getSerializedName());
-            if (above == below)
-            {   value.addProperty("value", above);
-            }
-            else
-            {   JsonObject range = new JsonObject();
-                range.addProperty("below", below);
-                range.addProperty("above", above);
-                value.add("range", range);
-                values.add(value);
-            }
-        }
-        return values;
-    }
-
-    record TempCondition(Temperature.Trait trait, double below, double above)
-    {
+        // Accepts an exact "value", a "range" object, or "below" & "above" directly
         public static final Codec<TempCondition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Temperature.Trait.CODEC.fieldOf("trait").forGetter(TempCondition::trait),
-                Codec.DOUBLE.optionalFieldOf("below", Double.MAX_VALUE).forGetter(TempCondition::below),
-                Codec.DOUBLE.optionalFieldOf("above", -Double.MAX_VALUE).forGetter(TempCondition::above)
-        ).apply(instance, TempCondition::new));
+                Codec.DOUBLE.optionalFieldOf("value").forGetter(condition -> Optional.empty()),
+                TempRange.CODEC.codec().optionalFieldOf("range").forGetter(condition -> Optional.empty()),
+                TempRange.CODEC.forGetter(TempCondition::range)
+        ).apply(instance, (trait, value, range, flatRange) ->
+                new TempCondition(trait, value.map(val -> new TempRange(Either.left(val), Either.left(val))).orElse(range.orElse(flatRange)))));
 
         public boolean matches(double value)
-        {   return below > above
+        {
+            double below = TempRange.getBound(this.range.below());
+            double above = TempRange.getBound(this.range.above());
+            return below >= above
                  ? value >= above && value <= below
                  : value >= above || value <= below;
         }

@@ -7,7 +7,7 @@
         "temperature":
         [
           {
-            "type": "core",
+            "trait": "core",
             "range":
             {
               "above": 10,
