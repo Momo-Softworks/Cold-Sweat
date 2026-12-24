@@ -966,10 +966,10 @@ public abstract class WorldHelper
     public static boolean surroundedByFluid(IWorld level, BlockPos pos, Fluid fluid)
     {
         BlockPos.Mutable pos2 = pos.mutable();
-        return level.getBlockState(pos2.setWithOffset(pos, Direction.NORTH)).getFluidState().getType() == fluid
-            && level.getBlockState(pos2.setWithOffset(pos, Direction.SOUTH)).getFluidState().getType() == fluid
-            && level.getBlockState(pos2.setWithOffset(pos, Direction.EAST)).getFluidState().getType() == fluid
-            && level.getBlockState(pos2.setWithOffset(pos, Direction.WEST)).getFluidState().getType() == fluid;
+        return level.getBlockState(pos2.setWithOffset(pos, Direction.NORTH)).getFluidState().getType().isSame(fluid)
+            && level.getBlockState(pos2.setWithOffset(pos, Direction.SOUTH)).getFluidState().getType().isSame(fluid)
+            && level.getBlockState(pos2.setWithOffset(pos, Direction.EAST)).getFluidState().getType().isSame(fluid)
+            && level.getBlockState(pos2.setWithOffset(pos, Direction.WEST)).getFluidState().getType().isSame(fluid);
     }
 
     public static boolean nextToSoulFire(IWorld level, BlockPos pos)
