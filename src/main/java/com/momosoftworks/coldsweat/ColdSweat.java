@@ -24,6 +24,7 @@ import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -113,6 +114,8 @@ public class ColdSweat
     {
         for (BlockEntityType<? extends HearthBlockEntity> blockEntityType : List.of(ModBlockEntities.HEARTH.value(), ModBlockEntities.BOILER.value(), ModBlockEntities.ICEBOX.value()))
         {
+            // Register item handlers so pipes can access hearth-like blocks
+            event.registerBlockEntity(Capabilities.Item.BLOCK, blockEntityType, WorldlyContainerWrapper::new);
             // Register fluid handlers for hearth-like blocks
             event.registerBlockEntity(Capabilities.Fluid.BLOCK, blockEntityType, (hearthLike, facing) -> hearthLike.getFuelHandler());
             // Compat for Immersive Engineering
