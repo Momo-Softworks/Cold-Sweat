@@ -153,9 +153,9 @@ public record ValueGetter<T>(Type type, String path, Function<Map<String, Object
     {
         if (!s.contains("{")) return null;
         if (isSimpleGetter(s)) return simpleGetter(s, codec);
-        ValueGetter<T> formula = formulaGetter(s);
+        ValueGetter<Double> formula = formulaGetter(s);
         if (formula == null) return null;
-        return new ValueGetter<>(formula.type, formula.path, sources -> Optional.of(formula.get(sources)));
+        return new ValueGetter<>(formula.type, formula.path, sources -> recode(codec, formula.get(sources)));
     }
 
     private static <T> ValueGetter<Optional<T>> simpleGetter(String s, Codec<T> codec)
