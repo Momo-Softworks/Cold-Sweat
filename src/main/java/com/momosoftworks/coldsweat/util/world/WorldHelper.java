@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.util.world;
 
+import com.google.common.collect.MapMaker;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.api.registry.BlockTempRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
@@ -7,6 +8,7 @@ import com.momosoftworks.coldsweat.api.temperature.modifier.*;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.common.blockentity.HearthBlockEntity;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
+import com.momosoftworks.coldsweat.common.capability.handler.ShearableFurManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.configuration.BiomeTempData;
 import com.momosoftworks.coldsweat.data.tag.ModBlockTags;
@@ -25,7 +27,6 @@ import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,31 +63,36 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.common.util.Lazy;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.*;
 
 @EventBusSubscriber
 public abstract class WorldHelper
 {
-    static Map<ResourceKey<Level>, DummyPlayer> DUMMY_PLAYERS = new HashMap<>();
-    static Map<ResourceKey<Level>, DummyEntity> DUMMY_ENTITIES = new HashMap<>();
-    static Map<ResourceKey<Level>, Map<BlockPos, TempSnapshot>> TEMPERATURE_CACHE = new HashMap<>();
-    static Map<ResourceKey<Level>, Map<BlockPos, HearthSnapshot>> HEARTH_CACHE = new HashMap<>();
+    static Map<Level, DummyPlayer> DUMMY_PLAYERS = new ConcurrentHashMap<>();
+    static Map<Level, DummyEntity> DUMMY_ENTITIES = new ConcurrentHashMap<>();
+    static Map<Level, Map<BlockPos, TempSnapshot>> TEMPERATURE_CACHE = new ConcurrentHashMap<>();
+    static Map<Level, Map<BlockPos, HearthSnapshot>> HEARTH_CACHE = new ConcurrentHashMap<>();
 
-    private static final Map<BlockEntity, Pair<CompoundTag, Long>> BLOCK_ENTITY_DATA_CACHE = new HashMap<>();
+    private static final Map<BlockEntity, Pair<CompoundTag, Long>> BLOCK_ENTITY_DATA_CACHE = new MapMaker().weakKeys().makeMap();
 
     @SubscribeEvent
-    public static void clearCachesOnUnload(ServerStoppedEvent event)
-    {   DUMMY_PLAYERS.clear();
-        DUMMY_ENTITIES.clear();
-        TEMPERATURE_CACHE.clear();
-        HEARTH_CACHE.clear();
+    public static void clearCachesOnUnload(LevelEvent.Unload event)
+    {
+        LevelAccessor level = event.getLevel();
+        DUMMY_PLAYERS.remove(level);
+        DUMMY_ENTITIES.remove(level);
+        TEMPERATURE_CACHE.remove(level);
+        HEARTH_CACHE.remove(level);
+        EntityTempManager.CAP_CACHE.removeIf(entity -> entity.level() == level);
+        ShearableFurManager.CAP_CACHE.removeIf(entity -> entity.level() == level);
     }
 
     public static int getHeight(BlockPos pos, Level level, Heightmap.Types heightmap)
@@ -804,7 +810,7 @@ public abstract class WorldHelper
         boolean sensitive = (flags & 1) != 0;
         boolean forceUpdate = (flags & 2) != 0;
 
-        Map<BlockPos, TempSnapshot> snapshots = TEMPERATURE_CACHE.computeIfAbsent(level.dimension(), dim -> new HashMap<>());
+        Map<BlockPos, TempSnapshot> snapshots = TEMPERATURE_CACHE.computeIfAbsent(level, lvl -> new HashMap<>());
         int randomTickSpeed = level instanceof ServerLevel serverLevel ? serverLevel.getGameRules().get(GameRules.RANDOM_TICK_SPEED) : 3;
         int tickSpeedMultiplier = 1 + randomTickSpeed / 20;
 
@@ -874,13 +880,12 @@ public abstract class WorldHelper
 
     public static DummyPlayer getDummyPlayer(Level level)
     {
-        ResourceKey<Level> dimension = level.dimension();
         // There is one "dummy" entity per world, which TempModifiers are applied to
-        DummyPlayer dummy = DUMMY_PLAYERS.get(dimension);
-        // If the dummy for this dimension is invalid, make a new one
-        if (dummy == null || dummy.level() != level)
+        DummyPlayer dummy = DUMMY_PLAYERS.get(level);
+        // If this level has no dummy, make a new one
+        if (dummy == null)
         {
-            WorldHelper.DUMMY_PLAYERS.put(dimension, dummy = new DummyPlayer(level));
+            WorldHelper.DUMMY_PLAYERS.put(level, dummy = new DummyPlayer(level));
             // Use default player modifiers to determine the temperature
             Map<Temperature.Trait, List<TempModifier>> defaultModifiers = EntityTempManager.gatherTempModifiers(dummy);
             defaultModifiers.get(Temperature.Trait.WORLD).forEach(mod -> mod.tickRate(1));
@@ -891,13 +896,12 @@ public abstract class WorldHelper
 
     public static DummyEntity getDummyEntity(Level level)
     {
-        ResourceKey<Level> dimension = level.dimension();
         // There is one "dummy" entity per world, which TempModifiers are applied to
-        DummyEntity dummy = DUMMY_ENTITIES.get(dimension);
-        // If the dummy for this dimension is invalid, make a new one
-        if (dummy == null || dummy.level() != level)
+        DummyEntity dummy = DUMMY_ENTITIES.get(level);
+        // If this level has no dummy, make a new one
+        if (dummy == null)
         {
-            WorldHelper.DUMMY_ENTITIES.put(dimension, dummy = new DummyEntity(level));
+            WorldHelper.DUMMY_ENTITIES.put(level, dummy = new DummyEntity(level));
             // Use default player modifiers to determine the temperature
             Map<Temperature.Trait, List<TempModifier>> defaultModifiers = EntityTempManager.gatherTempModifiers(dummy);
             defaultModifiers.get(Temperature.Trait.WORLD).forEach(mod -> mod.tickRate(1));
@@ -906,15 +910,15 @@ public abstract class WorldHelper
         return dummy;
     }
 
-    public Map<ResourceKey<Level>, DummyPlayer> getDummyPlayers()
+    public Map<Level, DummyPlayer> getDummyPlayers()
     {   return DUMMY_PLAYERS;
     }
 
-    public Map<ResourceKey<Level>, DummyEntity> getDummyEntities()
+    public Map<Level, DummyEntity> getDummyEntities()
     {   return DUMMY_ENTITIES;
     }
 
-    public Map<ResourceKey<Level>, Map<BlockPos, TempSnapshot>> getWorldTempCache()
+    public Map<Level, Map<BlockPos, TempSnapshot>> getWorldTempCache()
     {   return TEMPERATURE_CACHE;
     }
 
@@ -1008,7 +1012,7 @@ public abstract class WorldHelper
      */
     public static List<HearthBlockEntity> getHearthsAffectingPos(Level level, BlockPos pos, int chunkRadius)
     {
-        HearthSnapshot snapshot = HEARTH_CACHE.computeIfAbsent(level.dimension(), dim -> new HashMap<>()).get(pos);
+        HearthSnapshot snapshot = HEARTH_CACHE.computeIfAbsent(level, lvl -> new HashMap<>()).get(pos);
         if (snapshot != null && level.getGameTime() - snapshot.timestamp < 20)
         {   return snapshot.hearths();
         }
@@ -1032,7 +1036,7 @@ public abstract class WorldHelper
             }
         }
         snapshot = new HearthSnapshot(level.getGameTime(), hearths);
-        HEARTH_CACHE.get(level.dimension()).put(pos, snapshot);
+        HEARTH_CACHE.get(level).put(pos, snapshot);
         return hearths;
     }
 
