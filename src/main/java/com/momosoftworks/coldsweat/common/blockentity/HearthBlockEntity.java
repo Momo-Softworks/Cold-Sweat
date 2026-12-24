@@ -14,6 +14,7 @@ import com.momosoftworks.coldsweat.common.block.SmokestackBlock;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.common.container.HearthContainer;
 import com.momosoftworks.coldsweat.common.event.HearthSaveDataHandler;
+import com.momosoftworks.coldsweat.compat.CompatManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.*;
 import com.momosoftworks.coldsweat.core.network.message.HearthResetMessage;
@@ -456,6 +457,14 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
         // Periodically check for fuel input
         if (this.ticksExisted % 40 == 0)
         {   this.checkForFuel();
+        }
+        // Gain fuel from Create heaters
+        if (!isClient && this.ticksExisted % 20 == 0 && this.supportsHeating())
+        {
+            int heat = CompatManager.Create.getHeaterLevel(level, pos.below());
+            if (heat > 0)
+            {   this.addHotFuel(heat, true);
+            }
         }
         // Ensure correct block state
         if (!isClient)
