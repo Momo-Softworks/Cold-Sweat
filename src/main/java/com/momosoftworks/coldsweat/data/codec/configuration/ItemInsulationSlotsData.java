@@ -28,7 +28,7 @@ public class ItemInsulationSlotsData extends ConfigData implements RequirementHo
     {   this(item, slots, new NegatableList<>());
     }
 
-    public static final Codec<ItemInsulationSlotsData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<ItemInsulationSlotsData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.codec(ItemRequirement.CODEC).optionalFieldOf("item", new NegatableList<>()).forGetter(ItemInsulationSlotsData::item),
             Codec.INT.fieldOf("slots").forGetter(ItemInsulationSlotsData::slots)
     ).apply(instance, ItemInsulationSlotsData::new)));
@@ -55,7 +55,7 @@ public class ItemInsulationSlotsData extends ConfigData implements RequirementHo
     }
 
     @Override
-    public Codec<? extends ConfigData> getCodec()
+    public Codec<ItemInsulationSlotsData> getCodec()
     {   return CODEC;
     }
 }

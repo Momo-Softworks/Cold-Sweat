@@ -2,6 +2,8 @@ package com.momosoftworks.coldsweat.util.serialization;
 
 import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.api.event.vanilla.ServerConfigsLoadedEvent;
+import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.client.Minecraft;
@@ -9,11 +11,14 @@ import net.minecraft.core.*;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistry;
 
 import javax.annotation.Nullable;
@@ -105,6 +110,21 @@ public class RegistryHelper
 
     public static <T> List<OptionalHolder<T>> mapVanillaRegistryTagList(ResourceKey<Registry<T>> registry, List<Either<TagKey<T>, OptionalHolder<T>>> eitherList, @Nullable RegistryAccess registryAccess)
     {   return mapVanillaRegistryTagList(registry, new NegatableList<>(eitherList), registryAccess);
+    }
+
+    /**
+     * @return The items that the requirements could apply to. Exclusions are ignored if they have other conditions
+     */
+    public static List<Item> getItems(NegatableList<ItemRequirement> requirements)
+    {   return mapForgeRegistryTagList(ForgeRegistries.ITEMS, requirements.flatten(ItemRequirement::items));
+    }
+
+    public static List<EntityType<?>> getEntities(NegatableList<EntityRequirement> requirements)
+    {   return mapForgeRegistryTagList(ForgeRegistries.ENTITY_TYPES, requirements.flatten(EntityRequirement::entities));
+    }
+
+    public static <T> List<Holder<T>> getHolders(ResourceKey<Registry<T>> registry, NegatableList<Either<TagKey<T>, OptionalHolder<T>>> elements, @Nullable RegistryAccess registryAccess)
+    {   return mapVanillaRegistryTagList(registry, elements, registryAccess).stream().map(OptionalHolder::get).toList();
     }
 
     public static <T> Optional<T> getVanillaRegistryValue(ResourceKey<Registry<T>> registry, ResourceLocation id)

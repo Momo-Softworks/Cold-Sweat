@@ -5,9 +5,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.momosoftworks.coldsweat.ColdSweat;
+import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.*;
 import net.minecraft.Util;
@@ -65,52 +68,29 @@ public class InsulationTypeData extends ConfigData
     private static final Codec<Map<Attribute, List<Modifier>>> ATTRIBUTE_MODIFIERS_CODEC =
             ExtraCodecs.orElseLogged(Codec.unboundedMap(AttributeCodecs.ATTRIBUTE_CODEC, Modifier.CODEC.listOf()), "attribute modifiers", Map.of());
 
-    private static MapCodec<InsulationTypeData> fields(boolean renderDefault)
+    public static final Codec<InsulationTypeData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
+        ExtraCodecs.NAMESPACED_ID.optionalFieldOf("id").forGetter(type -> Optional.ofNullable(type.id)),
+        Codec.INT.optionalFieldOf("tooltip_order", 0).forGetter(InsulationTypeData::tooltipOrder),
+        ExtraCodecs.strictOptionalField(Codec.BOOL.xmap(Optional::of, Optional::get), "render", Optional.<Boolean>empty()).forGetter(type -> Optional.of(type.render)),
+        CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(InsulationTypeData::nbt),
+        ATTRIBUTE_MODIFIERS_CODEC.optionalFieldOf("attribute_modifiers", Map.of()).forGetter(InsulationTypeData::attributeModifiers),
+        ExtraCodecs.strictOptionalField(Codec.unboundedMap(ResourceLocation.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0)), "immune_temp_modifiers", Map.of()).forGetter(InsulationTypeData::immuneTempModifiers),
+        ExtraCodecs.strictOptionalField(Codec.unboundedMap(DamageTypeKey.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 1.0)), "damage_multipliers", Map.of()).forGetter(InsulationTypeData::damageMultipliers)
+    ).apply(instance, (id, tooltipOrder, render, nbt, attributeModifiers, immuneTempModifiers, damageMultipliers) ->
     {
-        return RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Codec.INT.optionalFieldOf("tooltip_order", 0).forGetter(InsulationTypeData::tooltipOrder),
-                ExtraCodecs.strictOptionalField(Codec.BOOL, "render", renderDefault).forGetter(InsulationTypeData::render),
-                CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(InsulationTypeData::nbt),
-                ATTRIBUTE_MODIFIERS_CODEC.optionalFieldOf("attribute_modifiers", Map.of()).forGetter(InsulationTypeData::attributeModifiers),
-                ExtraCodecs.strictOptionalField(Codec.unboundedMap(ResourceLocation.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0)), "immune_temp_modifiers", Map.of()).forGetter(InsulationTypeData::immuneTempModifiers),
-                ExtraCodecs.strictOptionalField(Codec.unboundedMap(DamageTypeKey.CODEC, ValueGetter.codec(ExtraCodecs.DOUBLE, 1.0)), "damage_multipliers", Map.of()).forGetter(InsulationTypeData::damageMultipliers)
-        ).apply(instance, InsulationTypeData::new));
-    }
-
-    public static final Codec<InsulationTypeData> CODEC = createCodec(fields(true));
-
-    private static final Codec<ResourceLocation> NAMESPACED_ID_CODEC = Codec.STRING.comapFlatMap(
-            string -> string.contains(":")
-                      ? ResourceLocation.read(string)
-                      : DataResult.error("Inline insulation type ID must include a namespace (i.e. \"my_pack:" + string + "\"): " + string),
-            ResourceLocation::toString);
-
-    public static final Codec<InsulationTypeData> INLINE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            NAMESPACED_ID_CODEC.fieldOf("id").forGetter(InsulationTypeData::id),
-            fields(false).forGetter(type -> type)
-    ).apply(instance, (id, type) ->
-    {   type.setId(id);
+        InsulationTypeData type = new InsulationTypeData(tooltipOrder, render.orElse(id.isEmpty()), nbt, attributeModifiers, immuneTempModifiers, damageMultipliers);
+        id.ifPresent(type::setId);
         return type;
-    }));
+    })));
 
     /**
      * A type referenced by ID, or defined inline
      */
-    public static final Codec<OptionalHolder<InsulationTypeData>> HOLDER_CODEC = Codec.either(ResourceLocation.CODEC, INLINE_CODEC).xmap(
-            either -> either.map(InsulationTypeData::holder, InsulationTypeData::directHolder),
+    public static final Codec<OptionalHolder<InsulationTypeData>> HOLDER_CODEC = Codec.either(ResourceLocation.CODEC, CODEC).comapFlatMap(
+            either -> either.map(id -> DataResult.success(holder(id)),
+                                 type -> type.id() != null ? DataResult.success(directHolder(type))
+                                                           : DataResult.error("Inline insulation types must have an \"id\" that includes a namespace")),
             holder -> holder.isDirect() ? Either.right(holder.get().value()) : Either.left(holder.key().location()));
-
-    public static final Codec<Map<ResourceLocation, InsulationTypeData>> MAP_CODEC = Codec.unboundedMap(ResourceLocation.CODEC, CODEC)
-            .xmap(map ->
-                  {
-                      Map<ResourceLocation, InsulationTypeData> result = new HashMap<>();
-                      map.forEach((id, type) ->
-                      {   type.setId(id);
-                          result.put(id, type);
-                      });
-                      return result;
-                  },
-                  map -> map);
 
     public int tooltipOrder()
     {   return tooltipOrder;
@@ -221,6 +201,25 @@ public class InsulationTypeData extends ConfigData
     {
         String key = id + "|" + ForgeRegistries.ATTRIBUTES.getKey(attribute) + "|" + index + "|" + instanceKey;
         return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Makes the registry's insulation types available by ID
+     */
+    public static void registerTypes(List<ConfigEntry<InsulationTypeData>> entries)
+    {
+        for (ConfigEntry<InsulationTypeData> entry : entries)
+        {
+            InsulationTypeData type = entry.loaded().orElse(null);
+            if (type == null) continue;
+            ResourceLocation id = type.holder().map(RegistryHelper::getKey).orElse(type.id());
+            if (id == null)
+            {   ColdSweat.LOGGER.error("Skipping insulation type with no ID: {}", type);
+                continue;
+            }
+            type.setId(id);
+            ConfigSettings.INSULATION_TYPES.get().putIfAbsent(id, type);
+        }
     }
 
     public static Optional<InsulationTypeData> get(ResourceLocation id)

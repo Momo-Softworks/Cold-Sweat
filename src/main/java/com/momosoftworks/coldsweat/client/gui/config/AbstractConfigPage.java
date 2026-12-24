@@ -27,6 +27,7 @@ import java.lang.reflect.Field;
 import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 @Mod.EventBusSubscriber(Dist.CLIENT)
@@ -61,6 +62,7 @@ public abstract class AbstractConfigPage extends Screen
     }
 
     private static final int COLUMN_WIDTH = 152;
+    private static final int TWO_COLUMNS_WIDTH = 387;
     private static final int STACKED_SECTION_GAP = 32;
     private static final int SCROLL_SPEED = 12;
     private static final int TAB_SPACING = 2;
@@ -71,7 +73,7 @@ public abstract class AbstractConfigPage extends Screen
     private static final int BOTTOM_BUTTON_Y_OFFSET = ConfigScreen.BOTTOM_BUTTON_Y_OFFSET;
     private static final int BOTTOM_BUTTON_WIDTH = ConfigScreen.BOTTOM_BUTTON_WIDTH;
 
-    static ResourceLocation TEXTURE = new ResourceLocation("cold_sweat:textures/gui/screen/config_gui.png");
+    protected static ResourceLocation TEXTURE = new ResourceLocation("cold_sweat:textures/gui/screen/config_gui.png");
 
     private final Screen parentScreen;
 
@@ -80,6 +82,7 @@ public abstract class AbstractConfigPage extends Screen
     @Nullable
     private Side draggedScrollbar = null;
     private int pageButtonY = TAB_Y;
+    protected Button bottomButton;
 
     public AbstractConfigPage(Screen parentScreen)
     {   this(parentScreen, Component.translatable("cold_sweat.config.title"));
@@ -133,7 +136,7 @@ public abstract class AbstractConfigPage extends Screen
 
     // Whether the right section is displayed below the left
     protected boolean isStacked()
-    {   return this.hasBothSections() && this.width < COLUMN_WIDTH * 2;
+    {   return this.hasBothSections() && this.width < COLUMN_WIDTH * 2 + 40;
     }
 
     protected boolean isFullWidth()
@@ -141,14 +144,27 @@ public abstract class AbstractConfigPage extends Screen
     }
 
     protected int getColumnWidth()
-    {   return this.isFullWidth() ? Math.min(COLUMN_WIDTH * 2, this.width - 60) : COLUMN_WIDTH;
+    {
+        if (this.isFullWidth()) return Math.min(COLUMN_WIDTH * 2, this.width - 60);
+        // Columns get wider if the gap is smaller
+        return Math.min((TWO_COLUMNS_WIDTH - this.getColumnGap()) / 2, this.width / 2 - 20);
     }
 
     protected int getColumnX(Side side)
     {
+        // Titled sections are shifted to make room for their section markers
+        int titleOffset = this.leftSectionTitle() != null || this.rightSectionTitle() != null ? 14 : 0;
+        int columnsX = this.width / 2 - TWO_COLUMNS_WIDTH / 2 + titleOffset;
         return this.isFullWidth() ? (this.width - this.getColumnWidth()) / 2
-             : side == Side.LEFT ? this.width / 2 - 179
-             : this.width / 2 + 56;
+             : side == Side.LEFT ? Math.max(10, columnsX)
+             : Math.min(this.width - this.getColumnWidth() - 14, columnsX + this.getColumnWidth() + this.getColumnGap());
+    }
+
+    /**
+     * @return The space between the two columns. The columns fill the remaining width.
+     */
+    protected int getColumnGap()
+    {   return 83;
     }
 
     protected int getSectionTop()
@@ -158,14 +174,29 @@ public abstract class AbstractConfigPage extends Screen
         return buttonsBelowTabs ? Math.max(this.height / 4, this.pageButtonY + 50) : this.height / 4;
     }
 
+    /**
+     * @return Whether elements are vertically centered in the space between the title and the bottom button
+     */
+    protected boolean isVerticallyCentered()
+    {   return false;
+    }
+
     // Unscrolled bounds of the side's elements
     protected int getContentTop(Side side)
     {
-        if (side == Side.LEFT || !this.isStacked()) return this.getSectionTop() - 8;
-        return this.getContentBottom(Side.LEFT) + (this.rightSectionTitle() != null ? STACKED_SECTION_GAP : 8);
+        int stackedGap = this.rightSectionTitle() != null ? STACKED_SECTION_GAP : 8;
+        if (side == Side.RIGHT && this.isStacked()) return this.getContentBottom(Side.LEFT) + stackedGap;
+
+        int top = this.getSectionTop() - 8;
+        if (!this.isVerticallyCentered()) return top;
+        int height = this.isStacked() ? this.getContentHeight(Side.LEFT) + stackedGap + this.getContentHeight(Side.RIGHT) : this.getContentHeight(side);
+        return top + Math.max(0, (this.getViewBottom() - top - height) / 2);
     }
     protected int getContentBottom(Side side)
-    {   return this.getContentTop(side) + this.elements.get(side).stream().mapToInt(ConfigGuiElement::height).sum();
+    {   return this.getContentTop(side) + this.getContentHeight(side);
+    }
+    private int getContentHeight(Side side)
+    {   return this.elements.get(side).stream().mapToInt(ConfigGuiElement::height).sum();
     }
 
     // Bounds of the scrollable area
@@ -311,6 +342,13 @@ public abstract class AbstractConfigPage extends Screen
     }
 
     /**
+     * Adds a horizontal line to the list on the given side.
+     */
+    protected void addDivider(Side side)
+    {   this.addElement("", side, 11, (graphics, x, y, width, height, mouseX, mouseY, partialTick) -> graphics.fill(x, y + 3, x + width, y + 4, 0xFF606060));
+    }
+
+    /**
      * Adds a label with plain text to the list on the given side.
      * @param id The internal id of the label. This widget can be accessed by this id.
      */
@@ -429,6 +467,33 @@ public abstract class AbstractConfigPage extends Screen
                 textBox.moveCursorTo(textBox.getCursorPosition());
             }
         });
+    }
+
+    /**
+     * Adds a text input to the list on the given side. The text is red if it is invalid.
+     * @param id The internal id of the input. This widget can be accessed by this id.
+     * @param label The label text of the input.
+     * @param value The initial value of the input.
+     * @param inputWidth The width of the text box.
+     * @param onEdited The action to perform when the input is changed. Returns false if the text is invalid.
+     * @param tooltip The tooltip of the input when hovered.
+     */
+    protected void addTextInput(String id, Side side, Component label, String value, int inputWidth, Predicate<String> onEdited, Component... tooltip)
+    {
+        ConfigTextBox textBox = this.createTextBox(label, value, inputWidth, onEdited);
+        ConfigLabel configLabel = new ConfigLabel(id, label, 4, 6);
+        this.addOption(id, side, ConfigScreen.OPTION_SIZE, true, false, List.of(textBox, configLabel), tooltip)
+            .onResize(width -> textBox.x = width - inputWidth - 1);
+    }
+
+    protected ConfigTextBox createTextBox(Component label, String value, int width, Predicate<String> onEdited)
+    {
+        ConfigTextBox textBox = new ConfigTextBox(this.font, 0, 1, width, 18, label);
+        textBox.setMaxLength(256);
+        textBox.setValue(value);
+        textBox.moveCursorToStart();
+        textBox.setResponder(text -> textBox.setTextColor(onEdited.test(text) ? EditBox.DEFAULT_TEXT_COLOR : 0xFF5555));
+        return textBox;
     }
 
     /**
@@ -575,7 +640,7 @@ public abstract class AbstractConfigPage extends Screen
         this.draggedScrollbar = null;
         this.elements.values().forEach(List::clear);
 
-        this.addRenderableWidget(new Button(this.width / 2 - BOTTOM_BUTTON_WIDTH / 2, this.height - BOTTOM_BUTTON_Y_OFFSET, BOTTOM_BUTTON_WIDTH, 20, this.getBottomButtonText(), button -> this.onDonePressed())
+        this.bottomButton = this.addRenderableWidget(new Button(this.width / 2 - BOTTOM_BUTTON_WIDTH / 2, this.height - BOTTOM_BUTTON_Y_OFFSET, BOTTOM_BUTTON_WIDTH, 20, this.getBottomButtonText(), button -> this.onDonePressed())
         );
 
         if (!this.showNavigation()) return;
@@ -776,7 +841,7 @@ public abstract class AbstractConfigPage extends Screen
     {
         if (super.mouseScrolled(mouseX, mouseY, delta)) return true;
         Side side = this.isStacked() || !this.hasSection(Side.RIGHT) ? Side.LEFT
-                  : !this.hasSection(Side.LEFT) || mouseX >= this.getColumnX(Side.RIGHT) - 23 ? Side.RIGHT
+                  : !this.hasSection(Side.LEFT) || mouseX >= this.getColumnX(Side.RIGHT) - Math.min(23, this.getColumnGap() / 2) ? Side.RIGHT
                   : Side.LEFT;
         if (this.getMaxScroll(side) == 0) return false;
         this.setScroll(side, this.scroll.get(side) - (int) Math.round(delta * SCROLL_SPEED));

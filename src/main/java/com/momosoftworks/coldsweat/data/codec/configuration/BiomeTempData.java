@@ -51,7 +51,7 @@ public class BiomeTempData extends ConfigData
     {   this(new NegatableList<>(Either.right(biome)), min, max, units, waterTemp, freezingPoint, isOffset, isDisabled);
     }
 
-    public static final Codec<BiomeTempData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<BiomeTempData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.listCodec(ConfigHelper.tagOrHolderCodec(Registry.BIOME_REGISTRY)).fieldOf("biomes").forGetter(BiomeTempData::biomes),
             Codec.mapEither(ExtraCodecs.DOUBLE.fieldOf("temperature"),
                             ExtraCodecs.DOUBLE.fieldOf("min_temp"))
