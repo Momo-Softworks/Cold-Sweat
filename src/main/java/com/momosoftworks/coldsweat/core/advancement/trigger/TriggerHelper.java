@@ -70,7 +70,7 @@ public class TriggerHelper
             double above = condition.above();
             double below = condition.below();
             JsonObject value = new JsonObject();
-            value.addProperty("type", condition.trait().getSerializedName());
+            value.addProperty("trait", condition.trait().getSerializedName());
             if (above == below)
             {   value.addProperty("value", above);
             }
@@ -79,8 +79,8 @@ public class TriggerHelper
                 range.addProperty("below", below);
                 range.addProperty("above", above);
                 value.add("range", range);
-                values.add(value);
             }
+            values.add(value);
         }
         return values;
     }
@@ -88,7 +88,7 @@ public class TriggerHelper
     public record TempCondition(Temperature.Trait trait, double below, double above)
     {
         public boolean matches(double value)
-        {   return below > above
+        {   return below >= above
                  ? value >= above && value <= below
                  : value >= above || value <= below;
         }
