@@ -54,7 +54,8 @@ public class ConfigTabButton extends Button
         int textureY = HEIGHT * (selected ? 2 : this.isHoveredOrFocused() ? 1 : 0);
         // Background
         RenderSystem.enableBlend();
-        graphics.blitNineSliced(TEXTURE, left, top, this.width, HEIGHT, EDGE_WIDTH, 0, TEXTURE_WIDTH, HEIGHT, 0, textureY);
+        // Leave out the texture's bottom border
+        graphics.blitNineSliced(TEXTURE, left, top, this.width, HEIGHT, EDGE_WIDTH, EDGE_WIDTH, TEXTURE_WIDTH, HEIGHT - EDGE_WIDTH, 0, textureY);
         RenderSystem.disableBlend();
         // Icon
         graphics.renderItem(tab.getIcon(), left + PADDING, top + 4);

@@ -638,6 +638,7 @@ public class WorldSettingsConfig
                          " • *maxEffect: The maximum cumulative temperature change this block can cause to a player (even with multiple blocks)",
                          " • *predicates: The state that the block must have for the temperature to be applied (i.e. \"lit=true\").",
                          "   (Define multiple predicates by separating them with commas [i.e. \"lit=true,waterlogged=false\"])",
+                         "   (Predicates can also be a range [i.e. \"level=1:7\"] or a list of values [i.e. \"facing=north|south\"])",
                          " • *nbt: The NBT data that the block must have for the temperature to be applied.",
                          " • *tempLimit: The maximum world temperature at which this block temp will have any effect.",
                          "   (Represents the minimum temp if the block temp is negative)")

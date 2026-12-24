@@ -167,7 +167,7 @@ public class LegacyInsulation
         {
             List<ConfiguredInsulation> insulation = this.toInsulation();
             return ConfigHelper.ITEM_LIST_CODEC.parse(TomlOps.INSTANCE, items).map(
-                    items -> new InsulatorData(new ItemRequirement(items, new NbtRequirement(nbt)), slot, getSlots(insulation, fillSlots, slot), insulation));
+                    items -> new InsulatorData(new ItemRequirement(items, new NbtRequirement(nbt)), slot, Optional.of(getSlots(insulation, fillSlots, slot)), insulation));
         }
     }
 }

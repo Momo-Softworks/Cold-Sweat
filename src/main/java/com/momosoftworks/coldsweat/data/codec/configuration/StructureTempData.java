@@ -45,7 +45,7 @@ public class StructureTempData extends ConfigData
         this(new NegatableList<>(Either.right(structure)), temperature, units, isOffset);
     }
 
-    public static final Codec<StructureTempData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<StructureTempData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.listCodec(ConfigHelper.tagOrHolderCodec(Registries.STRUCTURE)).fieldOf("structures").forGetter(StructureTempData::structures),
             ExtraCodecs.DOUBLE.fieldOf("temperature").forGetter(StructureTempData::temperature),
             Temperature.Units.CODEC.optionalFieldOf("units", Temperature.Units.MC).forGetter(StructureTempData::units),

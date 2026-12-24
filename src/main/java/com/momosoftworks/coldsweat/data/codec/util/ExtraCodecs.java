@@ -6,6 +6,7 @@ import com.google.common.collect.Multimap;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.datafixers.util.Unit;
 import com.mojang.serialization.*;
+import com.mojang.serialization.codecs.PrimitiveCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
@@ -52,6 +53,12 @@ public class ExtraCodecs
     public static final Codec<ResourceLocation> COLD_SWEAT_LOCATION = Codec.STRING.comapFlatMap(
             name -> ResourceLocation.read(name.contains(":") ? name : ColdSweat.MOD_ID + ":" + name),
             id -> id.getNamespace().equals(ColdSweat.MOD_ID) ? id.getPath() : id.toString());
+
+    public static final Codec<ResourceLocation> NAMESPACED_ID = Codec.STRING.comapFlatMap(
+                    string -> string.contains(":")
+                              ? ResourceLocation.read(string)
+                              : DataResult.error(() -> "ID is missing namespace: " + string),
+                    ResourceLocation::toString);
 
     /**
      * Like {@link Codec#optionalFieldOf(String, Object)}, but fails if the field is present but invalid, instead of using the default.
@@ -107,6 +114,23 @@ public class ExtraCodecs
             }
         });
     }
+
+    /**
+     * A boolean that can't be read from other types. {@link Codec#BOOL} also accepts numbers.
+     */
+    public static final Codec<Boolean> STRICT_BOOL = new PrimitiveCodec<>()
+    {
+        @Override
+        public <T> DataResult<Boolean> read(DynamicOps<T> ops, T input)
+        {   return ops.getBooleanValue(input).flatMap(value -> ops.createBoolean(value).equals(input) ? DataResult.success(value)
+                                                             : DataResult.error(() -> "Not a boolean: " + input));
+        }
+
+        @Override
+        public <T> T write(DynamicOps<T> ops, Boolean value)
+        {   return ops.createBoolean(value);
+        }
+    };
 
     public static Codec<Object> anyOf(Codec<?>... codecs)
     {
