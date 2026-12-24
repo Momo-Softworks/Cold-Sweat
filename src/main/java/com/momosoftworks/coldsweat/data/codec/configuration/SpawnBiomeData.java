@@ -60,7 +60,7 @@ public class SpawnBiomeData extends ConfigData implements IForgeRegistryEntry<Sp
              category, weight, count, location);
     }
 
-    public static final Codec<SpawnBiomeData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<SpawnBiomeData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.listCodec(ConfigHelper.tagOrHolderCodec(Registry.BIOME_REGISTRY)).fieldOf("biomes").forGetter(SpawnBiomeData::biomes),
             NegatableList.listCodec(ConfigHelper.tagOrBuiltinCodec(Registry.ENTITY_TYPE_REGISTRY, ForgeRegistries.ENTITIES)).fieldOf("entities").forGetter(SpawnBiomeData::entities),
             MobCategory.CODEC.fieldOf("category").forGetter(SpawnBiomeData::category),

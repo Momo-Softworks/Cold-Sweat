@@ -45,7 +45,7 @@ public class MountData extends ConfigData implements RequirementHolder, IForgeRe
         this(entity, rider, coldInsulation, heatInsulation, modifierImmunities, new NegatableList<>());
     }
 
-    public static Codec<MountData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static Codec<MountData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.codec(EntityRequirement.getCodec()).fieldOf("entity").forGetter(MountData::entity),
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("rider", new NegatableList<>()).forGetter(MountData::rider),
             ValueGetter.optionalFieldCodec("cold_insulation", ExtraCodecs.DOUBLE, 0.0).forGetter(MountData::coldInsulation),

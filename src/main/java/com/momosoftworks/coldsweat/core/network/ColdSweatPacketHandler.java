@@ -34,5 +34,6 @@ public class ColdSweatPacketHandler
         INSTANCE.registerMessage(13, SyncContainerSlotMessage.class, SyncContainerSlotMessage::encode, SyncContainerSlotMessage::decode, SyncContainerSlotMessage::handle);
         INSTANCE.registerMessage(14, EntityMountMessage.class, EntityMountMessage::encode, EntityMountMessage::decode, EntityMountMessage::handle);
         INSTANCE.registerMessage(15, SyncItemPredicatesMessage.class, SyncItemPredicatesMessage::encode, SyncItemPredicatesMessage::decode, SyncItemPredicatesMessage::handle);
+        INSTANCE.registerMessage(16, EditConfigEntryMessage.class, EditConfigEntryMessage::encode, EditConfigEntryMessage::decode, EditConfigEntryMessage::handle);
     }
 }

@@ -88,7 +88,7 @@ public class ColdSweat
         MOD_BUS.addListener((NewRegistryEvent event) ->
         {
             for (RegistryHolder<?> holder : ModRegistries.getRegistries().values())
-            {   event.create(new RegistryBuilder<>().setType((Class) holder.type()).setName(holder.key().location()).dataPackRegistry(holder.codec(), holder.codec()));
+            {   event.create(new RegistryBuilder<>().setType((Class) holder.type()).setName(holder.key().location()).dataPackRegistry(holder.codec(), holder.streamCodec()));
             }
         });
     }

@@ -57,7 +57,7 @@ public class EntityTempData extends ConfigData implements RequirementHolder, IFo
         this(entity, temperature, range, units, affectedEntity, maxEffect, maxTemp, minTemp, affectsSelf, new NegatableList<>());
     }
 
-    public static final Codec<EntityTempData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<EntityTempData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("entity", new NegatableList<>()).forGetter(EntityTempData::entity),
             ValueGetter.fieldCodec("temperature", ExtraCodecs.DOUBLE, 0.0).forGetter(EntityTempData::temperature),
             ValueGetter.fieldCodec("range", ExtraCodecs.DOUBLE, 0.0).forGetter(EntityTempData::range),

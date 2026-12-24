@@ -18,7 +18,6 @@ public class NegatableList<T>
 {
     private final List<T> requirements;
     private final List<T> exclusions;
-    private final boolean singleton;
     private final boolean requireAll;
     private final boolean excludeAll;
 
@@ -59,7 +58,7 @@ public class NegatableList<T>
                     else return DataResult.success(new NegatableList<>(either.left().get()));
                 },
                 list -> {
-                    if (list.singleton && list.exclusions.isEmpty())
+                    if (list.isSingleton())
                     {   return Either.left(list.requirements.get(0));
                     }
                     else return Either.right(list);
@@ -83,7 +82,7 @@ public class NegatableList<T>
                     }
                 },
                 list -> {
-                    if (list.singleton && list.exclusions.isEmpty())
+                    if (list.isSingleton())
                     {   return Either.left(list.requirements);
                     }
                     else return Either.right(list);
@@ -97,7 +96,6 @@ public class NegatableList<T>
     {
         this.requirements = new ArrayList<>();
         this.exclusions = new ArrayList<>();
-        this.singleton = false;
         this.requireAll = false;
         this.excludeAll = false;
     }
@@ -106,7 +104,6 @@ public class NegatableList<T>
     {
         this.requirements = new ArrayList<>(List.of(requirement));
         this.exclusions = new ArrayList<>();
-        this.singleton = true;
         this.requireAll = false;
         this.excludeAll = false;
     }
@@ -115,7 +112,6 @@ public class NegatableList<T>
     {
         this.requirements = new ArrayList<>(requirements);
         this.exclusions = new ArrayList<>();
-        this.singleton = requirements.size() == 1;
         this.requireAll = requireAll;
         this.excludeAll = excludeAll;
     }
@@ -127,12 +123,15 @@ public class NegatableList<T>
     {
         this.requirements = new ArrayList<>(requirements);
         this.exclusions = new ArrayList<>(exclusions);
-        this.singleton = exclusions.isEmpty() && requirements.size() == 1;
         this.requireAll = requireAll;
         this.excludeAll = excludeAll;
     }
     public NegatableList(Collection<T> requirements, Collection<T> exclusions)
     {   this(requirements, exclusions, false, false);
+    }
+
+    public NegatableList<T> copy()
+    {   return new NegatableList<>(this.requirements, this.exclusions, this.requireAll, this.excludeAll);
     }
 
     public List<T> requirements()
@@ -148,6 +147,11 @@ public class NegatableList<T>
         {   this.exclusions.add(element);
         }
         else this.requirements.add(element);
+    }
+
+    // Written without the "require" and "exclude" fields
+    private boolean isSingleton()
+    {   return this.requirements.size() == 1 && this.exclusions.isEmpty();
     }
 
     public boolean isEmpty()
