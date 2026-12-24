@@ -80,7 +80,7 @@ public class InsulatorConfigPage extends AbstractElementConfigPage<InsulatorData
                            this.init(this.minecraft, this.width, this.height);
                        }, false, false, false);
 
-        this.addValidatedInput("slots", "cold_sweat.config.insulator.slots", slots.map(String::valueOf).orElse(""), 40, text ->
+        this.addValidatedInput("slots", "cold_sweat.config.insulator.slots", slots.map(String::valueOf).orElse(""), 40, false, text ->
         {
             if (text.trim().isEmpty())
             {   slots = Optional.empty();

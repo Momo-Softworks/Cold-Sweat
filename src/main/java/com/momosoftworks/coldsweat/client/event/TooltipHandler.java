@@ -358,6 +358,24 @@ public class TooltipHandler
         }
     }
 
+    public static IFormattableTextComponent getFoodTooltip(double temp, int duration)
+    {
+        String clippedTemp = CSMath.formatDoubleOrInt(CSMath.round(temp, 1));
+        String tempString = temp >= 0 ? "+" + clippedTemp : clippedTemp;
+        IFormattableTextComponent tooltip = new TranslationTextComponent("tooltip.cold_sweat.temperature_effect", tempString, Temperature.Trait.CORE.getFormattedName());
+        if (temp > 0)
+        {   tooltip.setStyle(HOT);
+        }
+        else if (temp < 0)
+        {   tooltip.setStyle(COLD);
+        }
+        // Add a duration to the tooltip if it exists
+        if (duration > 0)
+        {   tooltip.append(" (" + StringUtils.formatTickDuration(duration) + ")");
+        }
+        return tooltip;
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void addSimpleTooltips(ItemTooltipEvent event)
     {
@@ -423,24 +441,8 @@ public class TooltipHandler
 
             for (Map.Entry<Integer, Double> entry : foodTemps.entrySet())
             {
-                double temp = entry.getValue();
-                int duration = entry.getKey();
-
-                String clippedTemp = CSMath.formatDoubleOrInt(CSMath.round(temp, 1));
-                String tempString = temp >= 0 ? "+" + clippedTemp : clippedTemp;
-                IFormattableTextComponent consumeEffects = new TranslationTextComponent("tooltip.cold_sweat.temperature_effect", tempString, Temperature.Trait.CORE.getFormattedName());
-                if (temp > 0)
-                {   consumeEffects.setStyle(HOT);
-                }
-                else if (temp < 0)
-                {   consumeEffects.setStyle(COLD);
-                }
-                // Add a duration to the tooltip if it exists
-                if (duration > 0)
-                {   consumeEffects.append(" (" + StringUtils.formatTickDuration(duration) + ")");
-                }
                 // Add the effect to the tooltip
-                elements.add(index, consumeEffects);
+                elements.add(index, getFoodTooltip(entry.getValue(), entry.getKey()));
             }
 
             boolean isFood = stack.getUseAnimation() == UseAction.EAT || stack.getUseAnimation() == UseAction.DRINK;

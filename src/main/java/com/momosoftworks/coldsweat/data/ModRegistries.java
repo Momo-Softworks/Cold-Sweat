@@ -75,6 +75,7 @@ public class ModRegistries
             .synced();
     public static final RegistryHolder<FoodData> FOOD_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/food"), FoodData.CODEC, FoodData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("food", ItemSettingsConfig.FOOD_TEMPERATURES, FoodData.TOML_CODEC)))
+            .withElements(ForgeRegistries.ITEMS, data -> data.item().merge(ItemRequirement::items))
             .synced();
     public static final RegistryHolder<ItemTempData> ITEM_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/item_temp"), ItemTempData.CODEC, ItemTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("item", ItemSettingsConfig.ITEM_TEMPERATURES, ItemTempData.TOML_CODEC)))

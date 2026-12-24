@@ -1,0 +1,95 @@
+package com.momosoftworks.coldsweat.client.gui.config;
+
+import com.mojang.blaze3d.matrix.MatrixStack;
+import org.lwjgl.glfw.GLFW;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.client.Minecraft;
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import net.minecraft.client.gui.widget.button.ImageButton;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.DialogTexts;
+
+/**
+ * An overlay with a wide version of a text box, for editing long text. Changes are applied to the original as they are typed.<br>
+ * Must be opened with {@link Minecraft#pushGuiLayer}, so the screen below is still displayed.
+ */
+public class ExpandedTextScreen extends Screen
+{
+    private static final int MAX_WIDTH = 600;
+    private static final int MARGIN = 10;
+
+    private final ConfigTextBox source;
+    private ConfigTextBox textBox = null;
+    private boolean resized = false;
+
+    public ExpandedTextScreen(ConfigTextBox source)
+    {   super(source.getMessage());
+        this.source = source;
+    }
+
+    @Override
+    protected void init()
+    {
+        // The original text box is replaced when the window is resized
+        this.resized = this.textBox != null;
+
+        int panelWidth = this.getPanelWidth();
+        int left = (this.width - panelWidth) / 2;
+        this.textBox = new ConfigTextBox(font, left + 3, source.y, panelWidth - 27, source.getHeight(), title);
+        this.textBox.setHint(title.copy().withStyle(TextFormatting.DARK_GRAY));
+        this.textBox.setValue(source.getValue());
+        this.textBox.setTextColor(source.getTextColor());
+        this.textBox.setResponder(text ->
+        {   source.setValue(text);
+            this.textBox.setTextColor(source.getTextColor());
+        });
+        this.addButton(textBox);
+        this.addButton(new ImageButton(left + panelWidth - 22, source.y - 1, 20, 20, 40, 168, 20, AbstractConfigPage.TEXTURE, 256, 256,
+                                                 button -> this.onClose(), DialogTexts.GUI_DONE));
+        this.setInitialFocus(textBox);
+    }
+
+    private int getPanelWidth()
+    {   return Math.min(this.width - MARGIN * 2, MAX_WIDTH);
+    }
+
+    @Override
+    public void tick()
+    {
+        this.textBox.tick();
+        if (resized) this.onClose();
+    }
+
+    @Override
+    public void render(MatrixStack poseStack, int mouseX, int mouseY, float partialTick)
+    {
+        GuiGraphics graphics = new GuiGraphics(poseStack);
+        graphics.fill(0, 0, this.width, this.height, 0x80000000);
+        ConfigPanel.render(graphics, (this.width - this.getPanelWidth()) / 2, source.y - 3, this.getPanelWidth(), ConfigPanel.HEIGHT);
+        super.render(poseStack, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers)
+    {
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)
+        {   this.onClose();
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button)
+    {
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        this.onClose();
+        return true;
+    }
+
+    @Override
+    public void onClose()
+    {   source.moveCursorToStart();
+        super.onClose();
+    }
+}

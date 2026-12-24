@@ -12,12 +12,25 @@ import javax.annotation.Nullable;
 public class ConfigTextBox extends TextFieldWidget
 {
     public static final int DEFAULT_TEXT_COLOR = 0xE0E0E0;
+    public static final int MAX_LENGTH = 4096;
 
+    private int textColor = DEFAULT_TEXT_COLOR;
     @Nullable
     private ITextComponent hint = null;
 
     public ConfigTextBox(FontRenderer font, int x, int y, int width, int height, ITextComponent message)
     {   super(font, x, y, width, height, message);
+        this.setMaxLength(MAX_LENGTH);
+    }
+
+    public int getTextColor()
+    {   return textColor;
+    }
+
+    @Override
+    public void setTextColor(int color)
+    {   super.setTextColor(color);
+        this.textColor = color;
     }
 
     /**
