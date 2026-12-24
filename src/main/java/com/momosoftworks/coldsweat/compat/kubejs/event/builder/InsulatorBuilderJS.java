@@ -189,16 +189,20 @@ public class InsulatorBuilderJS
                                                 ? Optional.of(new InsulatorData.HintText(Optional.ofNullable(hintKey), Optional.ofNullable(hintText)))
                                                 : Optional.empty();
         List<ConfiguredInsulation> entries = new ArrayList<>(this.insulation);
-        // Armor with only attributes/immunities occupies no slots
-        int slotCount = this.slots != null ? this.slots : this.slot == Insulation.Slot.ARMOR && entries.isEmpty() && this.legacyInsulation.isEmpty() ? 0 : 1;
-        if (!this.legacyInsulation.isEmpty())
+        List<ConfiguredInsulation> effects = LegacyInsulation.fromEffects(this.attributes, this.immuneTempModifiers);
+        Optional<Integer> slotCount = Optional.ofNullable(this.slots);
+        if (this.slots == null)
         {
-            entries.addAll(this.legacyInsulation);
-            if (this.slots == null)
-            {   slotCount = LegacyInsulation.getSlots(this.legacyInsulation, this.fillSlots, this.slot);
+            if (!this.legacyInsulation.isEmpty() || !this.fillSlots)
+            {   slotCount = Optional.of(LegacyInsulation.getSlots(this.legacyInsulation, this.fillSlots, this.slot));
+            }
+            // Attributes and immunities don't occupy slots
+            else if (!effects.isEmpty())
+            {   slotCount = Optional.of(InsulatorData.getDefaultSlots(entries, this.slot));
             }
         }
-        entries.addAll(LegacyInsulation.fromEffects(this.attributes, this.immuneTempModifiers));
+        entries.addAll(this.legacyInsulation);
+        entries.addAll(effects);
         InsulatorData data = new InsulatorData(this.itemPredicate, this.slot, slotCount, entries,
                                                this.entityPredicate, this.hideIfUnmet, hint);
         data.setConfigType(ConfigData.Type.KUBEJS);

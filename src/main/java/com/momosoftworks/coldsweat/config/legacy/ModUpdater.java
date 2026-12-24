@@ -454,7 +454,7 @@ public class ModUpdater
             {   newEntry.add(slot == Insulation.Slot.ARMOR ? 0 : 1);
             }
             else if (!nbt.isEmpty())
-            {   newEntry.add(cells);
+            {   newEntry.add("");
             }
             if (!nbt.isEmpty())
             {   newEntry.add(nbt.toString());

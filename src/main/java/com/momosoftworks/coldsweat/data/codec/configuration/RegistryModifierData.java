@@ -44,13 +44,13 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
     private static final Codec<List<ConfigData.Type>> CONFIG_TYPE_CODEC = Codec.either(ConfigData.Type.CODEC, ConfigData.Type.CODEC.listOf())
                                                                           .xmap(either -> either.map(List::of, r -> r), Either::right);
 
-    public static final Codec<RegistryModifierData<?>> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final Codec<RegistryModifierData<?>> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             Identifier.CODEC.xmap(s -> (ResourceKey)ModRegistries.getRegistryKey(s), key -> key.identifier()).fieldOf("registry").forGetter(data -> data.registry()),
             CONFIG_TYPE_CODEC.optionalFieldOf("config_type", List.of()).forGetter(RegistryModifierData::configTypes),
             NegatableList.listCodec(NbtRequirement.CODEC).optionalFieldOf("matches", new NegatableList<>()).forGetter(RegistryModifierData::matches),
             Identifier.CODEC.listOf().optionalFieldOf("entries", List.of()).forGetter(RegistryModifierData::entries),
             Operation.CODEC.listOf().optionalFieldOf("operations", List.of()).forGetter(data -> data.operations)
-    ).apply(instance, RegistryModifierData::new));
+    ).apply(instance, RegistryModifierData::new)));
 
     public ResourceKey<Registry<T>> registry()
     {   return registry;
@@ -115,7 +115,7 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
     }
 
     @Override
-    public Codec<? extends ConfigData> getCodec()
+    public Codec<RegistryModifierData<?>> getCodec()
     {   return CODEC;
     }
 

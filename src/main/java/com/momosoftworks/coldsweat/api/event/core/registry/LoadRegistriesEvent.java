@@ -63,26 +63,29 @@ public abstract class LoadRegistriesEvent extends Event
      */
     public static class Pre extends LoadRegistriesEvent
     {
-        private Multimap<ResourceKey<Registry<? extends ConfigData>>, RegistryModifierData<?>> modifiers;
+        private final Multimap<ResourceKey<Registry<? extends ConfigData>>, RegistryModifierData<?>> modifiers;
 
         public Pre(RegistryAccess registryAccess,
                    RegistryMultiMap<RegistryHolder<?>, Holder<? extends ConfigData>> registries,
                    Multimap<RegistryHolder<?>, Holder<RegistryModifierData<?>>> modifiers)
         {
             super(registryAccess, registries);
+            ImmutableMultimap.Builder<ResourceKey<Registry<? extends ConfigData>>, RegistryModifierData<?>> builder = ImmutableMultimap.builder();
+            modifiers.forEach((registry, modifier) -> builder.put((ResourceKey) registry.key(), modifier.value()));
+            this.modifiers = builder.build();
         }
 
         /**
          * @return An IMMUTABLE multimap of registry modifiers.
          */
         public Multimap<ResourceKey<Registry<? extends ConfigData>>, RegistryModifierData<?>> getRegistryModifiers()
-        {   return ImmutableMultimap.copyOf(modifiers);
+        {   return modifiers;
         }
     }
 
     /**
      * Fired after Cold Sweat's registries have been gathered and committed to {@link com.momosoftworks.coldsweat.config.ConfigSettings}.<br>
-     * Registry removals have been processed at this point.<br>
+     * Registry removals have been processed, and all other configs have been loaded at this point.<br>
      * <br>
      * <b>Use this event to commit your custom registries.</b>
      */

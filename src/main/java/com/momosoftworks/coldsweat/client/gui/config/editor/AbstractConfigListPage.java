@@ -1,0 +1,370 @@
+package com.momosoftworks.coldsweat.client.gui.config.editor;
+
+import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigTabButton;
+import com.momosoftworks.coldsweat.config.ConfigEntry;
+import com.momosoftworks.coldsweat.config.ConfigEntry.State;
+import com.momosoftworks.coldsweat.core.network.message.EditConfigEntryMessage;
+import com.momosoftworks.coldsweat.core.network.message.EditConfigEntryMessage.Action;
+import com.momosoftworks.coldsweat.data.RegistryHolder;
+import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
+import com.momosoftworks.coldsweat.data.codec.impl.ConfigData.Source;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.core.Registry;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Lists the entries of a {@link RegistryHolder}, which can be edited, added, or removed
+ */
+public abstract class AbstractConfigListPage<T extends ConfigData, E> extends AbstractConfigPage
+{
+    private static final int ROW_HEIGHT = 28;
+    private static final int TOOLTIP_WIDTH = 300;
+    private static final int PAGE_NAME_Y = ConfigTabButton.HEIGHT + 12;
+    private static final int HEADER_Y = PAGE_NAME_Y + 16;
+    private static final int ADD_BUTTON_WIDTH = 80;
+
+    private final RegistryHolder<T> registry;
+    protected final ConfigElementRenderer<E> renderer;
+    private final List<Row<T, E>> rows = new ArrayList<>();
+    // Whether the server hasn't responded to an edit yet
+    private boolean waiting = false;
+    @Nullable
+    private String error = null;
+    private String search = "";
+
+    public AbstractConfigListPage(Screen parentScreen, Component title, RegistryHolder<T> registry, ConfigElementRenderer<E> renderer)
+    {
+        super(parentScreen, title);
+        this.registry = registry;
+        this.renderer = renderer;
+    }
+
+    /**
+     * Displays the entry's most important properties on a single line, using {@link #drawText}
+     */
+    protected abstract void renderSummary(GuiGraphicsExtractor graphics, T data, int x, int y, int maxWidth, int color);
+
+    /**
+     * @return Details that don't fit in the summary
+     */
+    protected List<Component> getTooltip(T data)
+    {   return List.of();
+    }
+
+    /**
+     * Draws text that is cut off if it is too long
+     * @return The X position of the end of the text
+     */
+    protected int drawText(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color)
+    {
+        if (font.width(text) <= maxWidth)
+        {   graphics.text(font, text, x, y, ClientOnlyHelper.legacyTextColor(color));
+            return x + font.width(text);
+        }
+        if (maxWidth >= font.width("..."))
+        {   FormattedText line = FormattedText.composite(font.substrByWidth(text, maxWidth - font.width("...")), FormattedText.of("..."));
+            graphics.text(font, Language.getInstance().getVisualOrder(line), x, y, ClientOnlyHelper.legacyTextColor(color));
+        }
+        return x + maxWidth;
+    }
+
+    /**
+     * @param entry The entry to edit, or null to create a new one
+     */
+    protected abstract Screen createEditor(@Nullable ConfigEntry<T> entry);
+
+    public RegistryHolder<T> getRegistry()
+    {   return registry;
+    }
+
+    @Nullable
+    @Override
+    public Component leftSectionTitle()
+    {   return null;
+    }
+
+    @Nullable
+    @Override
+    public Component rightSectionTitle()
+    {   return null;
+    }
+
+    // The search box takes the place of the titles
+    @Override
+    protected int getSectionTop()
+    {   return HEADER_Y + 38;
+    }
+
+    @Override
+    protected void init()
+    {
+        super.init();
+        this.addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> graphics.centeredText(font, this.title, this.width / 2, PAGE_NAME_Y, ClientOnlyHelper.legacyTextColor(0xFFFFFF)));
+        if (this.minecraft.player == null)
+        {   this.addMessage("no_world", Component.translatable("cold_sweat.config.entries.no_world"));
+            return;
+        }
+        this.addHeader();
+        this.updateRows();
+    }
+
+    // Stays in place while the entries are scrolled
+    private void addHeader()
+    {
+        int left = this.getColumnX(Side.LEFT);
+        int width = this.getColumnWidth();
+        EditBox searchBox = new EditBox(font, left + 1, HEADER_Y + 1, width - ADD_BUTTON_WIDTH - 5, 18, Component.translatable("cold_sweat.config.editor.search"));
+        searchBox.setHint(Component.translatable("cold_sweat.config.editor.search").withStyle(ChatFormatting.DARK_GRAY));
+        searchBox.setValue(search);
+        searchBox.setResponder(text ->
+        {   search = text;
+            this.updateEntries();
+            this.setScroll(Side.LEFT, 0);
+        });
+        this.addRenderableWidget(searchBox);
+
+        Button addButton = new Button.Builder(Component.translatable("cold_sweat.config.entries.add"), button ->
+        {   if (!waiting) this.minecraft.setScreen(this.createEditor(null));
+        }).pos(left + width - ADD_BUTTON_WIDTH, HEADER_Y).size(ADD_BUTTON_WIDTH, 20).build();
+        addButton.active = hasPermission(true);
+        if (!addButton.active)
+        {   addButton.setTooltip(Tooltip.create(Component.translatable("cold_sweat.config.require_op")));
+        }
+        this.addRenderableWidget(addButton);
+    }
+
+    private void updateEntries()
+    {
+        List.copyOf(this.getElements(Side.LEFT)).forEach(element -> this.removeElement(element.id()));
+
+        if (error != null)
+        {   this.addMessage("error", Component.translatable("cold_sweat.config.entries.error", error).withStyle(ChatFormatting.RED));
+        }
+        if (rows.isEmpty())
+        {   this.addMessage("empty", Component.translatable("cold_sweat.config.entries.empty"));
+        }
+        String query = search.toLowerCase(Locale.ROOT).trim();
+        List<Row<T, E>> results = rows.stream().filter(row -> row.searchText().contains(query)).toList();
+        if (results.isEmpty() && !rows.isEmpty())
+        {   this.addMessage("no_results", Component.translatable("cold_sweat.config.entries.no_results"));
+        }
+        results.forEach(this::addRow);
+    }
+
+    private void addMessage(String id, Component message)
+    {
+        List<FormattedCharSequence> lines = font.split(message, this.getColumnWidth());
+        this.addElement(id, Side.LEFT, lines.size() * 10 + 8, (graphics, x, y, width, height, mouseX, mouseY, partialTick) ->
+        {
+            for (int i = 0; i < lines.size(); i++)
+            {   graphics.centeredText(font, lines.get(i), x + width / 2, y + 4 + i * 10, ClientOnlyHelper.legacyTextColor(0xFFFFFF));
+            }
+        });
+    }
+
+    private void addRow(Row<T, E> row)
+    {
+        ConfigEntry<T> entry = row.entry();
+        List<AbstractWidget> buttons = new ArrayList<>();
+        if (hasPermission(true))
+        {
+            boolean isDatapack = entry.data().source() == Source.DATAPACK;
+            if (entry.canEdit())
+            {
+                buttons.add(this.createButton(DELETE_SPRITES, isDatapack ? "disable" : "delete", () -> this.remove(row)));
+                if (isDatapack && entry.state() == State.EDITED)
+                {   buttons.add(this.createButton(DIRECTION_RESET_SPRITES, "reset", () -> this.sendEdit(new EditConfigEntryMessage(Action.RESET, entry))));
+                }
+                buttons.add(this.createButton(EDIT_SPRITES, "edit", () -> this.minecraft.setScreen(this.createEditor(entry))));
+            }
+            else if (isDatapack && entry.state() == State.DISABLED)
+            {   buttons.add(this.createButton(ENABLE_SPRITES, "enable", () -> this.sendEdit(new EditConfigEntryMessage(Action.ENABLE, entry))));
+            }
+        }
+        RowWidget rowWidget = new RowWidget(row);
+        // The row's background is drawn behind the buttons
+        List<AbstractWidget> widgets = new ArrayList<>(List.of(rowWidget));
+        widgets.addAll(buttons);
+        this.addElement("entry", Side.LEFT, ROW_HEIGHT, true, widgets).onResize(width ->
+        {
+            for (int i = 0; i < buttons.size(); i++)
+            {   buttons.get(i).setX(width - 22 * (i + 1) - 1);
+            }
+            rowWidget.setWidth(width - 22 * buttons.size() - 3);
+            rowWidget.panelWidth = width;
+        });
+    }
+
+    private ImageButton createButton(WidgetSprites sprites, String name, Runnable onPress)
+    {
+        Component label = Component.translatable("cold_sweat.config.entries." + name);
+        ImageButton button = new ImageButton(0, 3, 20, 20, sprites, btn ->
+        {   if (!waiting) onPress.run();
+        }, label);
+        button.setTooltip(Tooltip.create(label));
+        return button;
+    }
+
+    private void remove(Row<T, E> row)
+    {
+        Runnable remove = () -> this.sendEdit(new EditConfigEntryMessage(Action.REMOVE, row.entry()));
+        if (row.entry().data().source() == Source.DATAPACK)
+        {   remove.run();
+            return;
+        }
+        this.minecraft.setScreen(new ConfirmScreen(confirmed ->
+        {   this.minecraft.setScreen(this);
+            if (confirmed) remove.run();
+        }, Component.translatable("cold_sweat.config.entries.delete.confirm"), Component.translatable("cold_sweat.config.entries.delete.warning", row.name())));
+    }
+
+    /**
+     * Sends a change to the server, which responds with the new entries
+     */
+    public void sendEdit(EditConfigEntryMessage message)
+    {
+        // Reloading the configs would discard unsaved settings from other tabs
+        ConfigScreen.saveConfig();
+        ClientPacketDistributor.sendToServer(message);
+        this.waiting = true;
+        this.error = null;
+    }
+
+    /**
+     * @param error The reason that an edit failed, if it did
+     */
+    public void onEntriesReceived(@Nullable String error)
+    {
+        this.waiting = false;
+        this.error = error;
+        if (this.minecraft.player != null) this.updateRows();
+    }
+
+    private void updateRows()
+    {
+        this.rows.clear();
+        registry.entries().stream()
+                // User-defined TOML entries keep the order of the config
+                .sorted(Comparator.<ConfigEntry<T>, Source>comparing(entry -> entry.data().source())
+                                  .thenComparing(entry -> entry.data().source() == Source.JSON || entry.data().source() == Source.DATAPACK ? entry.data().sourceId() : ""))
+                .forEach(entry -> rows.add(this.createRow(entry)));
+        this.updateEntries();
+    }
+
+    private Row<T, E> createRow(ConfigEntry<T> entry)
+    {
+        T data = entry.data();
+        Registry<E> elementRegistry = registry.elementRegistry();
+        List<Component> names = new ArrayList<>();
+        registry.<E>getElements(data).forEach(element -> names.add(renderer.getName(element, elementRegistry)),
+                                              element -> names.add(Component.literal("!").append(renderer.getName(element, elementRegistry))));
+        Component name = names.isEmpty() ? Component.translatable("cold_sweat.config.editor.unknown")
+                       : names.size() == 1 ? names.get(0)
+                       : Component.translatable("cold_sweat.config.entries.more", names.get(0), names.size() - 1);
+
+        List<Component> tooltip = new ArrayList<>(names.subList(0, Math.min(names.size(), 8)));
+        if (names.size() > 8)
+        {   tooltip.add(Component.literal("..."));
+        }
+        tooltip.addAll(this.getTooltip(data));
+        tooltip.add((switch (entry.data().source())
+        {   case TOML -> Component.translatable("cold_sweat.config.entries.source.toml");
+            case JSON -> Component.translatable("cold_sweat.config.entries.source.json", entry.data().sourceId());
+            case DATAPACK -> Component.translatable("cold_sweat.config.entries.source.datapack", entry.data().sourceId());
+            case CODE -> Component.translatable("cold_sweat.config.entries.source.code");
+        }).withStyle(ChatFormatting.GRAY));
+        if (entry.state() == State.LOCKED)
+        {   tooltip.add(Component.translatable("cold_sweat.config.entries.source.locked").withStyle(ChatFormatting.RED));
+        }
+        if (!hasPermission(true))
+        {   tooltip.add(Component.translatable("cold_sweat.config.require_op").withStyle(ChatFormatting.RED));
+        }
+        List<E> icons = RegistryHelper.mapBuiltinRegistryTagList(elementRegistry, registry.getElements(data)).stream().filter(Objects::nonNull).toList();
+        // Includes the items or blocks in each tag
+        String searchText = Stream.concat(names.stream().map(Component::getString),
+                                          icons.stream().map(icon -> renderer.getName(icon).getString() + "\n" + elementRegistry.getKey(icon)))
+                                  .collect(Collectors.joining("\n")).toLowerCase(Locale.ROOT);
+        return new Row<>(entry, name, icons, searchText, tooltip.stream().reduce((a, b) -> a.copy().append(CommonComponents.NEW_LINE).append(b)).orElseThrow());
+    }
+
+    private record Row<T extends ConfigData, E>(ConfigEntry<T> entry, Component name, List<E> icons, String searchText, Component tooltip) {}
+
+    private class RowWidget extends AbstractWidget
+    {
+        private final Row<T, E> row;
+        private int panelWidth = 0;
+
+        RowWidget(Row<T, E> row)
+        {
+            super(0, 0, 0, ROW_HEIGHT - 2, row.name);
+            this.row = row;
+            this.active = false;
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+        {
+            // Skip rows that are scrolled out of view
+            if (this.getY() + this.height < getViewTop() || this.getY() > getViewBottom()) return;
+            State state = row.entry.state();
+            boolean disabled = state == State.DISABLED || state == State.LOCKED;
+
+            ConfigPanel.render(graphics, this.getX(), this.getY(), panelWidth, this.height, disabled ? 0.5f : 1f);
+            renderer.render(graphics, row.icons, this.getX() + 5, this.getY() + 5);
+            if (disabled)
+            {   graphics.nextStratum();
+                graphics.fill(this.getX() + 5, this.getY() + 5, this.getX() + 21, this.getY() + 21, 0xA0202020);
+            }
+
+            MutableComponent name = row.name.copy();
+            if (disabled)
+            {   name = Component.empty().append(name.withStyle(ChatFormatting.STRIKETHROUGH)).append(" ").append(Component.translatable("cold_sweat.config.entries.state.disabled"));
+            }
+            else if (state == State.EDITED)
+            {   name.append(" ").append(Component.translatable("cold_sweat.config.entries.state.edited").withStyle(ChatFormatting.YELLOW));
+            }
+            drawText(graphics, name, this.getX() + 27, this.getY() + 4, this.width - 31, disabled ? 0x808080 : 0xFFFFFF);
+            renderSummary(graphics, row.entry.data(), this.getX() + 27, this.getY() + 14, this.width - 31, disabled ? 0x606060 : 0xA0A0A0);
+
+            // Widget tooltips are too narrow for long IDs
+            if (this.isHovered())
+            {   graphics.setTooltipForNextFrame(font.split(row.tooltip, Math.min(TOOLTIP_WIDTH, AbstractConfigListPage.this.width - 20)), mouseX, mouseY);
+            }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput narration)
+        {   this.defaultButtonNarrationText(narration);
+        }
+    }
+}
