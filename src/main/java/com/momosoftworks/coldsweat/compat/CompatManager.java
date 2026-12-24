@@ -68,7 +68,7 @@ public class CompatManager
     private static final boolean CURIOS_LOADED = modLoaded("curios");
     private static final boolean SPIRIT_LOADED = modLoaded("spirit");
     private static final boolean BYG_LOADED = modLoaded("byg");
-    private static final boolean CREATE_LOADED = modLoaded("create", "0.5.1");
+    private static final boolean CREATE_LOADED = modLoaded("create", "v0.3.2");
     private static final boolean ATMOSPHERIC_LOADED = modLoaded("atmospheric");
     private static final boolean ENVIRONMENTAL_LOADED = modLoaded("environmental");
     private static final boolean TERRALITH_LOADED = modLoaded("terralith");
