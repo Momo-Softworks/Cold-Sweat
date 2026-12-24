@@ -1,17 +1,23 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigLabel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.core.network.message.EditConfigEntryMessage;
 import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -33,7 +39,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -275,16 +283,18 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
             this.updatePreview();
             return this.parseTag(target) != null;
         });
-        EditBox textBox = this.createTextBox(Component.translatable("cold_sweat.config.editor.tag"), target.tag, 80, onEdited);
+        ConfigTextBox textBox = this.createTextBox(Component.translatable("cold_sweat.config.editor.tag"), target.tag, 80, onEdited);
         textBox.setHint(Component.translatable("cold_sweat.config.editor.tag").withStyle(ChatFormatting.DARK_GRAY));
         // Unfinished tags are kept when the screen is refreshed
         textBox.setTextColor(onEdited.test(target.tag) ? EditBox.DEFAULT_TEXT_COLOR : 0xFFFF5555);
         textBox.setPosition(3, 3);
+        Button expandButton = this.createExpandButton(textBox, 2);
         Button removeButton = this.createRemoveButton(() -> targets.remove(target));
 
-        this.addElement(id, Side.RIGHT, ConfigPanel.HEIGHT + 2, true, List.of(panel, textBox, removeButton), Component.translatable("cold_sweat.config.editor.tag.desc")).onResize(width ->
+        this.addElement(id, Side.RIGHT, ConfigPanel.HEIGHT + 2, true, List.of(panel, textBox, removeButton, expandButton), Component.translatable("cold_sweat.config.editor.tag.desc")).onResize(width ->
         {   panel.setWidth(width);
-            textBox.setWidth(width - 27);
+            textBox.setWidth(width - 43);
+            expandButton.setX(width - 37);
             removeButton.setX(width - 22);
         });
     }
@@ -383,9 +393,33 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
     /**
      * Adds a text input that prevents the config from being saved while it is invalid
      */
-    protected void addValidatedInput(String id, String translationKey, String value, int width, Predicate<String> onEdited)
+    protected void addValidatedInput(String id, String translationKey, String value, int width, boolean expandable, Predicate<String> onEdited)
     {
-        this.addTextInput(id, Side.LEFT, Component.translatable(translationKey), value, width, this.trackValidity(id, onEdited), Component.translatable(translationKey + ".desc"));
+        this.addTextInput(id, Side.LEFT, Component.translatable(translationKey), value, width, expandable, this.trackValidity(id, onEdited), Component.translatable(translationKey + ".desc"));
+    }
+
+    /**
+     * Adds a validated input for a number or formula
+     */
+    protected <N extends Number> void addValueInput(String id, String translationKey, ValueGetter<N> value, Codec<ValueGetter<N>> codec, int width, Predicate<ValueGetter<N>> onEdited)
+    {
+        String valueText = value.isConstant() ? formatNumber(value.get(Map.of()).doubleValue())
+                         : codec.encodeStart(JsonOps.INSTANCE, value).result().map(JsonElement::getAsString).orElse("");
+        this.addValidatedInput(id, translationKey, valueText, width, true, text ->
+        {
+            boolean isFormula = text.contains("{");
+            JsonElement json = isFormula ? new JsonPrimitive(text) : new JsonPrimitive(parseNumber(text));
+            Optional<ValueGetter<N>> parsed = codec.parse(JsonOps.INSTANCE, json).result();
+            // Integers can't have decimals
+            return parsed.isPresent() && (isFormula || parsed.get().get(Map.of()).doubleValue() == json.getAsDouble()) && onEdited.test(parsed.get());
+        });
+    }
+
+    protected static double parseNumber(String text)
+    {
+        double number = Double.parseDouble(text);
+        if (!Double.isFinite(number)) throw new NumberFormatException(text);
+        return number;
     }
 
     /**
