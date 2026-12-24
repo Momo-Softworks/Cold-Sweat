@@ -39,6 +39,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -123,6 +124,11 @@ public class ProcessEquipmentInsulation
         if (event.getEntity() instanceof LivingEntity entity && !(entity instanceof Player))
         {   ACTIVE_INSTANCES.remove(entity);
         }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event)
+    {   ACTIVE_INSTANCES.removeIf(entity -> entity.level() == event.getLevel());
     }
 
     @SubscribeEvent
