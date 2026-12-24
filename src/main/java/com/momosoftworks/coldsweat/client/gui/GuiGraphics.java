@@ -4,6 +4,7 @@ import java.util.Arrays;
 import net.minecraft.client.MainWindow;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.AbstractGui;
@@ -18,6 +19,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.fml.client.gui.GuiUtils;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -26,6 +29,8 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 public class GuiGraphics
 {
+    private static final Deque<int[]> SCISSOR_STACK = new ArrayDeque<>();
+
     private final MatrixStack poseStack;
 
     public GuiGraphics(MatrixStack poseStack)
@@ -48,16 +53,33 @@ public class GuiGraphics
     {   RenderSystem.color4f(red, green, blue, alpha);
     }
 
+    /**
+     * Regions can be nested, in which case only their intersection is visible
+     */
     public void enableScissor(int minX, int minY, int maxX, int maxY)
     {
-        MainWindow window = Minecraft.getInstance().getWindow();
-        double scale = window.getGuiScale();
-        RenderSystem.enableScissor((int) (minX * scale), (int) (window.getHeight() - maxY * scale),
-                                   Math.max(0, (int) ((maxX - minX) * scale)), Math.max(0, (int) ((maxY - minY) * scale)));
+        int[] outer = SCISSOR_STACK.peek();
+        SCISSOR_STACK.push(outer == null ? new int[] {minX, minY, maxX, maxY}
+                                         : new int[] {Math.max(minX, outer[0]), Math.max(minY, outer[1]), Math.min(maxX, outer[2]), Math.min(maxY, outer[3])});
+        applyScissor();
     }
 
     public void disableScissor()
-    {   RenderSystem.disableScissor();
+    {   SCISSOR_STACK.poll();
+        applyScissor();
+    }
+
+    private static void applyScissor()
+    {
+        int[] region = SCISSOR_STACK.peek();
+        if (region == null)
+        {   RenderSystem.disableScissor();
+            return;
+        }
+        MainWindow window = Minecraft.getInstance().getWindow();
+        double scale = window.getGuiScale();
+        RenderSystem.enableScissor((int) (region[0] * scale), (int) (window.getHeight() - region[3] * scale),
+                                   Math.max(0, (int) ((region[2] - region[0]) * scale)), Math.max(0, (int) ((region[3] - region[1]) * scale)));
     }
 
     public void fill(int minX, int minY, int maxX, int maxY, int color)
@@ -114,6 +136,24 @@ public class GuiGraphics
 
     public void drawCenteredString(FontRenderer font, IReorderingProcessor text, int x, int y, int color)
     {   this.drawString(font, text, x - font.width(text) / 2, y, color);
+    }
+
+    /**
+     * Draws centered text, which scrolls back and forth if it doesn't fit
+     */
+    public void drawScrollingString(FontRenderer font, ITextComponent text, int minX, int minY, int maxX, int maxY, int color)
+    {
+        int y = (minY + maxY - 9) / 2 + 1;
+        int overflow = font.width(text) - (maxX - minX);
+        if (overflow <= 0)
+        {   this.drawCenteredString(font, text, (minX + maxX) / 2, y, color);
+            return;
+        }
+        double period = Math.max(overflow * 0.5, 3);
+        double progress = Math.sin(Math.PI / 2 * Math.cos(Math.PI * 2 * (Util.getMillis() / 1000.0) / period)) / 2 + 0.5;
+        this.enableScissor(minX, minY, maxX, maxY);
+        this.drawString(font, text, minX - (int) (progress * overflow), y, color);
+        this.disableScissor();
     }
 
     public void blit(int x, int y, int z, int width, int height, TextureAtlasSprite sprite)

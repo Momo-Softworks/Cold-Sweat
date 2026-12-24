@@ -1,0 +1,122 @@
+package com.momosoftworks.coldsweat.client.gui.config.editor;
+
+import com.momosoftworks.coldsweat.client.gui.tooltip.Tooltip;
+import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
+import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
+import com.momosoftworks.coldsweat.client.event.TooltipHandler;
+import com.momosoftworks.coldsweat.client.gui.tooltip.ClientConditionalTooltip;
+import com.momosoftworks.coldsweat.client.gui.tooltip.ClientInsulationTooltip;
+import com.momosoftworks.coldsweat.client.gui.tooltip.Icon;
+import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
+import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
+import com.momosoftworks.coldsweat.util.math.CSMath;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Displays insulation in the config menu the same way as it appears on items
+ */
+public class InsulationTooltipRenderer
+{
+    public static final int MAX_CELLS = 5;
+
+    /**
+     * @return The combined attributes, immunities, and damage multipliers of the insulation
+     */
+    public static List<Tooltip> getEffects(List<ConfiguredInsulation> insulation, ItemStack stack)
+    {
+        AttributeModifierMap attributes = new AttributeModifierMap();
+        Map<ResourceLocation, Double> immunities = new LinkedHashMap<>();
+        Map<InsulationTypeData.DamageTypeKey, Double> damage = new LinkedHashMap<>();
+        for (ConfiguredInsulation configured : insulation)
+        {
+            InsulationContext context = new InsulationContext(Minecraft.getInstance().player, stack, null, null, configured.createInstance());
+            attributes.putAll(context.getAttributeModifiers());
+            context.getModifierImmunities().forEach((id, immunity) -> immunities.merge(id, immunity, Double::sum));
+            context.getDamageMultiplierOffsets().forEach((type, offset) -> damage.merge(type, offset, Double::sum));
+        }
+        List<ITextComponent> lines = new ArrayList<>();
+        TooltipHandler.addModifierTooltipLines(lines, attributes, false, false);
+        TooltipHandler.addImmunityTooltipLines(lines, immunities, false, false);
+        TooltipHandler.addDamageMultiplierTooltipLines(lines, damage, false, false);
+
+        List<Tooltip> components = new ArrayList<>();
+        lines.forEach(line -> components.add(new ClientConditionalTooltip(line, Minecraft.getInstance().font, false, Icon.INSULATION.get())));
+        return components;
+    }
+
+    public static int getWidth(List<Tooltip> tooltip, FontRenderer font)
+    {   return tooltip.stream().mapToInt(component -> component.getWidth(font)).max().orElse(0);
+    }
+
+    public static int getHeight(List<Tooltip> tooltip)
+    {   return tooltip.stream().mapToInt(Tooltip::getHeight).sum();
+    }
+
+    public static void render(GuiGraphics graphics, FontRenderer font, List<Tooltip> tooltip, int x, int y, int width)
+    {
+        graphics.renderTooltipBackground(x, y, width, getHeight(tooltip), 0);
+        for (Tooltip component : tooltip)
+        {
+            component.renderText(font, x, y, graphics.pose(), Minecraft.getInstance().getItemRenderer(), 0);
+            component.renderImage(font, x, y, graphics.pose(), Minecraft.getInstance().getItemRenderer(), 0);
+            y += component.getHeight();
+        }
+        graphics.flush();
+    }
+
+    /**
+     * Displays cells of insulation in a row, or as a total if there are too many or they are larger than 1
+     * @return The width of the cells
+     */
+    public static int renderCells(GuiGraphics graphics, FontRenderer font, ConfiguredInsulation insulation, int count, int x, int y, int size)
+    {
+        if (count == 1 && !insulation.isRendered())
+        {   renderIcon(graphics, insulation, x, y, size);
+            return size;
+        }
+        if (count > MAX_CELLS || Math.abs(insulation.getAmount()) > 1 || !insulation.isRendered())
+        {
+            double total = insulation.getAmount() * count;
+            String text = "x" + AbstractElementConfigPage.formatNumber(CSMath.truncate(Math.abs(total), 2));
+            renderIcon(graphics, insulation.withAmount(total), x, y, size);
+            graphics.drawString(font, text, x + size + 3, y + (size - font.lineHeight) / 2 + 1, 0xA0A0A0);
+            return size + 3 + font.width(text);
+        }
+        for (int i = 0; i < count; i++)
+        {   renderIcon(graphics, insulation, x + i * size, y, size);
+        }
+        return count * size;
+    }
+
+    public static void renderIcon(GuiGraphics graphics, ConfiguredInsulation insulation, int x, int y, int size)
+    {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        if (insulation.isRendered())
+        {   float scale = (float) size / ClientInsulationTooltip.CELL_WIDTH;
+            graphics.pose().scale(scale, scale, 1);
+            ClientInsulationTooltip.renderCell(graphics, 0, 0, insulation.createInstance(), new ItemStack(Items.LEATHER_CHESTPLATE));
+        }
+        // Types that aren't shown in tooltips might not have a texture
+        else
+        {   Icon icon = Icon.INSULATION.get();
+            // Round down to a half pixel, and center the icon
+            float scale = size * 2 / icon.width() / 2f;
+            graphics.pose().translate((size - icon.width() * scale) / 2, (size - icon.height() * scale) / 2, 0);
+            graphics.pose().scale(scale, scale, 1);
+            icon.render(graphics, 0, 0, 0);
+        }
+        graphics.pose().popPose();
+    }
+}

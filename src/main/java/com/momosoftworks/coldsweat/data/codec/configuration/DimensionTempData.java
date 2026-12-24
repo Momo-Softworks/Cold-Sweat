@@ -43,7 +43,7 @@ public class DimensionTempData extends ConfigData
     {   this(new NegatableList<>(dimension), min, max, units, isOffset);
     }
 
-    public static final Codec<DimensionTempData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<DimensionTempData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             ConfigHelper.dynamicListCodec(Registry.DIMENSION_TYPE_REGISTRY).fieldOf("dimensions").forGetter(DimensionTempData::dimensions),
             Codec.mapEither(ExtraCodecs.DOUBLE.fieldOf("temperature"),
                             ExtraCodecs.DOUBLE.fieldOf("min_temp"))

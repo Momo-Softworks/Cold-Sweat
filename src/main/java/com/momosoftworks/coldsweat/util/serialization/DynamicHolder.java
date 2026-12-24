@@ -13,6 +13,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraftforge.fml.common.thread.EffectiveSide;
 
+import javax.annotation.Nullable;
 import java.util.function.*;
 
 /**
@@ -100,6 +101,18 @@ public class DynamicHolder<T> implements Supplier<T>
         holder.saver = (val, registryAccess) -> saver.accept(val);
         holder.codec = codec;
         holder.syncType = syncType;
+        return holder;
+    }
+
+    /**
+     * Creates a value holder that is filled from registry entries, which are synced instead of the value itself.
+     * @param codec Only used to display the value. May be null.
+     */
+    public static <T> DynamicHolder<T> createFromRegistry(ResourceLocation name, Supplier<T> valueCreator, Loader<T> loader, @Nullable Codec<T> codec, boolean requireRegistries)
+    {
+        DynamicHolder<T> holder = new DynamicHolder<>(name, valueCreator, loader);
+        holder.codec = codec;
+        holder.requireRegistries = requireRegistries;
         return holder;
     }
 

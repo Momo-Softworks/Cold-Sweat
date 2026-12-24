@@ -5,6 +5,8 @@ import net.minecraft.tags.ITagCollection;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.Registry;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import java.util.Arrays;
 import java.util.List;
@@ -32,6 +34,10 @@ public final class TagKey<T> implements ITag.INamedTag<T>
      */
     public static <T> ResourceLocation getLocation(RegistryKey<Registry<T>> registry, ITag<T> tag)
     {   return tag instanceof INamedTag ? ((INamedTag<T>) tag).getName() : ConfigHelper.getTagsForRegistry(registry).getIdOrThrow(tag);
+    }
+
+    public static <T extends IForgeRegistryEntry<T>> ResourceLocation getLocation(IForgeRegistry<T> registry, ITag<T> tag)
+    {   return getLocation(RegistryKey.createRegistryKey(registry.getRegistryName()), tag);
     }
 
     @Override

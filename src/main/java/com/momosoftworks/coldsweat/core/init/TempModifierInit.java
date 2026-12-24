@@ -3,16 +3,10 @@ package com.momosoftworks.coldsweat.core.init;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.registry.BlockTempRegisterEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
-import com.momosoftworks.coldsweat.api.registry.BlockTempRegistry;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.*;
 import com.momosoftworks.coldsweat.api.temperature.modifier.*;
 import com.momosoftworks.coldsweat.compat.CompatManager;
-import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
-import com.momosoftworks.coldsweat.config.spec.WorldSettingsConfig;
-import com.momosoftworks.coldsweat.data.ModRegistries;
-import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
-import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.block.Block;
@@ -30,7 +24,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.List;
 
 @Mod.EventBusSubscriber
 public class TempModifierInit
@@ -47,20 +40,6 @@ public class TempModifierInit
         {
             ColdSweat.LOGGER.error("Registering BlockTemps failed!");
             throw e;
-        }
-    }
-
-    public static void buildBlockConfigs()
-    {
-        // Auto-generate BlockTemps from config
-        List<BlockTempData> blockTemps = ConfigHelper.parseTomlEntries(WorldSettingsConfig.BLOCK_TEMPERATURES.get(), BlockTempData.TOML_CODEC, "block temp");
-        // Handle entries removed by configs
-        ConfigLoadingHandler.modifyEntries(blockTemps, ModRegistries.BLOCK_TEMP_DATA);
-
-        for (BlockTempData blockConfig : blockTemps)
-        {
-            BlockTemp blockTemp = new ConfiguredBlockTemp(blockConfig);
-            BlockTempRegistry.register(blockTemp);
         }
     }
 

@@ -6,14 +6,13 @@ import com.momosoftworks.coldsweat.api.annotation.Internal;
 import com.momosoftworks.coldsweat.compat.CompatManager;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
-import com.momosoftworks.coldsweat.util.serialization.StringRepresentable;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
+import com.momosoftworks.coldsweat.util.serialization.StringRepresentable;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 public abstract class ConfigData
 {
@@ -21,10 +20,13 @@ public abstract class ConfigData
     protected Type configType = Type.JSON;
     protected NegatableList<String> requiredMods;
     protected RegistryKey registryKey;
+    protected Source source = Source.CODE;
+    protected String sourceId = "";
 
     public static final Codec<NegatableList<String>> REQUIRED_MODS_CODEC = NegatableList.listCodec(Codec.STRING, true);
     public static final Codec<UUID> UUID_CODEC = Codec.STRING.xmap(UUID::fromString, UUID::toString);
     public static final Codec<Type> TYPE_CODEC = Type.CODEC;
+    public static final Codec<Source> SOURCE_CODEC = ExtraCodecs.enumIgnoreCase(Source.values());
 
     public ConfigData(NegatableList<String> requiredMods, Type configType, UUID id)
     {   this.requiredMods = requiredMods;
@@ -36,48 +38,81 @@ public abstract class ConfigData
     {   this.requiredMods = requiredMods;
     }
 
+    /**
+     * @return The codec for this config as it is written in a file
+     */
     public abstract <T> Codec<T> getCodec();
 
-    protected static <T extends ConfigData> Codec<T> createCodec(MapCodec<T> child)
+    /**
+     * Adds the properties that all configs have
+     */
+    protected static <T extends ConfigData> Codec<T> createCodec(Codec<T> codec)
     {
-        return new MapCodec<T>()
+        return new Codec<T>()
         {
             @Override
-            public <O> RecordBuilder<O> encode(T input, DynamicOps<O> ops, RecordBuilder<O> prefix)
+            public <O> DataResult<O> encode(T input, DynamicOps<O> ops, O prefix)
             {
-                RecordBuilder<O> builder = child.encode(input, ops, prefix);
-                builder.add("required_mods", input.requiredMods(), REQUIRED_MODS_CODEC)
-                       .add("config_type", input.configType(), TYPE_CODEC)
-                       .add("id", input.uuid(), UUID_CODEC);
-                if (input.registryKey != null)
-                {   builder.add("registry_name", input.registryKey.getRegistryName(), ResourceLocation.CODEC);
-                    builder.add("registry_key", input.registryKey.location(), ResourceLocation.CODEC);
-                }
-                return builder;
+                DataResult<O> result = codec.encode(input, ops, prefix);
+                if (input.requiredMods().isEmpty()) return result;
+                return result.flatMap(encoded -> REQUIRED_MODS_CODEC.encodeStart(ops, input.requiredMods())
+                                                                    .flatMap(mods -> ops.mergeToMap(encoded, ops.createString("required_mods"), mods)));
             }
 
             @Override
-            public <O> DataResult<T> decode(DynamicOps<O> ops, MapLike<O> input)
+            public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input)
             {
-                return child.decode(ops, input).flatMap(instance ->
+                return codec.decode(ops, input).flatMap(result -> ops.getMap(input).map(map ->
+                {   result.getFirst().requiredMods = decodeFromMap("required_mods", ops, map, REQUIRED_MODS_CODEC, new NegatableList<>());
+                    return result;
+                }));
+            }
+        };
+    }
+
+    /**
+     * Adds information that isn't part of the config itself, for sending it to the client
+     */
+    public static <T extends ConfigData> Codec<T> createStreamCodec(Codec<T> codec)
+    {
+        return new Codec<T>()
+        {
+            @Override
+            public <O> DataResult<O> encode(T input, DynamicOps<O> ops, O prefix)
+            {
+                RecordBuilder<O> metadata = ops.mapBuilder()
+                        .add("config_type", input.configType(), TYPE_CODEC)
+                        .add("id", input.uuid(), UUID_CODEC)
+                        .add("source", input.source(), SOURCE_CODEC)
+                        .add("source_id", input.sourceId(), Codec.STRING);
+                input.registryKey().ifPresent(key ->
                 {
-                    instance.requiredMods = decodeFromMap("required_mods", ops, input, REQUIRED_MODS_CODEC, new NegatableList<>());
-                    instance.configType = decodeFromMap("config_type", ops, input, TYPE_CODEC, Type.JSON);
-                    instance.id = decodeFromMap("id", ops, input, UUID_CODEC, null);
-                    ResourceLocation registry = decodeFromMap("registry_name", ops, input, ResourceLocation.CODEC, null);
-                    ResourceLocation key = decodeFromMap("registry_key", ops, input, ResourceLocation.CODEC, null);
+                    metadata.add("registry_name", key.getRegistryName(), ResourceLocation.CODEC);
+                    metadata.add("registry_key", key.location(), ResourceLocation.CODEC);
+                });
+                return codec.encode(input, ops, prefix).flatMap(encoded -> metadata.build(ops.empty())
+                                                       .flatMap(built -> ops.mergeToMap(encoded, ops.createString("metadata"), built)));
+            }
+
+            @Override
+            public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input)
+            {
+                return codec.decode(ops, input).flatMap(result -> ops.get(input, "metadata").flatMap(ops::getMap).map(metadata ->
+                {
+                    T instance = result.getFirst();
+                    instance.configType = decodeFromMap("config_type", ops, metadata, TYPE_CODEC, Type.JSON);
+                    instance.id = decodeFromMap("id", ops, metadata, UUID_CODEC, null);
+                    instance.source = decodeFromMap("source", ops, metadata, SOURCE_CODEC, Source.CODE);
+                    instance.sourceId = decodeFromMap("source_id", ops, metadata, Codec.STRING, "");
+                    ResourceLocation registry = decodeFromMap("registry_name", ops, metadata, ResourceLocation.CODEC, null);
+                    ResourceLocation key = decodeFromMap("registry_key", ops, metadata, ResourceLocation.CODEC, null);
                     if (registry != null && key != null)
                     {   instance.registryKey = RegistryKey.create(RegistryKey.createRegistryKey(registry), key);
                     }
-                    return DataResult.success(instance);
-                });
+                    return result;
+                }));
             }
-
-            @Override
-            public <O> Stream<O> keys(DynamicOps<O> ops)
-            {   return Stream.of("required_mods", "config_type", "id").map(ops::createString);
-            }
-        }.codec();
+        };
     }
 
     private static <T, O> T decodeFromMap(String key, DynamicOps<O> ops, MapLike<O> input, Codec<T> codec, T defaultValue)
@@ -105,6 +140,48 @@ public abstract class ConfigData
 
     public <T> Optional<RegistryKey<T>> registryKey()
     {   return Optional.ofNullable((RegistryKey<T>) registryKey);
+    }
+
+    /**
+     * @return The ID of this entry, or null if it isn't from a mod's data
+     */
+    @Nullable
+    public ResourceLocation registryId()
+    {   return registryKey != null ? registryKey.location() : null;
+    }
+
+    /**
+     * @return Where this was defined
+     */
+    public Source source()
+    {   return source;
+    }
+
+    /**
+     * @return Identifies this within its {@link #source()}:<br>
+     * - TOML: the ID of the setting, and the index in its list<br>
+     * - JSON: the path of the file, relative to the registry's config folder<br>
+     * - DATAPACK: the registry key
+     */
+    public String sourceId()
+    {   return sourceId;
+    }
+
+    @Internal
+    public void setSource(Source source, String sourceId)
+    {   this.source = source;
+        this.sourceId = sourceId;
+    }
+
+    /**
+     * Copies the information that isn't part of the config itself
+     */
+    @Internal
+    public void copyMetadata(ConfigData other)
+    {   this.configType = other.configType();
+        this.id = other.uuid();
+        this.registryKey = other.registryKey;
+        this.setSource(other.source(), other.sourceId());
     }
 
     @Internal
@@ -136,6 +213,27 @@ public abstract class ConfigData
     {
         return obj instanceof ConfigData
                 && ((ConfigData) obj).requiredMods().equals(this.requiredMods());
+    }
+
+    // Ordered as they appear in the config menu
+    public enum Source implements StringRepresentable
+    {
+        TOML("toml"),
+        JSON("json"),
+        // Includes datapack entries that are overridden by a file in the config folder
+        DATAPACK("datapack"),
+        CODE("code");
+
+        private final String name;
+
+        Source(String name)
+        {   this.name = name;
+        }
+
+        @Override
+        public String getSerializedName()
+        {   return name;
+        }
     }
 
     public enum Type implements StringRepresentable

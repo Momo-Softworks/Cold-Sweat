@@ -4,6 +4,7 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.momosoftworks.coldsweat.client.event.HearthDebugRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
+import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.Minecraft;
@@ -23,6 +24,7 @@ import net.minecraft.world.GameType;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
+import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 
@@ -50,6 +52,15 @@ public class ClientOnlyHelper
 
     public static void openConfigScreen()
     {   ConfigScreen.open(Minecraft.getInstance().screen);
+    }
+
+    public static void updateConfigEntries(@Nullable String error)
+    {
+        if (Minecraft.getInstance().screen instanceof AbstractConfigListPage)
+        {
+            AbstractConfigListPage<?, ?> page = (AbstractConfigListPage<?, ?>) Minecraft.getInstance().screen;
+            page.onEntriesReceived(error);
+        }
     }
 
     public static PlayerEntity getClientPlayer()

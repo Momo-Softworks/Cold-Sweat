@@ -48,7 +48,7 @@ public class FoodData extends ConfigData implements RequirementHolder
         this(item, temperature, duration, stackLimit, entityRequirement, modifiers, new NegatableList<>());
     }
 
-    public static final Codec<FoodData> CODEC = createCodec(RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<FoodData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             NegatableList.codec(ItemRequirement.CODEC).optionalFieldOf("item", new NegatableList<>()).forGetter(FoodData::item),
             ValueGetter.optionalFieldCodec("temperature", ExtraCodecs.DOUBLE, 0.0).forGetter(FoodData::temperature),
             ValueGetter.optionalFieldCodec("duration", Codec.INT, 0).forGetter(FoodData::duration),

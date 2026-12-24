@@ -1,15 +1,15 @@
 package com.momosoftworks.coldsweat.util.serialization;
 
 import com.mojang.datafixers.util.Either;
-import com.momosoftworks.coldsweat.data.ModRegistries;
-import com.momosoftworks.coldsweat.data.RegistryHolder;
-import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
+import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ITag;
 import net.minecraft.util.RegistryKey;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.EntityType;
+import net.minecraft.item.Item;
 import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.util.registry.Registry;
 import net.minecraftforge.api.distmarker.Dist;
@@ -22,7 +22,6 @@ import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class RegistryHelper
 {
@@ -83,20 +82,14 @@ public class RegistryHelper
     {   return mapTaggableList(new NegatableList<>(eitherList));
     }
 
-    public static ResourceLocation getKey(ConfigData object)
-    {
-        for (RegistryHolder<?> registry : ModRegistries.getRegistries().values())
-        {
-            if (registry.type().isInstance(object))
-            {
-                for (Map.Entry<ResourceLocation, ?> entry : registry.data().entrySet())
-                {
-                    if (entry.getValue() == object)
-                    {   return entry.getKey();
-                    }
-                }
-            }
-        }
-        return new ResourceLocation("unknown");
+    /**
+     * @return The items that the requirements could apply to. Exclusions are ignored if they have other conditions
+     */
+    public static List<Item> getItems(NegatableList<ItemRequirement> requirements)
+    {   return mapTaggableList(requirements.flatten(ItemRequirement::items));
+    }
+
+    public static List<EntityType<?>> getEntities(NegatableList<EntityRequirement> requirements)
+    {   return mapTaggableList(requirements.flatten(EntityRequirement::entities));
     }
 }

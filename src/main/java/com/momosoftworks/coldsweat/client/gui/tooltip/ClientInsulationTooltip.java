@@ -100,8 +100,11 @@ public class ClientInsulationTooltip extends Tooltip
             {   extraCells += cells;
             }
             // Curios don't occupy slots
-            else if (data.slot() != Insulation.Slot.CURIO && cells != data.slots())
-            {   overflow = true;
+            else if (data.slot() != Insulation.Slot.CURIO)
+            {
+                // Cells above 1 don't fit in their slot, even if hidden cells make the total match
+                boolean hasLargeCell = !data.fixedSlots().isPresent() && data.insulation().stream().anyMatch(insul -> insul.isRendered() && Math.abs(insul.getAmount()) > 1);
+                overflow |= cells != data.slots() || hasLargeCell;
             }
             usedSlots += data.slots();
         }
@@ -138,6 +141,10 @@ public class ClientInsulationTooltip extends Tooltip
             graphics.fill(x - 1, y + 2, x + 8, y + 3, depth, 0xFFF63232);
             graphics.fill(x, y + 3, x + 9, y + 4, depth, 0xFFF63232);
         }
+    }
+
+    public static void renderCell(GuiGraphics graphics, int x, int y, Insulation insulation, ItemStack stack)
+    {   renderCell(graphics, x, y, Cell.of(insulation, null), stack);
     }
 
     static void renderCell(GuiGraphics graphics, int x, int y, Cell cell, ItemStack stack)

@@ -6,7 +6,7 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.ItemRenderer;
 import net.minecraft.util.text.Color;
-import net.minecraft.util.text.IFormattableTextComponent;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -15,12 +15,12 @@ import java.util.Optional;
 @OnlyIn(Dist.CLIENT)
 public class ClientConditionalTooltip extends Tooltip
 {
-    IFormattableTextComponent original;
+    ITextComponent original;
     FontRenderer font;
     boolean strikethrough;
     Icon icon;
 
-    public ClientConditionalTooltip(IFormattableTextComponent original, FontRenderer font, boolean strikethrough, Icon icon)
+    public ClientConditionalTooltip(ITextComponent original, FontRenderer font, boolean strikethrough, Icon icon)
     {   this.original = original;
         this.font = font;
         this.strikethrough = strikethrough;

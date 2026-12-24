@@ -40,13 +40,13 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
     private static final Codec<List<ConfigData.Type>> CONFIG_TYPE_CODEC = Codec.either(ConfigData.Type.CODEC, ConfigData.Type.CODEC.listOf())
                                                                           .xmap(either -> either.map(Arrays::asList, r -> r), Either::right);
 
-    public static final Codec<RegistryModifierData<?>> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final Codec<RegistryModifierData<?>> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.xmap(s -> (RegistryKey)ModRegistries.getRegistryKey(s), key -> key.location()).fieldOf("registry").forGetter(data -> data.registry()),
             CONFIG_TYPE_CODEC.optionalFieldOf("config_type", Arrays.asList()).forGetter(RegistryModifierData::configTypes),
             NegatableList.listCodec(NbtRequirement.CODEC).optionalFieldOf("matches", new NegatableList<>()).forGetter(RegistryModifierData::matches),
             ResourceLocation.CODEC.listOf().optionalFieldOf("entries", Arrays.asList()).forGetter(RegistryModifierData::entries),
             Operation.CODEC.listOf().optionalFieldOf("operations", Arrays.asList()).forGetter(data -> data.operations)
-    ).apply(instance, RegistryModifierData::new));
+    ).apply(instance, RegistryModifierData::new)));
 
     public RegistryKey<Registry<T>> registry()
     {   return registry;
@@ -75,6 +75,10 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
         if (!checkType(object))
         {   return false;
         }
+        // Check if object ID is in the entries list
+        if (object.registryId() != null && entries.contains(object.registryId()))
+        {   return true;
+        }
         if (matches.isEmpty()) return false;
         Optional<INBT> serializedOpt = object.getCodec().encodeStart(NBTDynamicOps.INSTANCE, object).result();
         return serializedOpt.map(serialized ->
@@ -98,7 +102,7 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
     }
 
     @Override
-    public Codec<? extends ConfigData> getCodec()
+    public Codec<RegistryModifierData<?>> getCodec()
     {   return CODEC;
     }
 
