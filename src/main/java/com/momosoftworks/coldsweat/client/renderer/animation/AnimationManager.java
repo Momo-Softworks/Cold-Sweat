@@ -2,6 +2,7 @@ package com.momosoftworks.coldsweat.client.renderer.animation;
 
 import com.momosoftworks.coldsweat.client.renderer.model.PartPose;
 import com.momosoftworks.coldsweat.util.math.CSMath;
+import com.google.common.collect.MapMaker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.model.ModelRenderer;
 import net.minecraft.entity.Entity;
@@ -19,9 +20,9 @@ public class AnimationManager
 {
     static Field CHILDREN_FIELD = null;
 
-    public static Map<Entity, Float> ANIMATION_TIMERS = new ConcurrentHashMap<>();
+    public static Map<Entity, Float> ANIMATION_TIMERS = new MapMaker().weakKeys().makeMap();
     static HashMap<EntityType<?>, Map<String, PartPose>> DEFAULT_POSES = new HashMap<>();
-    static Map<Entity, Map<String, PartPose>> ANIMATION_STATES = new ConcurrentHashMap<>();
+    static Map<Entity, Map<String, PartPose>> ANIMATION_STATES = new MapMaker().weakKeys().makeMap();
 
     static
     {

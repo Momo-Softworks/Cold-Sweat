@@ -57,6 +57,15 @@ public class SidedCapabilityCache<C, K extends ICapabilityProvider> extends Capa
     }
 
     @Override
+    public void removeIf(Predicate<K> predicate)
+    {
+        if (EffectiveSide.get().isClient())
+        {   clientCache.removeIf(predicate);
+        }
+        else super.removeIf(predicate);
+    }
+
+    @Override
     public void ifPresent(K key, Consumer<LazyOptional<C>> consumer)
     {
         if (EffectiveSide.get().isClient())
