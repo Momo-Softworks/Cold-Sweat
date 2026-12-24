@@ -728,7 +728,7 @@ public abstract class WorldHelper
         BiomeTempData biomeTempData = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome);
         // No config for this biome
         if (biomeTempData == null)
-        {   return defaultWaterTemp;
+        {   return defaultWaterTemp - biomeTemp;
         }
         // Use configured water temp for biome
         Optional<Double> waterTempOpt = biomeTempData.getWaterTemp();
