@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.util.math;
 
-import java.util.IdentityHashMap;
+import com.google.common.collect.MapMaker;
+
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -8,7 +9,8 @@ import java.util.function.Predicate;
 
 public class MappedCache<K, V>
 {
-    protected final Map<K, V> cache = new IdentityHashMap<>();
+    // Compares keys by identity, and doesn't keep them from being garbage-collected
+    protected final Map<K, V> cache = new MapMaker().weakKeys().makeMap();
     protected final Predicate<K> invalidator;
     protected final Function<K, V> getter;
 
