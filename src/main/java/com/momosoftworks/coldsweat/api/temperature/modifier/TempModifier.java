@@ -236,6 +236,14 @@ public abstract class TempModifier
     {   this.changed = false;
     }
 
+    /**
+     * @return true if these TempModifiers are registered under the same ID.<br>
+     * Override this if multiple TempModifiers are registered with the same class.
+     */
+    public boolean isSameType(TempModifier other)
+    {   return this.getClass() == other.getClass();
+    }
+
     public ResourceLocation getID()
     {   return TempModifierRegistry.getKey(this);
     }
@@ -244,7 +252,7 @@ public abstract class TempModifier
     public boolean equals(Object obj)
     {
         return obj instanceof TempModifier mod
-            && this.getClass().equals(mod.getClass())
+            && this.isSameType(mod)
             && mod.getNBT().equals(this.getNBT());
     }
 
