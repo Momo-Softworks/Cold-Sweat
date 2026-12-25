@@ -529,7 +529,7 @@ public class TooltipHandler
                     {
                         if (!hasAttributes)
                         {   hasAttributes = true;
-                            unmetLabelIndex = i;
+                            unmetLabelIndex = i > 0 && elements.get(i - 1).getString().isEmpty() ? i - 1 : i;
                         }
                         foundUnmetAttribute = false;
                     }
@@ -561,29 +561,25 @@ public class TooltipHandler
     private static void addUnmetRequirementHints(List<ITextComponent> elements, int unmetLabelIndex, List<InsulatorData> allUnmetInsulation)
     {
         boolean addedUnmetLabel = false;
-        int hintIndex = 0;
-        for (; hintIndex < allUnmetInsulation.size(); hintIndex++)
+        for (InsulatorData unmetInsulator : allUnmetInsulation)
         {
-            InsulatorData unmetInsulator = allUnmetInsulation.get(hintIndex);
             Optional<InsulatorData.HintText> hint = unmetInsulator.hint();
             if (hint.isPresent())
             {
                 if (!addedUnmetLabel)
                 {
                     IFormattableTextComponent unmetAttributesTooltip = new TranslationTextComponent("tooltip.cold_sweat.unmet_attributes").withStyle(TextFormatting.RED);
-                    addTooltip(unmetLabelIndex, new ClientConditionalTooltip(unmetAttributesTooltip, Minecraft.getInstance().font, false, Icon.INSULATION.get()), elements);
+                    elements.add(unmetLabelIndex++, new StringTextComponent("")); // Add blank space above the first tooltip line
+                    addTooltip(unmetLabelIndex++, new ClientConditionalTooltip(unmetAttributesTooltip, Minecraft.getInstance().font, false, Icon.INSULATION.get()), elements);
                     addedUnmetLabel = true;
                 }
                 IFormattableTextComponent hintText = hint.get().getText();
                 if (!hintText.getString().isEmpty())
                 {
                     hintText.setStyle(hintText.getStyle().withColor(Color.fromRgb(7561572)));
-                    addTooltip(unmetLabelIndex + hintIndex + 1, new ClientConditionalTooltip(hintText, Minecraft.getInstance().font, true, Icon.INSULATION.get()), elements);
+                    addTooltip(unmetLabelIndex++, new ClientConditionalTooltip(hintText, Minecraft.getInstance().font, true, Icon.INSULATION.get()), elements);
                 }
             }
-        }
-        if (addedUnmetLabel)
-        {   elements.add(unmetLabelIndex + hintIndex + 1, new StringTextComponent(""));
         }
     }
 
