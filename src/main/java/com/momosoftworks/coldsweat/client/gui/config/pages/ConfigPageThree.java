@@ -76,10 +76,10 @@ public class ConfigPageThree extends AbstractConfigPage
                        },
                        false, false, true, Component.translatable("cold_sweat.config.animate_soulspring_lamp.desc"));
 
-        // Enable Grace Period
+        // Grace Period Mode
         this.addButton("grace_toggle", Side.RIGHT,
-                       () -> getToggleButtonText(Component.translatable("cold_sweat.config.grace_period.name"), ConfigSettings.GRACE_ENABLED.get()),
-                       button -> ConfigSettings.GRACE_ENABLED.set(!ConfigSettings.GRACE_ENABLED.get()),
+                       () -> Component.translatable("cold_sweat.config.grace_period.name").append(": ").append(ConfigSettings.GRACE_SETTING.get().getFormattedName()),
+                       button -> ConfigSettings.GRACE_SETTING.set(getNextCycle(ConfigSettings.GRACE_SETTING.get())),
                        true, false, false, Component.translatable("cold_sweat.config.grace_period.desc"));
 
         // Grace Period Length
@@ -88,6 +88,12 @@ public class ConfigPageThree extends AbstractConfigPage
                              input -> input.setValue(ConfigSettings.GRACE_LENGTH.get() + ""),
                              true, false, false, Component.translatable("cold_sweat.config.grace_period_length.desc_1"),
                              Component.translatable("cold_sweat.config.grace_period_length.desc_2").withStyle(ChatFormatting.DARK_GRAY));
+
+        // Show Grace Effect
+        this.addButton("show_grace", Side.RIGHT,
+                       () -> getToggleButtonText(Component.translatable("cold_sweat.config.show_grace.name"), ConfigSettings.SHOW_GRACE.get()),
+                       button -> ConfigSettings.SHOW_GRACE.set(!ConfigSettings.SHOW_GRACE.get()),
+                       true, false, false, Component.translatable("cold_sweat.config.show_grace.desc"));
 
         this.addEmptySpace(Side.RIGHT, 0.5);
 
