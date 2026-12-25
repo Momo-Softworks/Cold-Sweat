@@ -116,6 +116,13 @@ public class CSMath
     }
 
     /**
+     * Adds to the value without going past the min or max. Does nothing if the value is already out of range.
+     */
+    public static double addWithinRange(double value, double amount, double min, double max)
+    {   return betweenInclusive(value, min, max) ? clamp(value + amount, min, max) : value;
+    }
+
+    /**
      * Floating-point overload for {@link #clamp(double, double, double)}.
      */
     public static float clamp(float value, float min, float max)
