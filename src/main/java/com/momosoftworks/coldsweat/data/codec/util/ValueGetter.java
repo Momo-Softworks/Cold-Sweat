@@ -9,7 +9,6 @@ import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.util.entity.EntityHelper;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
@@ -18,9 +17,9 @@ import net.minecraft.nbt.INBT;
 import net.minecraft.nbt.NBTDynamicOps;
 import net.minecraft.nbt.NumberNBT;
 import net.minecraft.state.Property;
-import net.minecraft.state.StateContainer;
 import net.minecraft.tileentity.TileEntity;
 
+import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Function;
 
@@ -196,10 +195,8 @@ public class ValueGetter<T>
             if (source instanceof BlockState)
             {
                 BlockState state = (BlockState) source;
-                StateContainer<Block, BlockState> stateDefinition = state.getBlock().getStateDefinition();
-                Property prop = stateDefinition.getProperty(varPath);
-                if (prop == null) return Optional.empty();
-                Object value = state.getValue(prop);
+                Object value = getStateValue(state, varPath);
+                if (value == null) return Optional.empty();
                 if (value instanceof Number)
                 {   value = recode(codec, (Number) value).orElse(null);
                 }
@@ -256,6 +253,25 @@ public class ValueGetter<T>
             current = ((CompoundNBT) current).get(part);
         }
         return current;
+    }
+
+    @Nullable
+    private static Object getStateValue(BlockState state, String property)
+    {
+        Property<?> prop = state.getBlock().getStateDefinition().getProperty(property);
+        return prop != null ? state.getValue(prop) : null;
+    }
+
+    private static double getNumber(Object source, String path)
+    {
+        if (source instanceof BlockState)
+        {
+            BlockState state = (BlockState) source;
+            Object value = getStateValue(state, path);
+            return value instanceof Number ? ((Number) value).doubleValue()
+                 : Boolean.TRUE.equals(value) ? 1 : 0;
+        }
+        return tagToDouble(findTag(path, getSourceNbt(source)));
     }
 
     private static double tagToDouble(INBT tag)
@@ -403,7 +419,7 @@ public class ValueGetter<T>
                 String sourceName = parts[0].trim();
                 String nbtPath    = parts[1].trim();
                 pos = end + 1;
-                return sources -> tagToDouble(findTag(nbtPath, getSourceNbt(sources.get(sourceName))));
+                return sources -> getNumber(sources.get(sourceName), nbtPath);
             }
 
             if (Character.isDigit(c) || c == '.')
