@@ -353,9 +353,9 @@ public class ModUpdater
         }
 
         /*
-         2.4.6
+         2.5-b01a
          */
-        if (isBehind(configVersion, "2.4.6"))
+        if (isBehind(configVersion, "2.5-b01a"))
         {
             convertLegacyInsulators(ItemSettingsConfig.INSULATION_ITEMS, Insulation.Slot.ITEM);
             convertLegacyInsulators(ItemSettingsConfig.INSULATING_ARMOR, Insulation.Slot.ARMOR);
@@ -459,7 +459,7 @@ public class ModUpdater
             Object version = main.get(Arrays.asList("Builtin", "Version"));
             String configVersion = version instanceof String ? (String) version : "0";
 
-            if (compareVersions(configVersion, "2.4.6") < 0)
+            if (compareVersions(configVersion, "2.5-b01a") < 0)
             {
                 List<String> graceMode = Arrays.asList("Grace Period", "Grace Period Mode");
                 main.move(Arrays.asList("Grace Period", "Grace Period Enabled"), graceMode);
