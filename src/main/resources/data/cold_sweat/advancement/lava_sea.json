@@ -30,8 +30,8 @@
             }
           }
         ],
-        "total_effect": 6,
-        "blocks": {
+        "total_effect": {"min": 6},
+        "block": {
           "blocks": [
             "minecraft:lava"
           ]
