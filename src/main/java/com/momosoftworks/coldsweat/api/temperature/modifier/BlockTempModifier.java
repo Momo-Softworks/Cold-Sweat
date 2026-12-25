@@ -113,69 +113,64 @@ public class BlockTempModifier extends TempModifier
                     {   blockTempTotals.putIfAbsent(blockTemp, new BlockEffectData(entity, blockTemp, level, blockpos, state));
                     }
 
-                    // Are any of the block temps able to affect the entity?
-                    // This check prevents costly calculations if the block can't affect the entity anyway
-                    if (this.areAnyBlockTempsInRange(blockTemps))
-                    {
-                        // Get Vector positions of the centers of the source block and player
-                        Vec3 pos = Vec3.atCenterOf(blockpos);
+                    // Get Vector positions of the centers of the source block and player
+                    Vec3 pos = Vec3.atCenterOf(blockpos);
 
-                        // Gets the closest point in the player's BB to the block
-                        Vec3 playerClosest = WorldHelper.getClosestPointOnEntity(entity, pos);
+                    // Gets the closest point in the player's BB to the block
+                    Vec3 playerClosest = WorldHelper.getClosestPointOnEntity(entity, pos);
 
-                        // Cast a ray between the player and the block
-                        // Lessen the effect with each block between the player and the block
-                        int[] blocks = new int[1];
-                        Vec3 ray = pos.subtract(playerClosest);
-                        Direction direction = Direction.getApproximateNearest(ray.x, ray.y, ray.z);
+                    // Cast a ray between the player and the block
+                    // Lessen the effect with each block between the player and the block
+                    int[] blocks = new int[1];
+                    Vec3 ray = pos.subtract(playerClosest);
+                    Direction direction = Direction.getApproximateNearest(ray.x, ray.y, ray.z);
 
-                        WorldHelper.forBlocksInRay(playerClosest, pos, level, chunk, stateCache,
-                        (rayState, bpos) ->
-                        {   if (!bpos.equals(blockpos) && WorldHelper.isSpreadBlocked(level, rayState, bpos, direction, direction))
-                            {   blocks[0]++;
-                            }
-                        }, 3);
-
-                        // Get the temperature of the block given the player's distance
-                        double distance = CSMath.getDistance(playerClosest, pos);
-
-                        for (BlockTemp blockTemp : blockTemps)
-                        {
-                            if (!blockTemp.isValid(level, blockpos, state)) continue;
-                            double temperature = blockTemp.getTemperature(level, entity, state, blockpos, distance);
-                            if (temperature == 0) continue;
-
-                            BlockEffectData blockEffectData = blockTempTotals.get(blockTemp);
-                            if (blockEffectData == null) continue;
-
-                            double tempToAdd = blockEffectData.fades()
-                                               ? CSMath.blend(temperature, 0, distance, 0.5, blockEffectData.range())
-                                               : temperature;
-
-                            // The combined effect of the other block temps in this one's group
-                            double otherEffects = this.getGroupTotal(blockTemp) - blockEffectData.getTotalEffect();
-
-                            if (blockTemp.isLogarithmic(entity, level, blockpos, state))
-                            {   // Calculate amount of increase
-                                double newTotal = signedPow(signedPow(blockEffectData.getTotalEffect(), 1/LOG_FACTOR) + tempToAdd, LOG_FACTOR);
-                                double delta = newTotal - blockEffectData.getTotalEffect();
-                                // Dampen the effect with each block between the player and the source
-                                delta /= (blocks[0] + 1);
-                                // Store this block type's total effect on the player
-                                updateGroupTotal(blockTemp, blockEffectData.addEffect(delta, otherEffects));
-                            }
-                            else
-                            {   // Dampen the effect with each block between the player and the source
-                                tempToAdd /= (blocks[0] + 1);
-                                // Store this block type's total effect on the player
-                                updateGroupTotal(blockTemp, blockEffectData.addEffect(tempToAdd, otherEffects));
-                            }
-                            // Used to trigger advancements
-                            if (shouldTickAdvancements)
-                            {   triggers.add(new Triplet<>(blockpos.immutable(), blockTemp, distance));
-                            }
-                            break;
+                    WorldHelper.forBlocksInRay(playerClosest, pos, level, chunk, stateCache,
+                    (rayState, bpos) ->
+                    {   if (!bpos.equals(blockpos) && WorldHelper.isSpreadBlocked(level, rayState, bpos, direction, direction))
+                        {   blocks[0]++;
                         }
+                    }, 3);
+
+                    // Get the temperature of the block given the player's distance
+                    double distance = CSMath.getDistance(playerClosest, pos);
+
+                    for (BlockTemp blockTemp : blockTemps)
+                    {
+                        if (!blockTemp.isValid(level, blockpos, state)) continue;
+                        double temperature = blockTemp.getTemperature(level, entity, state, blockpos, distance);
+                        if (temperature == 0) continue;
+
+                        BlockEffectData blockEffectData = blockTempTotals.get(blockTemp);
+                        if (blockEffectData == null) continue;
+
+                        double tempToAdd = blockEffectData.fades()
+                                           ? CSMath.blend(temperature, 0, distance, 0.5, blockEffectData.range())
+                                           : temperature;
+
+                        // The combined effect of the other block temps in this one's group
+                        double otherEffects = this.getGroupTotal(blockTemp) - blockEffectData.getTotalEffect();
+
+                        if (blockTemp.isLogarithmic(entity, level, blockpos, state))
+                        {   // Calculate amount of increase
+                            double newTotal = signedPow(signedPow(blockEffectData.getTotalEffect(), 1/LOG_FACTOR) + tempToAdd, LOG_FACTOR);
+                            double delta = newTotal - blockEffectData.getTotalEffect();
+                            // Dampen the effect with each block between the player and the source
+                            delta /= (blocks[0] + 1);
+                            // Store this block type's total effect on the player
+                            updateGroupTotal(blockTemp, blockEffectData.addEffect(delta, otherEffects));
+                        }
+                        else
+                        {   // Dampen the effect with each block between the player and the source
+                            tempToAdd /= (blocks[0] + 1);
+                            // Store this block type's total effect on the player
+                            updateGroupTotal(blockTemp, blockEffectData.addEffect(tempToAdd, otherEffects));
+                        }
+                        // Used to trigger advancements
+                        if (shouldTickAdvancements)
+                        {   triggers.add(new Triplet<>(blockpos.immutable(), blockTemp, distance));
+                        }
+                        break;
                     }
                 }
             }
@@ -204,22 +199,6 @@ public class BlockTempModifier extends TempModifier
             }
             return temp;
         };
-    }
-
-    private boolean areAnyBlockTempsInRange(Collection<BlockTemp> blockTemps)
-    {
-        for (BlockTemp blockTemp : blockTemps)
-        {
-            BlockEffectData blockTempTotal = blockTempTotals.get(blockTemp);
-            if (blockTempTotal == null)
-            {   return true;
-            }
-            double effectTotal = getGroupTotal(blockTemp);
-            if (CSMath.betweenInclusive(effectTotal, blockTempTotal.minEffect(), blockTempTotal.maxEffect()))
-            {   return true;
-            }
-        }
-        return false;
     }
 
     // Math.pow() returns NaN for negative numbers
