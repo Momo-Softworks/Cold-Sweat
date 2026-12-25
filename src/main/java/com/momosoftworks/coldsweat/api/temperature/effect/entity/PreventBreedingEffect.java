@@ -16,7 +16,7 @@ public class PreventBreedingEffect extends TempEffect
     @SubscribeEvent
     public void onEntityBreed(BabyEntitySpawnEvent event)
     {
-        if (!this.test(event.getParentA()) || !this.test(event.getParentB()))
+        if (this.test(event.getParentA()) || this.test(event.getParentB()))
         {   event.setCanceled(true);
         }
     }
