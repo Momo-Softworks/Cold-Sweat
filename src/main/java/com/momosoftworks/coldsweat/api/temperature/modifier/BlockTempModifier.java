@@ -200,11 +200,7 @@ public class BlockTempModifier extends TempModifier
             for (Map.Entry<BlockTemp, BlockEffectData> entry : totals.entrySet())
             {
                 BlockEffectData data = entry.getValue();
-                double min = data.minTemp();
-                double max = data.maxTemp();
-                if (!CSMath.betweenInclusive(temp, min, max)) continue;
-                double effectValue = data.getTotalEffect();
-                temp = CSMath.clamp(temp + effectValue, min, max);
+                temp = CSMath.addWithinRange(temp, data.getTotalEffect(), data.minTemp(), data.maxTemp());
             }
             return temp;
         };
