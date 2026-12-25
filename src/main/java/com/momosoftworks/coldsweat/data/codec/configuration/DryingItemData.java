@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.data.codec.configuration;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
@@ -39,11 +40,18 @@ public class DryingItemData extends ConfigData implements RequirementHolder
         this(item, result, entity, sound, new NegatableList<>(ForgeRegistries.ITEMS.getKey(result.getItem()).getNamespace()));
     }
 
+    /**
+     * Accepts the ID of a registered sound, or a sound object
+     */
+    private static final Codec<SoundEvent> SOUND_CODEC = Codec.either(ForgeRegistries.SOUND_EVENTS.getCodec(), SoundEvent.DIRECT_CODEC)
+                                                              .xmap(either -> either.map(sound -> sound, sound -> sound),
+                                                                    sound -> ForgeRegistries.SOUND_EVENTS.containsValue(sound) ? Either.left(sound) : Either.right(sound));
+
     public static final Codec<DryingItemData> CODEC = createCodec(RecordCodecBuilder.create(builder -> builder.group(
             NegatableList.codec(ItemRequirement.CODEC).fieldOf("item").forGetter(data -> data.item),
             ItemStack.CODEC.optionalFieldOf("result", ItemStack.EMPTY).forGetter(data -> data.result),
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("entity", new NegatableList<>()).forGetter(data -> data.entity),
-            SoundEvent.DIRECT_CODEC.optionalFieldOf("sound", SoundEvents.WET_GRASS_STEP).forGetter(data -> data.sound)
+            SOUND_CODEC.optionalFieldOf("sound", SoundEvents.WET_GRASS_STEP).forGetter(data -> data.sound)
     ).apply(builder, DryingItemData::new)));
 
     /**
