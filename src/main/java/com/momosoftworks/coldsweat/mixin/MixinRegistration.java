@@ -46,7 +46,7 @@ public class MixinRegistration
                 {
                     ResourceLocation location = entry.getKey().location();
                     String absoluteLocation = String.format("%s/%s/%s.json", ColdSweat.MOD_ID, registryKey.location().getPath(), location.getPath());
-                    try (Reader reader = PublicMixinRegistration.RESOURCE_MANAGER.openAsReader(new ResourceLocation(registryKey.location().getNamespace(), absoluteLocation)))
+                    try (Reader reader = PublicMixinRegistration.RESOURCE_MANAGER.openAsReader(new ResourceLocation(location.getNamespace(), absoluteLocation)))
                     {
                         JsonObject json = GsonHelper.parse(reader);
                         if (json.has("required_mods"))
