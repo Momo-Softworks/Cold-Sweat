@@ -1,8 +1,11 @@
 package com.momosoftworks.coldsweat.data.codec.util;
 
 import com.mojang.datafixers.util.Either;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.ArrayList;
@@ -35,8 +38,20 @@ public class NegatableList<T>
     public static <T> Codec<NegatableList<T>> codec(Codec<T> codec)
     {
         Codec<NegatableList<T>> listCodec = getCodec(codec);
+        // Explicitly check for negatable list fields
+        Codec<T> elementCodec = Codec.of(codec, new Decoder<>()
+        {
+            @Override
+            public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input)
+            {
+                if (ops.get(input, "require").result().isPresent() || ops.get(input, "exclude").result().isPresent())
+                {   return DataResult.error("Not a single element: " + input);
+                }
+                return codec.decode(ops, input);
+            }
+        });
 
-        return Codec.either(codec, listCodec).comapFlatMap(
+        return Codec.either(elementCodec, listCodec).comapFlatMap(
                 either -> {
                     if (either.right().isPresent())
                     {   return DataResult.success(either.right().get());
