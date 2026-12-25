@@ -210,7 +210,7 @@ public class DepthTempData extends ConfigData implements IForgeRegistryEntry<Dep
                 })),
                 ExtraCodecs.DOUBLE.xmap(d -> new TempContainer(d, ContainerType.STATIC, 1.0), TempContainer::temperature)
             )
-            .xmap(either -> either.map(c -> c, c -> c), container -> container.type == ContainerType.STATIC
+            .xmap(either -> either.map(c -> c, c -> c), container -> container.type == ContainerType.STATIC && container.strength == 1
                                                                      ? Either.right(container) : Either.left(container));
 
             @Override
