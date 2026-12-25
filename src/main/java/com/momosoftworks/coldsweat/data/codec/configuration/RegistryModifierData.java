@@ -208,7 +208,7 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                     else if (originalValue instanceof ListTag originalList && toMergeValue instanceof ListTag toMergeList)
                     {   merged.put(key, mergeLists(originalList, toMergeList));
                     }
-                    else if (originalValue instanceof NumericTag originalNumber && toMergeValue instanceof StringTag operation && operation.getAsString().length() > 2)
+                    else if (originalValue instanceof NumericTag originalNumber && toMergeValue instanceof StringTag operation && operation.getAsString().matches("[+\\-*/^%]=.+"))
                     {
                         double operand = Double.parseDouble(operation.getAsString().substring(2));
                         double numberValue = originalNumber.getAsDouble();
@@ -220,7 +220,6 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                             case "/=" -> numberValue /= operand;
                             case "^=" -> numberValue = Math.pow(numberValue, operand);
                             case "%=" -> numberValue %= operand;
-                            default  -> merged.put(key, toMergeValue);
                         }
                         if (originalNumber instanceof ByteTag)
                         {   merged.putByte(key, (byte) numberValue);
@@ -240,6 +239,9 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                         else if (originalNumber instanceof DoubleTag)
                         {   merged.putDouble(key, numberValue);
                         }
+                    }
+                    else
+                    {   merged.put(key, toMergeValue);
                     }
                 }
                 else
