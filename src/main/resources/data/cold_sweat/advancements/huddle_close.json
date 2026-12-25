@@ -21,7 +21,7 @@
       "conditions": {
         "total_effect": 0.2,
         "blocks": {},
-        "temperature": [
+        "player_temperature": [
           {
             "trait": "world",
             "range":
