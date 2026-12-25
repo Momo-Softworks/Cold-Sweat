@@ -10,16 +10,14 @@
       "modid": "thirst"
     }
   ],
-  "ingredient": {
-    "item": "cold_sweat:filled_waterskin",
-    "type": "neoforge:components",
+  "input": {
+    "id": "cold_sweat:filled_waterskin",
     "components": {
       "thirst:purity": 2
     }
   },
   "result": {
     "id": "cold_sweat:filled_waterskin",
-    "type": "neoforge:components",
     "components": {
       "thirst:purity": 3
     }
