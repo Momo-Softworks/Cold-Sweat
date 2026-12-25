@@ -74,6 +74,7 @@ public class ColdSweat
         // Handle config updates
         ModUpdater.updateFileNames();
         ModUpdater.updateConfigFormats();
+        ModUpdater.updateItemNames();
 
         // Setup configs
         MainSettingsConfig.setup();
