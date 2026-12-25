@@ -13,6 +13,7 @@ import com.momosoftworks.coldsweat.data.codec.configuration.RegistryModifierData
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData.Source;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import net.minecraft.resources.IResourceManager;
 import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.JSONUtils;
@@ -31,7 +32,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * The registry's entries from the data of loaded mods.<br>
+ * The registry's entries from mods and datapacks.<br>
  * These can't be changed directly, so they are disabled by a registry modifier in the config folder, and optionally replaced with a JSON config.
  */
 public class DatapackSource<T extends ConfigData> implements ConfigSource<T>
@@ -51,10 +52,11 @@ public class DatapackSource<T extends ConfigData> implements ConfigSource<T>
     {
         List<T> entries = new ArrayList<>();
         String folder = ColdSweat.MOD_ID + "/" + registry.id().getPath();
-        for (ResourceLocation file : ModRegistries.getResourceManager().listResources(folder, name -> name.endsWith(".json")))
+        IResourceManager resources = ModRegistries.getResourceManager();
+        for (ResourceLocation file : resources.listResources(folder, name -> name.endsWith(".json")))
         {
             ResourceLocation id = new ResourceLocation(file.getNamespace(), file.getPath().substring(folder.length() + 1, file.getPath().length() - ".json".length()));
-            try (Reader reader = new InputStreamReader(ModRegistries.getResourceManager().getResource(file).getInputStream(), StandardCharsets.UTF_8))
+            try (Reader reader = new InputStreamReader(resources.getResource(file).getInputStream(), StandardCharsets.UTF_8))
             {
                 JsonObject json = JSONUtils.parse(reader, true);
                 // Entries for missing mods can contain things that don't exist

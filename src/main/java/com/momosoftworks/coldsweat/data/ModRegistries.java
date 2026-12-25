@@ -18,43 +18,26 @@ import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.registries.ModEntities;
-import net.minecraft.resources.FallbackResourceManager;
 import net.minecraft.resources.IResourceManager;
-import net.minecraft.resources.ResourcePackType;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.util.registry.Registry;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.packs.ModFileResourcePack;
+import net.minecraftforge.fml.server.ServerLifecycleHooks;
 
 import java.util.LinkedHashMap;
 import java.util.*;
 
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ModRegistries
 {
-    private static final FallbackResourceManager RESOURCE_MANAGER = new FallbackResourceManager(ResourcePackType.SERVER_DATA, ColdSweat.MOD_ID);
     // Registries are loaded in the order that they are created
     private static final Map<ResourceLocation, RegistryHolder<? extends ConfigData>> REGISTRIES = new LinkedHashMap<>();
 
+    /**
+     * @return The data of the current server, including mods and world datapacks. This is replaced when the server's data is reloaded
+     */
     public static IResourceManager getResourceManager()
-    {   return RESOURCE_MANAGER;
-    }
-
-
-    @SubscribeEvent
-    public static void gatherResources(FMLCommonSetupEvent event)
-    {
-        ModList.get().getModFiles().forEach(modFile ->
-        {
-            //if (modFile.getMods().get(0).getModId().equals(ColdSweat.MOD_ID)) return;
-            RESOURCE_MANAGER.add(new ModFileResourcePack(modFile.getFile()));
-        });
-        //RESOURCE_MANAGER.add(new ModFileResourcePack(ModList.get().getModFileById(ColdSweat.MOD_ID).getFile()));
+    {   return ServerLifecycleHooks.getCurrentServer().getDataPackRegistries().getResourceManager();
     }
 
     // Item Registries
