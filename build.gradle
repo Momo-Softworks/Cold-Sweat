@@ -176,6 +176,7 @@ dependencies {
     implementation fg.deobf("curse.maven:create-328085:5797604")
     implementation fg.deobf("curse.maven:curios-309927:5843737")
     implementation fg.deobf("maven.modrinth:thirst-was-reclaimed:1.19.2-3.0.1")
+    compileOnly fg.deobf("maven.modrinth:tough-as-nails:8.0.0.78")
     compileOnly fg.deobf("curse.maven:spoiled-364918:4614777")
     compileOnly fg.deobf("curse.maven:immersive-engineering-231951:5222176")
 
