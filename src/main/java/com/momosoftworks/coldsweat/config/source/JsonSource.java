@@ -3,6 +3,7 @@ package com.momosoftworks.coldsweat.config.source;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
@@ -15,7 +16,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
 import net.neoforged.fml.loading.FMLPaths;
 
 import javax.annotation.Nullable;
@@ -56,7 +56,7 @@ public class JsonSource<T extends ConfigData> implements ConfigSource<T>
     {
         try (Reader reader = Files.newBufferedReader(getFolder(registry).resolve(path)))
         {
-            Optional<T> result = registry.codec().parse(RegistryOps.create(JsonOps.INSTANCE, registryAccess), GsonHelper.parse(reader))
+            Optional<T> result = registry.codec().parse(RegistryOps.create(JsonOps.INSTANCE, registryAccess), JsonParser.parseReader(reader))
                                          .resultOrPartial(error -> ColdSweat.LOGGER.error("Error decoding JSON config setting in {} ({}): {}", registry.id(), path, error));
             result.ifPresent(data ->
             {
