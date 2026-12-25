@@ -9,10 +9,10 @@ import net.minecraft.world.level.biome.Biome;
 public class ModBiomeTags
 {
     private static TagKey<Biome> createTag(String name)
-    {   return TagKey.create(Registry.BIOME_REGISTRY, ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, name));
+    {   return TagKey.create(Registry.BIOME_REGISTRY, new ResourceLocation(ColdSweat.MOD_ID, name));
     }
 
     private static TagKey<Biome> createForgeTag(String name)
-    {   return TagKey.create(Registry.BIOME_REGISTRY, ResourceLocation.fromNamespaceAndPath("forge", name));
+    {   return TagKey.create(Registry.BIOME_REGISTRY, new ResourceLocation("forge", name));
     }
 }

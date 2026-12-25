@@ -125,7 +125,7 @@ public class FoodBuilderJS
 
         public FoodBuilderJS build()
         {
-            TempModifier.Factory modifier = new TempModifier.Factory(ResourceLocation.parse(id), nbt, expireTime, tickRate);
+            TempModifier.Factory modifier = new TempModifier.Factory(new ResourceLocation(id), nbt, expireTime, tickRate);
             FoodBuilderJS.this.modifiers.computeIfAbsent(trait, t -> new ArrayList<>()).add(modifier);
             return FoodBuilderJS.this;
         }

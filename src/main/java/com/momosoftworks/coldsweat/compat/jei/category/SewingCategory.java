@@ -64,9 +64,9 @@ public class SewingCategory implements IRecipeCategory<JeiPlugin.SewingRecipe>
     public void draw(JeiPlugin.SewingRecipe recipe, IRecipeSlotsView recipeSlotsView, PoseStack poseStack, double mouseX, double mouseY)
     {
         // Draw recipe components
-        DrawableResource plusSign = new DrawableResource(ResourceLocation.fromNamespaceAndPath("jei", "textures/gui/recipe_plus_sign.png"), 0, 0, 13, 13, 0, 0, 0, 0, 13, 13);
+        DrawableResource plusSign = new DrawableResource(new ResourceLocation("jei", "textures/gui/recipe_plus_sign.png"), 0, 0, 13, 13, 0, 0, 0, 0, 13, 13);
         plusSign.draw(poseStack, 31, 12);
-        DrawableResource arrow = new DrawableResource(ResourceLocation.fromNamespaceAndPath("jei", "textures/gui/recipe_arrow.png"), 0, 0, 24, 17, 0, 0, 0, 0, 24, 17);
+        DrawableResource arrow = new DrawableResource(new ResourceLocation("jei", "textures/gui/recipe_arrow.png"), 0, 0, 24, 17, 0, 0, 0, 0, 24, 17);
         arrow.draw(poseStack, 76, 10);
         // Draw slots
         for (IRecipeSlotView slot : recipeSlotsView.getSlotViews())
