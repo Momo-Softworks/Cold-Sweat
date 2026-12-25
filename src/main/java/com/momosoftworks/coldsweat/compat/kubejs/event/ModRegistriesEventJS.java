@@ -341,6 +341,6 @@ public class ModRegistriesEventJS extends StartupEventJS
             return;
         }
         ColdSweat.LOGGER.warn("KubeJS: Registering TempModifier {} through the cs:registries event is deprecated. Use cs:registerTempModifiers instead.", key);
-        TempModifierRegistry.register(key, () -> new TempModifierJS(constructor));
+        TempModifierRegistry.register(key, () -> new TempModifierJS(key, constructor));
     }
 }
