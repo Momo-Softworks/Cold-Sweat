@@ -3874,12 +3874,17 @@ Fixes:
 - Fixed "effect_group" not doing anything for block temperatures
 - Fixed cold blocks with "logarithmic" enabled breaking the world temperature
 - Fixed the "prevent_breeding" temperature effect only allowing animals to breed when it's active
+- Fixed additional TempModifiers of foods not being refreshed when the food is eaten at its stack limit
 - Fixed "exclude" being ignored in lists that use "require_all"
+- Fixed "merge" registry modifiers not overwriting existing values
 - Fixed block state properties always being 0 in config expressions with math
 - Fixed min/max temperatures of KubeJS entity temperatures being converted to MC units twice
 - Fixed advancements not working with exact temperature values
 - Fixed the "block_affects_temperature" advancement trigger checking the wrong block
 - (1.21, 26.2) Fixed advancements ignoring temperature ranges
+- (1.19, 1.21, 26.2) Fixed configs in datapacks still being read if their "required_mods" aren't installed, which could prevent worlds from loading
+- (26.2) Fixed worlds not loading with a datapack that has a drying item config
+- (1.18 - 26.2) Fixed the "strength" of temperature regions being lost when they are changed by a registry modifier
 - (1.19 - 26.2) Fixed "category" being ignored in spawn biome configs
 - (1.20 - 26.2) Fixed the sound of drying items being ignored if it's only an ID
 - (1.21, 26.2) Fixed pipes not being able to access hearths, boilers, and iceboxes
