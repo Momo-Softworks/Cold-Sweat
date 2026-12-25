@@ -26,7 +26,8 @@ public class PostProcessShaderManager implements AutoCloseable
     private static final Map<String, PostChain> ACTIVE_EFFECTS = new HashMap<>();
     private final RenderTarget mainTarget;
     private final ResourceManager resourceManager;
-    private boolean screenSizeUpdated = false;
+    private int width;
+    private int height;
 
     public static final ResourceLocation BLOBS = new ResourceLocation("minecraft", "shaders/post/blobs2.json");
 
@@ -76,6 +77,9 @@ public class PostProcessShaderManager implements AutoCloseable
 
     public void process(float partialTicks)
     {
+        if (mainTarget.width != this.width || mainTarget.height != this.height)
+        {   this.resize(mainTarget.width, mainTarget.height);
+        }
         // Process all active effects
         for (PostChain chain : ACTIVE_EFFECTS.values())
         {
@@ -88,6 +92,8 @@ public class PostProcessShaderManager implements AutoCloseable
 
     public void resize(int width, int height)
     {
+        this.width = width;
+        this.height = height;
         // Resize all active effects
         for (PostChain chain : ACTIVE_EFFECTS.values())
         {
