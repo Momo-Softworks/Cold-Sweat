@@ -35,8 +35,8 @@ public class ItemTempBuilderJS
     public final Set<Either<IntegerBounds, ItemTempData.SlotType>> slots = new HashSet<>();
     public ValueGetter<Double> temperature = new ValueGetter<>(ValueGetter.Type.CONSTANT, null, sources -> 0.0);
     public ValueGetter<Double> maxEffect = ValueGetter.constant(Double.POSITIVE_INFINITY);
-    public ValueGetter<Double> maxTemp;
-    public ValueGetter<Double> minTemp;
+    public ValueGetter<Double> maxTemp = ValueGetter.constant(Double.POSITIVE_INFINITY);
+    public ValueGetter<Double> minTemp = ValueGetter.constant(Double.NEGATIVE_INFINITY);
     public Temperature.Trait trait = Temperature.Trait.WORLD;
     public NegatableList<ItemRequirement> itemPredicate = new NegatableList<>();
     public NegatableList<EntityRequirement> entityPredicate = new NegatableList<>();
