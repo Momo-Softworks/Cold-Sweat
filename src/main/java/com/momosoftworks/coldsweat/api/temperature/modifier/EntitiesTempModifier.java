@@ -12,9 +12,10 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.World;
 
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -32,9 +33,8 @@ public class EntitiesTempModifier extends TempModifier
         {    entities = entities.subList(0, 10);
         }
 
-        Map<EntityTempData, Double> effects = new HashMap<>();
+        Map<EntityTempData, EntityEffect> effects = new LinkedHashMap<>();
 
-        double totalTemp = 0;
         for (Entity nearbyEnt : entities)
         {
             // Get temperatures associated with this entity
@@ -60,21 +60,58 @@ public class EntitiesTempModifier extends TempModifier
                     entityTemp /= blocksBetween.get() + 1;
                     // Clamp to maxEffect
                     double maxEffect = tempData.getMaxEffect(nearbyEnt, affectedEnt);
-                    double currentTemp = effects.getOrDefault(tempData, 0d);
+                    double currentTemp = effects.containsKey(tempData) ? effects.get(tempData).temperature() : 0;
                     entityTemp = CSMath.clamp(entityTemp, -maxEffect - currentTemp, maxEffect - currentTemp);
-                    // Clamp between min and max temps
-                    double maxTemp = tempData.getMaxTemp(nearbyEnt, affectedEnt);
-                    double minTemp = tempData.getMinTemp(nearbyEnt, affectedEnt);
-                    double newEffect = currentTemp + entityTemp;
-                    newEffect = CSMath.clamp(newEffect, minTemp, maxTemp);
-                    double effectDelta = newEffect - currentTemp;
                     // Add temp to total
-                    totalTemp += effectDelta;
-                    effects.put(tempData, newEffect);
+                    effects.put(tempData, new EntityEffect(currentTemp + entityTemp,
+                                                           tempData.getMinTemp(nearbyEnt, affectedEnt),
+                                                           tempData.getMaxTemp(nearbyEnt, affectedEnt)));
                 }
             }
         }
-        final double finalTemp = totalTemp;
-        return temp -> temp + finalTemp;
+        return temp ->
+        {
+            for (EntityEffect effect : effects.values())
+            {   temp = CSMath.addWithinRange(temp, effect.temperature(), effect.minTemp(), effect.maxTemp());
+            }
+            return temp;
+        };
+    }
+
+    private static class EntityEffect
+    {
+        private final double temperature;
+        private final double minTemp;
+        private final double maxTemp;
+
+        EntityEffect(double temperature, double minTemp, double maxTemp)
+        {   this.temperature = temperature;
+            this.minTemp = minTemp;
+            this.maxTemp = maxTemp;
+        }
+
+        public double temperature()
+        {   return temperature;
+        }
+        public double minTemp()
+        {   return minTemp;
+        }
+        public double maxTemp()
+        {   return maxTemp;
+        }
+
+        @Override
+        public boolean equals(Object other)
+        {
+            if (this == other) return true;
+            if (!(other instanceof EntityEffect)) return false;
+            EntityEffect that = (EntityEffect) other;
+            return temperature == that.temperature && minTemp == that.minTemp && maxTemp == that.maxTemp;
+        }
+
+        @Override
+        public int hashCode()
+        {   return Objects.hash(temperature, minTemp, maxTemp);
+        }
     }
 }
