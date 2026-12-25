@@ -55,7 +55,7 @@ public class JsonSource<T extends ConfigData> implements ConfigSource<T>
     {
         try (Reader reader = Files.newBufferedReader(getFolder(registry).resolve(path)))
         {
-            Optional<T> result = registry.codec().parse(JsonOps.INSTANCE, JSONUtils.parse(reader))
+            Optional<T> result = registry.codec().parse(JsonOps.INSTANCE, JSONUtils.parse(reader, true))
                                          .resultOrPartial(error -> ColdSweat.LOGGER.error("Error decoding JSON config setting in {} ({}): {}", registry.id(), path, error));
             result.ifPresent(data ->
             {

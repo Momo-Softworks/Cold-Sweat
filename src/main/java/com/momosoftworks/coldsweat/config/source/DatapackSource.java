@@ -56,7 +56,7 @@ public class DatapackSource<T extends ConfigData> implements ConfigSource<T>
             ResourceLocation id = new ResourceLocation(file.getNamespace(), file.getPath().substring(folder.length() + 1, file.getPath().length() - ".json".length()));
             try (Reader reader = new InputStreamReader(ModRegistries.getResourceManager().getResource(file).getInputStream(), StandardCharsets.UTF_8))
             {
-                JsonObject json = JSONUtils.parse(reader);
+                JsonObject json = JSONUtils.parse(reader, true);
                 // Entries for missing mods can contain things that don't exist
                 if (json.has("required_mods")
                 && !ConfigData.REQUIRED_MODS_CODEC.parse(JsonOps.INSTANCE, json.get("required_mods")).result().orElse(new NegatableList<>()).test(CompatManager::modLoaded))
