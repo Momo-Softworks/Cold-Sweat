@@ -49,37 +49,14 @@ public record EffectsRequirement(Map<MobEffect, Instance> effects)
     ).apply(instance, EffectsRequirement::new));
 
     public boolean test(Entity entity)
-    {   return !(entity instanceof LivingEntity living) || test(living.getActiveEffects());
+    {   return entity instanceof LivingEntity living && test(living.getActiveEffects());
     }
 
     public boolean test(Collection<MobEffectInstance> effects)
     {
         for (Map.Entry<MobEffect, Instance> entry : this.effects.entrySet())
         {
-            MobEffect effect = entry.getKey();
-            Instance instance = entry.getValue();
-            int amplifier = 0;
-            int duration = 0;
-            boolean ambient = true;
-            boolean visible = true;
-            for (MobEffectInstance effectInstance : effects)
-            {
-                if (effectInstance.getEffect() == effect)
-                {
-                    amplifier = effectInstance.getAmplifier();
-                    duration = effectInstance.getDuration();
-                    ambient = effectInstance.isAmbient();
-                    visible = effectInstance.isVisible();
-                    break;
-                }
-            }
-            if (!instance.amplifier().test(amplifier) || !instance.duration().test(duration))
-            {   return false;
-            }
-            if (instance.ambient().isPresent() && instance.ambient().get() != ambient)
-            {   return false;
-            }
-            if (instance.visible().isPresent() && instance.visible().get() != visible)
+            if (effects.stream().noneMatch(effect -> effect.getEffect() == entry.getKey() && entry.getValue().test(effect)))
             {   return false;
             }
         }
@@ -89,13 +66,7 @@ public record EffectsRequirement(Map<MobEffect, Instance> effects)
     public boolean test(MobEffectInstance effect)
     {
         Instance instance = effects.get(effect.getEffect());
-        if (instance == null)
-        {   return true;
-        }
-
-        return instance.amplifier().test(effect.getAmplifier()) && instance.duration().test(effect.getDuration())
-            && (instance.ambient().isEmpty() || instance.ambient().get() == effect.isAmbient())
-            && (instance.visible().isEmpty() || instance.visible().get() == effect.isVisible());
+        return instance == null || instance.test(effect);
     }
 
     @Override
@@ -121,6 +92,13 @@ public record EffectsRequirement(Map<MobEffect, Instance> effects)
                 Codec.BOOL.optionalFieldOf("ambient").forGetter(effect -> effect.ambient),
                 Codec.BOOL.optionalFieldOf("visible").forGetter(effect -> effect.visible)
         ).apply(instance, Instance::new));
+
+        public boolean test(MobEffectInstance effect)
+        {
+            return amplifier.test(effect.getAmplifier()) && duration.test(effect.getDuration())
+                && (ambient.isEmpty() || ambient.get() == effect.isAmbient())
+                && (visible.isEmpty() || visible.get() == effect.isVisible());
+        }
 
         @Override
         public String toString()
