@@ -51,7 +51,7 @@ public class MixinRegistration
                 {
                     ResourceLocation location = entry.location();
                     String absoluteLocation = String.format("%s/%s/%s.json", ColdSweat.MOD_ID, registryKey.location().getPath(), location.getPath());
-                    try (Resource resource = PublicMixinRegistration.RESOURCE_MANAGER.getResource(new ResourceLocation(registryKey.location().getNamespace(), absoluteLocation));
+                    try (Resource resource = PublicMixinRegistration.RESOURCE_MANAGER.getResource(new ResourceLocation(location.getNamespace(), absoluteLocation));
                          Reader reader = new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))
                     {
                         JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
