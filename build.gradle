@@ -258,4 +258,6 @@ jar.finalizedBy('reobfJar')
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    // The build cache doesn't store the mixin refmap, so cached builds crash on launch
+    outputs.doNotCacheIf('mixin refmap is not cached') { true }
 }
