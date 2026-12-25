@@ -335,6 +335,15 @@ public class ModUpdater
             WorldSettingsConfig.BIOME_TEMPERATURES.set(biomeTemps);
         }
 
+        /*
+         2.4.6
+         */
+        if (isBehind(configVersion, "2.4.6"))
+        {
+            // Furnaces used to be hardcoded
+            addConfigSetting(WorldSettingsConfig.BLOCK_TEMPERATURES, List.of("#c:furnaces", 15, 7, "f", 36, "lit=true", "", 212));
+        }
+
         // Update config version
         MainSettingsConfig.VERSION.set(version);
 
