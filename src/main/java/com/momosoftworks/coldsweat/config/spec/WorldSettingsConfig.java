@@ -376,6 +376,7 @@ public class WorldSettingsConfig
                 .defineListAllowEmpty(Arrays.asList("Block Temperatures"), () -> ListBuilder.begin(
                                             Arrays.asList("cold_sweat:boiler",         15, 7, "f", 36, "lit=true", "", 212),
                                             Arrays.asList("cold_sweat:icebox",        -15, 7, "f", 36, "frosted=true", "", 32),
+                                            Arrays.asList("#forge:furnaces",            15, 7, "f", 36, "lit=true", "", 212),
                                             Arrays.asList("minecraft:lava",            30, 7, "f", 200, "", "", 1000, true),
                                             Arrays.asList("#minecraft:fire",           25, 7, "f", 50, "", "", 400),
                                             Arrays.asList("#minecraft:campfires",      25, 7, "f", 50, "lit=true", " ", 400),

@@ -22,6 +22,8 @@ public class ModBlockTags
 
     public static final ITag.INamedTag<Block> SOUL_FIRE = createForgeTag("soul_fire");
 
+    public static final ITag.INamedTag<Block> FURNACES = createForgeTag("furnaces");
+
     private static ITag.INamedTag<Block> createTag(String name)
     {   return BlockTags.bind(new ResourceLocation(ColdSweat.MOD_ID, name).toString());
     }
