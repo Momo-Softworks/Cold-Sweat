@@ -710,15 +710,24 @@ public class EntityTempManager
                         // Set duration & tick rate
                         foodModifier.expires(duration).tickRate(duration);
                         // Add the TempModifier
-                        Placement placement = Placement.LAST.limitDuplicates(Matcher.EQUALS, foodData.stackLimit(item, player))
-                                              .orElse(Placement.of(Mode.REPLACE, Order.FIRST, foodModifier::equals));
-                        Temperature.addModifier(player, foodModifier, modTrait, placement);
+                        int stackLimit = foodData.stackLimit(item, player);
+                        addFoodModifier(player, foodModifier, modTrait, stackLimit);
                         foodData.modifiers().forEach((trait, modifiers) ->
-                        {   modifiers.forEach(modifier -> Temperature.addModifier(player, modifier.get(), trait, placement));
+                        {   modifiers.forEach(modifier -> addFoodModifier(player, modifier.get(), trait, stackLimit));
                         });
                     }
                 }
             }
+        }
+
+        /**
+         * Adds the modifier, or refreshes the oldest matching one if the stack limit is reached
+         */
+        private static void addFoodModifier(Player player, TempModifier modifier, Trait trait, int stackLimit)
+        {
+            Placement placement = Placement.LAST.limitDuplicates(Matcher.EQUALS, stackLimit)
+                                  .orElse(Placement.of(Mode.REPLACE, Order.FIRST, modifier::equals));
+            Temperature.addModifier(player, modifier, trait, placement);
         }
     }
 
