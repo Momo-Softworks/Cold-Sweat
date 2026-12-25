@@ -3830,3 +3830,65 @@ Technical Changes:
   - Added getWarmupAmount(): returns hearth's warm up amount (0 - 1200)
   - Added getInsulationLevel(): returns the current potion effect level
   - getCoolingLevel()/getHeatingLevel(): now return the level of their respective potion effects, rather than the warmup amount
+
+
+------------------------------------------------------------------------------------------------------------------------
+2.4.6
+* Overhauled the insulation system:
+  - Insulation types (cold, heat, neutral, adaptive) are now defined with JSON, so datapacks can change them or add their own
+  - Insulation can now apply any attribute, grant immunity to certain temperature sources, and change the damage taken from specific damage types
+  - Each point of insulation now adds the same amount of protection
+  - Insulation has a new config format. Existing configs still work, and TOML configs are converted to the new format automatically
+  - There's too much to cover here, so please see the Cold Sweat documentation for details: https://mikul.gitbook.io/cold-sweat
+* Revamped the in-game config menu:
+  - Settings are now organized into tabs
+  - Added pages for viewing, adding, and editing insulators, block temperatures, and food temperatures without leaving the game
+* Added more options for the grace period:
+  - It can now be given when joining for the first time and respawning (default), only when joining for the first time, or never
+  - The Grace effect can now be hidden from the HUD and inventory
+* Temperature damage is now a temperature effect, so it can be configured or removed with datapacks like the others
+  - Datapacks that replace Cold Sweat's default temperature effects need to include the new damage effects. Otherwise, extreme temperatures won't hurt players
+* Furnace and nether portal temperatures are now configurable, instead of being hardcoded
+  - Furnaces are in world.toml, and include any block in the "forge:furnaces" tag ("c:furnaces" in 1.21+)
+  - Nether portals are defined in JSON, and now warm the area in every dimension except the Nether (where they cool it)
+- Datapacks now override TOML configs for biomes, dimensions, and structures
+- Hearths and boilers can now be heated by Create's blaze burners
+
+Fixes:
+* Fixed water being hotter or colder than intended in biomes with no configured water temperature
+* Fixed old worlds and dimensions being kept in memory after they are unloaded
+* Fixed crash and misplaced lines in tooltips with unmet insulation requirements (thanks to Jeremy on GitHub)
+* (1.16, 1.18, 1.21, 26.2) Fixed "Hottest Time" and "Coldest Time" settings not affecting biome temperatures
+- (1.16 - 1.21) Fixed dimensions with a fixed time of day always being at their hottest
+- Fixed lag when looking at a thermometer in an item frame
+- Fixed water freezing in the middle of a body of water if it's next to flowing water
+- Fixed the world zooming in after resizing the window while the heat blur effect is active
+- Fixed the grace period being given when returning from the End
+- Fixed the "freezing" variable in configs using the maximum temperature
+- Fixed the cooling limit of block temperatures ignoring the configured units
+- Fixed advancements not working with exact temperature values
+- (1.21, 26.2) Fixed advancements ignoring temperature ranges
+- (1.21, 26.2) Fixed pipes not being able to access hearths, boilers, and iceboxes
+- (1.21, 26.2) Fixed icebox not always producing mist particles while fueled (missing from 2.4.4)
+- (1.21) Fixed JEI recipes not being combined or discoverable by clicking the block (missing from 2.4.4)
+- (1.18 - 1.20) Fixed potential crash with Weather2
+- (1.18) Fixed the "Distortion Effects" button toggling the hearth's debug mode instead
+- (1.16) Fixed structure temperatures in TOML configs causing a crash
+- (1.16) Fixed Create compatibility not being enabled
+- (1.16 - 1.19, 26.2) Fixed missing name for Slush
+
+Technical Changes:
+- Insulation types can have custom behavior in Java or KubeJS (ticking, equipping, damage, rendering, etc.)
+  - See RegisterInsulationBehaviorsEvent, or ColdSweatEvents.registerInsulationBehaviors in KubeJS (cs:registerInsulationBehaviors in 1.16 & 1.18)
+- Temperature effects can now be ticked with TempEffect.tick(), and don't need event listeners to be registered
+  - Removed getHurtInterval() and tickHurting() from the temperature capability. Temperature damage is now in AbstractDamageEffect
+- Added min() and max() functions to config expressions
+- "require" and "exclude" lists now work in every type of config requirement
+- NBT requirements with a single number (i.e. "5") now match that exact value. Use "5:" for the old behavior
+- Numbers (i.e. "age": 3) and open-ended ranges now work in block state requirements
+- TempModifiers can no longer be missing from the registry while it is being rebuilt
+  - TempModifierRegistry.register() is deprecated. Use TempModifierRegisterEvent instead
+  - Added registerTempModifiers event to KubeJS
+- (1.16, 1.18, 26.2) Added events for filling and emptying waterskins
+- (1.16) Fixed "entries" not working in registry modifiers
+- Removed collectDataRegistries() and collectUserRegistries() from ConfigLoadingHandler
