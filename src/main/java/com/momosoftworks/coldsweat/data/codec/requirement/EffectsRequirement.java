@@ -95,9 +95,18 @@ public record EffectsRequirement(Map<MobEffect, Instance> effects)
 
         public boolean test(MobEffectInstance effect)
         {
-            return amplifier.test(effect.getAmplifier()) && duration.test(effect.getDuration())
+            return amplifier.test(effect.getAmplifier()) && testDuration(effect)
                 && (ambient.isEmpty() || ambient.get() == effect.isAmbient())
                 && (visible.isEmpty() || visible.get() == effect.isVisible());
+        }
+
+        private boolean testDuration(MobEffectInstance effect)
+        {
+            if (effect.isInfiniteDuration())
+            {   // Infinite effects are longer than any minimum. They can also be checked for with a duration of -1
+                return duration.test(Integer.MAX_VALUE) || duration.max() == MobEffectInstance.INFINITE_DURATION;
+            }
+            return duration.test(effect.getDuration());
         }
 
         @Override
