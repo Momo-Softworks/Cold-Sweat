@@ -1,10 +1,16 @@
 package com.momosoftworks.coldsweat.common.effect;
 
-import net.minecraft.client.renderer.EffectInstance;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
+import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraftforge.client.EffectRenderer;
 
 import javax.annotation.Nonnull;
+import java.util.function.Consumer;
 
 public class GraceEffect extends MobEffect
 {
@@ -21,15 +27,26 @@ public class GraceEffect extends MobEffect
         return false;
     }
 
-    public boolean shouldRenderInvText(EffectInstance effect) {
-        return true;
-    }
+    @Override
+    public void initializeClient(Consumer<EffectRenderer> consumer)
+    {
+        consumer.accept(new EffectRenderer()
+        {
+            @Override
+            public boolean shouldRender(MobEffectInstance effect)
+            {   return ConfigSettings.SHOW_GRACE.get();
+            }
 
-    public boolean shouldRender(EffectInstance effect) {
-        return true;
-    }
+            @Override
+            public boolean shouldRenderHUD(MobEffectInstance effect)
+            {   return ConfigSettings.SHOW_GRACE.get();
+            }
 
-    public boolean shouldRenderHUD(EffectInstance effect) {
-        return true;
+            @Override
+            public void renderInventoryEffect(MobEffectInstance effect, EffectRenderingInventoryScreen<?> gui, PoseStack poseStack, int x, int y, float z) {}
+
+            @Override
+            public void renderHUDEffect(MobEffectInstance effect, GuiComponent gui, PoseStack poseStack, int x, int y, float z, float alpha) {}
+        });
     }
 }
