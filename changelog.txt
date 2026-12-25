@@ -3881,6 +3881,7 @@ Fixes:
 - Fixed "exclude" being ignored in lists that use "require_all"
 - Fixed effect requirements passing for entities that don't have the effect
 - (1.21, 26.2) Fixed effect requirements not detecting any effects
+- (1.20 - 26.2) Fixed infinite effects not meeting the minimum "duration" in effect requirements
 - Fixed "merge" registry modifiers not overwriting existing values
 - Fixed block state properties always being 0 in config expressions with math
 - Fixed min/max temperatures of KubeJS entity temperatures being converted to MC units twice
