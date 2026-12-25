@@ -19,10 +19,10 @@
     "requirement": {
       "trigger": "cold_sweat:block_affects_temperature",
       "conditions": {
-        "total_effect": 0.2,
+        "total_effect": {"min": 0.2},
         "player_temperature": [
           {
-            "type": "world",
+            "trait": "world",
             "range":
             {
               "below": "min_habitable"
