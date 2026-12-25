@@ -3859,6 +3859,7 @@ Technical Changes:
 - JSON configs can now have comments (// ...)
 - (1.16) Configs can now be loaded from datapacks in the world folder, and from any namespace in mods
   - Use "/coldsweat reload" to load changes without rejoining the world
+- Removed the "Desperate Measures" advancement, since it was usually triggered by accident
 
 Fixes:
 * Fixed water being hotter or colder than intended in biomes with no configured water temperature
@@ -3903,6 +3904,9 @@ Fixes:
 - (1.21, 26.2) Fixed icebox not always producing mist particles while fueled (missing from 2.4.4)
 - (1.21) Fixed JEI recipes not being combined or discoverable by clicking the block (missing from 2.4.4)
 - (1.21, 26.2) Fixed the "Huddle Close" and "The Pit of Fire" advancements being impossible to get
+- (1.16 - 1.20) Fixed the "Huddle Close" advancement not requiring the player to be cold
+- Fixed goat fur, hoglin, and chameleon armor losing their insulation if the config uses their old names. The names are now updated automatically
+- (1.18 - 1.21) Fixed waterskins not working in Tough As Nails' water purifier when Thirst Was Reclaimed is installed
 - (1.21) Fixed Warmth and Frigidness not showing how to get them in JEED
 - (1.18 - 1.21) Fixed potential crash with Weather2
 - (1.19) Fixed Cold Sweat's JEI recipes missing with newer versions of JEI
