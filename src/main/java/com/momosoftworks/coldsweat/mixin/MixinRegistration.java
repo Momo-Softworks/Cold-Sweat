@@ -32,7 +32,7 @@ public class MixinRegistration
     private static JsonElement checkRequiredMods(Reader reader, Decoder<?> elementDecoder, RegistryOps<JsonElement> ops, ResourceKey<?> elementKey, Resource thunk) throws IOException
     {
         JsonElement jsonElement = StrictJsonParser.parse(reader);
-        if (elementKey.identifier().getNamespace().equals(ColdSweat.MOD_ID) && jsonElement.isJsonObject())
+        if (elementKey.registry().getNamespace().equals(ColdSweat.MOD_ID) && jsonElement.isJsonObject())
         {
             JsonObject json = jsonElement.getAsJsonObject();
             if (json.has("required_mods"))
