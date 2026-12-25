@@ -3,6 +3,7 @@ package com.momosoftworks.coldsweat.mixin;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.Decoder;
 import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.ColdSweat;
@@ -25,14 +26,17 @@ import java.io.Reader;
 public class MixinRegistration
 {
     /**
-     * Prevents CS registry elements from loading if their "required_mods" aren't met.<br>
+     * Allows comments in CS registry elements, and prevents them from loading if their "required_mods" aren't met.<br>
      * Such elements are given a NeoForge "never" condition, so they're skipped the same way as other conditional elements.
      */
     @Redirect(method = "loadFromResource", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/StrictJsonParser;parse(Ljava/io/Reader;)Lcom/google/gson/JsonElement;"))
     private static JsonElement checkRequiredMods(Reader reader, Decoder<?> elementDecoder, RegistryOps<JsonElement> ops, ResourceKey<?> elementKey, Resource thunk) throws IOException
     {
-        JsonElement jsonElement = StrictJsonParser.parse(reader);
-        if (elementKey.registry().getNamespace().equals(ColdSweat.MOD_ID) && jsonElement.isJsonObject())
+        if (!elementKey.registry().getNamespace().equals(ColdSweat.MOD_ID))
+        {   return StrictJsonParser.parse(reader);
+        }
+        JsonElement jsonElement = JsonParser.parseReader(reader);
+        if (jsonElement.isJsonObject())
         {
             JsonObject json = jsonElement.getAsJsonObject();
             if (json.has("required_mods"))
