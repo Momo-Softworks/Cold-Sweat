@@ -99,7 +99,8 @@ public abstract class ConfigData
             @Override
             public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input)
             {
-                return codec.decode(ops, input).flatMap(result -> ops.get(input, "metadata").flatMap(ops::getMap).map(metadata ->
+                // Clients read this straight from their own datapacks if they match the server's, which don't have metadata
+                return codec.decode(ops, input).ifSuccess(result -> ops.get(input, "metadata").flatMap(ops::getMap).ifSuccess(metadata ->
                 {
                     T instance = result.getFirst();
                     instance.configType = decodeFromMap("config_type", ops, metadata, TYPE_CODEC, Type.JSON);
@@ -117,7 +118,6 @@ public abstract class ConfigData
                             registryGetter.get(registryKey).ifPresent(instance::setHolder);
                         });
                     }
-                    return result;
                 }));
             }
         };
