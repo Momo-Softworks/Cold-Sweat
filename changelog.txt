@@ -3879,6 +3879,8 @@ Fixes:
 - Fixed the "prevent_breeding" temperature effect only allowing animals to breed when it's active
 - Fixed additional TempModifiers of foods not being refreshed when the food is eaten at its stack limit
 - Fixed "exclude" being ignored in lists that use "require_all"
+- Fixed effect requirements passing for entities that don't have the effect
+- (1.21, 26.2) Fixed effect requirements not detecting any effects
 - Fixed "merge" registry modifiers not overwriting existing values
 - Fixed block state properties always being 0 in config expressions with math
 - Fixed min/max temperatures of KubeJS entity temperatures being converted to MC units twice
@@ -3908,6 +3910,7 @@ Technical Changes:
 - "require" and "exclude" lists now work in every type of config requirement
 - NBT requirements with a single number (i.e. "5") now match that exact value. Use "5:" for the old behavior
 - Numbers (i.e. "age": 3) and open-ended ranges now work in block state requirements
+- (1.16 - 1.20) "amplifier" and "duration" are now optional in effect requirements
 - TempModifiers can no longer be missing from the registry while it is being rebuilt
   - TempModifierRegistry.register() is deprecated. Use TempModifierRegisterEvent instead
   - Added registerTempModifiers event to KubeJS
