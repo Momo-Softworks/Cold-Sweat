@@ -532,7 +532,7 @@ public class TooltipHandler
                     {
                         if (!hasAttributes)
                         {   hasAttributes = true;
-                            unmetLabelIndex = i - 1;
+                            unmetLabelIndex = i > 0 && elements.get(i - 1).left().map(text -> text.getString().isBlank()).orElse(false) ? i - 1 : i;
                         }
                         foundUnmetAttribute = false;
                     }
