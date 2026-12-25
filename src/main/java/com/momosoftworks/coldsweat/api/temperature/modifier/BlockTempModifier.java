@@ -153,8 +153,8 @@ public class BlockTempModifier extends TempModifier
                                                ? CSMath.blend(temperature, 0, distance, 0.5, blockEffectData.range())
                                                : temperature;
 
-                            double blockGroupTotal = this.getGroupTotal(blockTemp);
-                            double blockGroupDelta = blockGroupTotal - blockEffectData.getTotalEffect();
+                            // The combined effect of the other block temps in this one's group
+                            double otherEffects = this.getGroupTotal(blockTemp) - blockEffectData.getTotalEffect();
 
                             if (blockTemp.isLogarithmic(entity, level, blockpos, state))
                             {   // Calculate amount of increase
@@ -163,21 +163,13 @@ public class BlockTempModifier extends TempModifier
                                 // Dampen the effect with each block between the player and the source
                                 delta /= (blocks[0] + 1);
                                 // Store this block type's total effect on the player
-                                double newVal = CSMath.clamp(blockEffectData.getTotalEffect() + delta,
-                                                             blockEffectData.minEffect() + blockGroupDelta,
-                                                             blockEffectData.maxEffect() - blockGroupDelta);
-                                blockEffectData.setTotalEffect(newVal);
-                                updateGroupTotal(blockTemp, newVal - blockEffectData.getTotalEffect());
+                                updateGroupTotal(blockTemp, blockEffectData.addEffect(delta, otherEffects));
                             }
                             else
                             {   // Dampen the effect with each block between the player and the source
                                 tempToAdd /= (blocks[0] + 1);
                                 // Store this block type's total effect on the player
-                                double newVal = CSMath.clamp(blockEffectData.getTotalEffect() + tempToAdd,
-                                                             blockEffectData.minEffect() + blockGroupDelta,
-                                                             blockEffectData.maxEffect() - blockGroupDelta);
-                                blockEffectData.setTotalEffect(newVal);
-                                updateGroupTotal(blockTemp, newVal - blockEffectData.getTotalEffect());
+                                updateGroupTotal(blockTemp, blockEffectData.addEffect(tempToAdd, otherEffects));
                             }
                             // Used to trigger advancements
                             if (shouldTickAdvancements)
@@ -299,8 +291,17 @@ public class BlockTempModifier extends TempModifier
         {   return fade;
         }
 
-        public void setTotalEffect(double effect)
-        {   this.totalEffect = effect;
+        /**
+         * Adds to the total effect, without exceeding the limits when combined with the rest of the group.
+         * @return The amount that was actually added
+         */
+        public double addEffect(double amount, double otherEffects)
+        {
+            double oldEffect = totalEffect;
+            totalEffect = amount > 0
+                          ? Math.max(oldEffect, Math.min(oldEffect + amount, maxEffect - otherEffects))
+                          : Math.min(oldEffect, Math.max(oldEffect + amount, minEffect - otherEffects));
+            return totalEffect - oldEffect;
         }
     }
 }
