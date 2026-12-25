@@ -3,6 +3,7 @@ package com.momosoftworks.coldsweat.config.spec;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
+import com.momosoftworks.coldsweat.config.enums.GraceMode;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLPaths;
@@ -10,6 +11,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
 
 public class MainSettingsConfig
@@ -30,7 +32,8 @@ public class MainSettingsConfig
     public static final CSConfigSpec.ConfigValue<Boolean> NULLIFY_IN_PEACEFUL;
 
     public static final CSConfigSpec.ConfigValue<Integer> GRACE_PERIOD_LENGTH;
-    public static final CSConfigSpec.ConfigValue<Boolean> ENABLE_GRACE_PERIOD;
+    public static final CSConfigSpec.ConfigValue<String> GRACE_PERIOD_MODE;
+    public static final CSConfigSpec.ConfigValue<Boolean> SHOW_GRACE_EFFECT;
 
     public static final CSConfigSpec.ConfigValue<Double> HEATSTROKE_FOG;
     public static final CSConfigSpec.ConfigValue<Double> FREEZING_HEARTS;
@@ -177,10 +180,20 @@ public class MainSettingsConfig
                          " The amount of time (in ticks) after the player spawns during which they are immune to temperature effects")
                 .defineInRange("Grace Period Length", defaultDiff.getOrDefault(ConfigSettings.GRACE_LENGTH, 6000), 0, Integer.MAX_VALUE);
 
-                ENABLE_GRACE_PERIOD = BUILDER
+                GRACE_PERIOD_MODE = BUILDER
                 .comment("─────────────────────────────────────────────────────────────────────────",
-                         " Enables the grace period")
-                .define("Grace Period Enabled", defaultDiff.getOrDefault(ConfigSettings.GRACE_ENABLED, true));
+                         " Determines when players are given the grace period",
+                         " One of:",
+                         " • \"join_or_respawn\": When the player first joins the world, and every time they respawn (default)",
+                         " • \"join\": Only when the player first joins the world",
+                         " • \"off\": Never")
+                .define("Grace Period Mode", defaultDiff.getOrDefault(ConfigSettings.GRACE_SETTING, GraceMode.JOIN_OR_RESPAWN).getSerializedName(),
+                        o -> o instanceof String name && Arrays.stream(GraceMode.values()).anyMatch(setting -> setting.getSerializedName().equalsIgnoreCase(name)));
+
+                SHOW_GRACE_EFFECT = BUILDER
+                .comment("─────────────────────────────────────────────────────────────────────────",
+                         " Displays the Grace effect in the player's HUD and inventory")
+                .define("Show Grace Effect", defaultDiff.getOrDefault(ConfigSettings.SHOW_GRACE, true));
 
         BUILDER.pop();
 
