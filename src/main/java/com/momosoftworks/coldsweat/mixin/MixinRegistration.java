@@ -37,7 +37,7 @@ public class MixinRegistration
                                                  // locals
                                                  Decoder<Optional<E>> decoder, Reader reader, JsonElement jsonElement)
     {
-        if (elementKey.location().getNamespace().equals(ColdSweat.MOD_ID))
+        if (elementKey.registry().getNamespace().equals(ColdSweat.MOD_ID))
         {
             JsonObject json = jsonElement.getAsJsonObject();
             if (json.has("required_mods"))
