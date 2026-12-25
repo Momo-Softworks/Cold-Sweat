@@ -43,8 +43,14 @@ public class ItemTempBuilderJS
     public Map<ResourceLocation, ValueGetter<Double>> immuneTempModifiers = new HashMap<>();
     public ValueGetter<Boolean> hideIfUnmet = ValueGetter.constant(false);
 
-    public ItemTempBuilderJS()
-    {}
+    private final int index;
+
+    /**
+     * @param index Uniquely identifies the item temperature, for stable attribute modifier IDs
+     */
+    public ItemTempBuilderJS(int index)
+    {   this.index = index;
+    }
 
     public ItemTempBuilderJS items(String... items)
     {
@@ -136,7 +142,8 @@ public class ItemTempBuilderJS
         if (!KubeHelper.expect(attributeId, attribute, Holder.class))
         {   return this;
         }
-        attributes.put(attribute, new AttributeModifier(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "kubejs"), amount,
+        String name = "kubejs/item_temp_" + index + "/" + attributes.getMap().size();
+        attributes.put(attribute, new AttributeModifier(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, name), amount,
                                                         AttributeModifier.Operation.valueOf(operation.toUpperCase(Locale.ROOT))));
         return this;
     }

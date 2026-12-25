@@ -36,6 +36,7 @@ import java.util.function.Function;
 public class ModRegistriesEventJS implements KubeStartupEvent
 {
     private final LoadRegistriesEvent.Pre event;
+    private int itemTempCount = 0;
 
     public ModRegistriesEventJS(LoadRegistriesEvent.Pre event)
     {
@@ -139,7 +140,7 @@ public class ModRegistriesEventJS implements KubeStartupEvent
 
     public void addItemTemperature(Consumer<ItemTempBuilderJS> builder)
     {
-        ItemTempBuilderJS itemTempJS = new ItemTempBuilderJS();
+        ItemTempBuilderJS itemTempJS = new ItemTempBuilderJS(itemTempCount++);
         builder.accept(itemTempJS);
         if (itemTempJS.itemPredicate.isEmpty())
         {   itemTempJS.itemPredicate.add(new ItemRequirement(Collections.singleton(null), null), false);
