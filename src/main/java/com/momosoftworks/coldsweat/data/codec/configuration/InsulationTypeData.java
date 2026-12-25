@@ -16,7 +16,6 @@ import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.*;
-import net.minecraft.util.Util;
 import net.minecraft.util.text.LanguageMap;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.text.IFormattableTextComponent;
@@ -274,72 +273,60 @@ public class InsulationTypeData extends ConfigData
     }
 
     /**
-     * Damage types don't have registry IDs or tags in this version, so the ones from later versions are mapped to the equivalent damage sources
+     * A damage source, or a flag that damage sources can have (prefixed with "#").<br>
+     * Damage types aren't in a registry in this version, so this is the damage source's message ID (i.e. "inFire")
      */
     public static class DamageTypeKey
     {
-        private final ResourceLocation id;
-        private final boolean isTag;
+        private final String name;
+        private final boolean isFlag;
 
-        public DamageTypeKey(ResourceLocation id, boolean isTag)
-        {   this.id = id;
-            this.isTag = isTag;
+        public DamageTypeKey(String name, boolean isFlag)
+        {   this.name = name;
+            this.isFlag = isFlag;
         }
 
-        public ResourceLocation id()
-        {   return id;
+        public String name()
+        {   return name;
         }
-        public boolean isTag()
-        {   return isTag;
+        public boolean isFlag()
+        {   return isFlag;
         }
 
-        private static final Map<String, String> RENAMED_IDS = CSMath.mapOf(
-                "anvil", "falling_anvil",
-                "mob", "mob_attack",
-                "player", "player_attack",
-                "explosion.player", "player_explosion");
-
-        private static final Map<String, Predicate<DamageSource>> TAGS = MapBuilder.<String, Predicate<DamageSource>>start()
-                .put("is_fire", DamageSource::isFire)
-                .put("is_fall", damage -> damage == DamageSource.FALL)
-                .put("is_projectile", DamageSource::isProjectile)
-                .put("is_explosion", DamageSource::isExplosion)
-                .put("is_freezing", damage -> false)
-                .put("is_drowning", damage -> damage == DamageSource.DROWN)
-                .put("is_lightning", damage -> damage == DamageSource.LIGHTNING_BOLT)
-                .put("damages_helmet", damage -> damage == DamageSource.ANVIL || damage == DamageSource.FALLING_BLOCK)
-                .put("witch_resistant_to", DamageSource::isMagic)
-                .put("bypasses_armor", DamageSource::isBypassArmor)
-                .put("bypasses_effects", DamageSource::isBypassMagic)
-                .put("bypasses_invulnerability", DamageSource::isBypassInvul)
+        private static final Map<String, Predicate<DamageSource>> FLAGS = MapBuilder.<String, Predicate<DamageSource>>start()
+                .put("fire", DamageSource::isFire)
+                .put("projectile", DamageSource::isProjectile)
+                .put("explosion", DamageSource::isExplosion)
+                .put("magic", DamageSource::isMagic)
+                .put("bypass_armor", DamageSource::isBypassArmor)
+                .put("bypass_magic", DamageSource::isBypassMagic)
+                .put("bypass_invul", DamageSource::isBypassInvul)
                 .build();
 
         public static final Codec<DamageTypeKey> CODEC = Codec.STRING.comapFlatMap(
-                string -> string.startsWith("#")
-                          ? ExtraCodecs.readId(string.substring(1)).flatMap(id -> id.getNamespace().equals("minecraft") && TAGS.containsKey(id.getPath())
-                                                                                     ? DataResult.success(new DamageTypeKey(id, true))
-                                                                                     : DataResult.error("Unknown damage type tag: " + id))
-                          : ExtraCodecs.readId(string).map(id -> new DamageTypeKey(id, false)),
+                string ->
+                {
+                    if (!string.startsWith("#")) return DataResult.success(new DamageTypeKey(string, false));
+                    String flag = string.substring(1);
+                    return FLAGS.containsKey(flag)
+                           ? DataResult.success(new DamageTypeKey(flag, true))
+                           : DataResult.error("Unknown damage flag: " + flag);
+                },
                 DamageTypeKey::toString);
 
         public boolean matches(DamageSource damage)
-        {
-            if (isTag) return TAGS.get(id.getPath()).test(damage);
-            String name = damage.getMsgId();
-            // "inFire" -> "in_fire"
-            String path = RENAMED_IDS.getOrDefault(name, name.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT));
-            return id.equals(ResourceLocation.tryParse(path));
+        {   return isFlag ? FLAGS.get(name).test(damage) : damage.getMsgId().equals(name);
         }
 
         public IFormattableTextComponent getDisplayName()
         {
-            String descriptionId = Util.makeDescriptionId(isTag ? "tag.damage_type" : "damage_type", id);
+            String descriptionId = (isFlag ? "damage_flag." : "damage_type.") + name;
             return LanguageMap.getInstance().has(descriptionId) ? new TranslationTextComponent(descriptionId) : new StringTextComponent(this.toString());
         }
 
         @Override
         public String toString()
-        {   return (isTag ? "#" : "") + id;
+        {   return (isFlag ? "#" : "") + name;
         }
 
         @Override
@@ -348,12 +335,12 @@ public class InsulationTypeData extends ConfigData
             if (this == other) return true;
             if (!(other instanceof DamageTypeKey)) return false;
             DamageTypeKey that = (DamageTypeKey) other;
-            return Objects.equals(id, that.id) && isTag == that.isTag;
+            return name.equals(that.name) && isFlag == that.isFlag;
         }
 
         @Override
         public int hashCode()
-        {   return Objects.hash(id, isTag);
+        {   return Objects.hash(name, isFlag);
         }
     }
 
