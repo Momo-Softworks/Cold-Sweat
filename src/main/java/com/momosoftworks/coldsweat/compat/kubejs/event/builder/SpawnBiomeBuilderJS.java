@@ -26,7 +26,7 @@ import java.util.function.Predicate;
 public class SpawnBiomeBuilderJS
 {
     public final Set<OptionalHolder<Biome>> biomes = new HashSet<>();
-    public MobCategory category;
+    public MobCategory category = MobCategory.CREATURE;
     public int weight;
     public final Set<EntityType<?>> entities = new HashSet<>();
     public IntegerBounds count = new IntegerBounds(1, 1);
