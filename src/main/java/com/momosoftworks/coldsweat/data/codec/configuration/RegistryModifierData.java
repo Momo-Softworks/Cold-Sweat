@@ -213,7 +213,7 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                     else if (originalValue instanceof ListNBT && toMergeValue instanceof ListNBT)
                     {   merged.put(key, mergeLists((ListNBT) originalValue, (ListNBT) toMergeValue));
                     }
-                    else if (originalValue instanceof NumberNBT && toMergeValue instanceof StringNBT && toMergeValue.getAsString().length() > 2)
+                    else if (originalValue instanceof NumberNBT && toMergeValue instanceof StringNBT && toMergeValue.getAsString().matches("[+\\-*/^%]=.+"))
                     {
                         NumberNBT originalNumber = (NumberNBT) originalValue;
                         StringNBT operation = (StringNBT) toMergeValue;
@@ -227,7 +227,6 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                             case "/=" : numberValue /= operand; break;
                             case "^=" : numberValue = Math.pow(numberValue, operand); break;
                             case "%=" : numberValue %= operand; break;
-                            default   : merged.put(key, toMergeValue);
                         }
                         if (originalNumber instanceof ByteNBT)
                         {   merged.putByte(key, (byte) numberValue);
@@ -247,6 +246,9 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                         else if (originalNumber instanceof DoubleNBT)
                         {   merged.putDouble(key, numberValue);
                         }
+                    }
+                    else
+                    {   merged.put(key, toMergeValue);
                     }
                 }
                 else
