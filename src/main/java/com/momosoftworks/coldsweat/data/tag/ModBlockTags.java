@@ -1,11 +1,16 @@
 package com.momosoftworks.coldsweat.data.tag;
 
 import com.momosoftworks.coldsweat.ColdSweat;
+import com.momosoftworks.coldsweat.api.event.core.init.InitDynamicTagsEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+@Mod.EventBusSubscriber
 public class ModBlockTags
 {
     public static final TagKey<Block> SOUL_STALK_PLACEABLE_ON = createTag("may_place_on/soul_stalk");
@@ -20,11 +25,19 @@ public class ModBlockTags
 
     public static final TagKey<Block> SOUL_FIRE = createForgeTag("soul_fire");
 
+    public static final TagKey<Block> FURNACES = createForgeTag("furnaces");
+
     private static TagKey<Block> createTag(String name)
     {   return BlockTags.create(new ResourceLocation(ColdSweat.MOD_ID, name));
     }
 
     private static TagKey<Block> createForgeTag(String name)
     {   return BlockTags.create(new ResourceLocation("forge", name));
+    }
+
+    @SubscribeEvent
+    public static void initDynamicTags(InitDynamicTagsEvent<Block> event)
+    {
+        event.fillTag(FURNACES, block -> block instanceof AbstractFurnaceBlock);
     }
 }

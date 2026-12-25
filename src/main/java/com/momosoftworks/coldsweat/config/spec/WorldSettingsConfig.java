@@ -635,6 +635,7 @@ public class WorldSettingsConfig
                 .defineListAllowEmpty(List.of("Block Temperatures"), () -> ListBuilder.begin(
                                             List.of("cold_sweat:boiler",         15, 7, "f", 36, "lit=true", "", 212),
                                             List.of("cold_sweat:icebox",        -15, 7, "f", 36, "frosted=true", "", 32),
+                                            List.of("#forge:furnaces",            15, 7, "f", 36, "lit=true", "", 212),
                                             List.of("minecraft:lava",            30, 7, "f", 200, "", "", 1000, true),
                                             List.of("#minecraft:fire",           25, 7, "f", 50, "", "", 400),
                                             List.of("#minecraft:campfires",      25, 7, "f", 50, "lit=true", " ", 400),
