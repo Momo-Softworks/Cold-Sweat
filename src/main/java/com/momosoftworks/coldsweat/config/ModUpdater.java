@@ -353,6 +353,8 @@ public class ModUpdater
             if (ItemSettingsConfig.INSULATING_CURIOS != null)
             {   convertLegacyInsulators(ItemSettingsConfig.INSULATING_CURIOS, Insulation.Slot.CURIO);
             }
+            // Furnaces used to be hardcoded
+            addConfigSetting(WorldSettingsConfig.BLOCK_TEMPERATURES, List.of("#c:furnaces", 15, 7, "f", 36, "lit=true", "", 212));
         }
 
         // Update config version
