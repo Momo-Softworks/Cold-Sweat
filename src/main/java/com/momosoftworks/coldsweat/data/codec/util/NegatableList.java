@@ -227,7 +227,9 @@ public class NegatableList<T>
                     {   break require;
                     }
                 }
-                return this.requireAll;
+                if (!this.requireAll)
+                {   return false;
+                }
             }
         }
         if (!this.exclusions.isEmpty())
