@@ -24,7 +24,7 @@ public class ConfiguredBlockTemp extends SimpleBlockTemp
 
     public ConfiguredBlockTemp(BlockTempData data)
     {
-        super(-data.maxEffect(), data.getMaxEffect(), data.getMinTemp(), data.getMaxTemp(), data.range(), data.fade(), data.logarithmic(),
+        super(-data.getMaxEffect(), data.getMaxEffect(), data.getMinTemp(), data.getMaxTemp(), data.range(), data.fade(), data.logarithmic(),
               RegistryHelper.mapTaggableList(data.block().flatten(BlockRequirement::blocks)).toArray(new Block[0]));
         this.data = data;
     }
