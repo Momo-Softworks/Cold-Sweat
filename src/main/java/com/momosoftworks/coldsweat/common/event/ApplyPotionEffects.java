@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -29,6 +30,17 @@ public class ApplyPotionEffects
 
         player.getPersistentData().putBoolean("GivenGracePeriod", true);
         player.addEffect(new MobEffectInstance(ModEffects.GRACE, ConfigSettings.GRACE_LENGTH.get(), 0, false, false, true));
+    }
+
+    /**
+     * Returning from the End replaces the player like a respawn does, but shouldn't give another grace period
+     */
+    @SubscribeEvent
+    public static void onReturnFromEnd(PlayerEvent.Clone event)
+    {
+        if (!event.isWasDeath())
+        {   event.getPlayer().getPersistentData().putBoolean("GivenGracePeriod", true);
+        }
     }
 
     @SubscribeEvent
