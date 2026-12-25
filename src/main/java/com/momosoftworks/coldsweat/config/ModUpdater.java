@@ -6,6 +6,7 @@ import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.compat.CompatManager;
+import com.momosoftworks.coldsweat.config.enums.GraceMode;
 import com.momosoftworks.coldsweat.config.spec.ItemSettingsConfig;
 import com.momosoftworks.coldsweat.config.spec.MainSettingsConfig;
 import com.momosoftworks.coldsweat.config.spec.WorldSettingsConfig;
@@ -348,6 +349,33 @@ public class ModUpdater
         MainSettingsConfig.save();
         ItemSettingsConfig.save();
         WorldSettingsConfig.save();
+    }
+
+    /**
+     * Handles settings that were renamed or changed type. Must run before the configs are registered.<br>
+     * Ignores the auto-update setting, since the old values would be lost otherwise.
+     */
+    public static void updateConfigFormats()
+    {
+        try (RawConfig main = RawConfig.open(FMLPaths.CONFIGDIR.get().resolve("coldsweat/main.toml")))
+        {
+            if (main == null) return;
+            Object version = main.get(Arrays.asList("Builtin", "Version"));
+            String configVersion = version instanceof String ? (String) version : "0";
+
+            if (compareVersions(configVersion, "2.4.6") < 0)
+            {
+                List<String> graceMode = Arrays.asList("Grace Period", "Grace Period Mode");
+                main.move(Arrays.asList("Grace Period", "Grace Period Enabled"), graceMode);
+                main.convert(graceMode, value -> value instanceof Boolean
+                                                 ? ((Boolean) value ? GraceMode.JOIN_OR_RESPAWN : GraceMode.OFF).getSerializedName()
+                                                 : value);
+            }
+            main.save();
+        }
+        catch (Exception e)
+        {   ColdSweat.LOGGER.error("Failed to update config formats", e);
+        }
     }
 
     public static void updateFileNames()

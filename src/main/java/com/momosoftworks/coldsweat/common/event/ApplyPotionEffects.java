@@ -1,11 +1,13 @@
 package com.momosoftworks.coldsweat.common.event;
 
 import com.momosoftworks.coldsweat.config.ConfigSettings;
+import com.momosoftworks.coldsweat.config.enums.GraceMode;
 import com.momosoftworks.coldsweat.util.registries.ModEffects;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.potion.EffectInstance;
+import net.minecraft.stats.Stats;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -17,12 +19,17 @@ public class ApplyPotionEffects
     @SubscribeEvent
     public static void onSpawn(EntityJoinWorldEvent event)
     {
-        if (!event.getWorld().isClientSide && event.getEntity() instanceof PlayerEntity
-        && ConfigSettings.GRACE_ENABLED.get() && !event.getEntity().getPersistentData().getBoolean("GivenGracePeriod"))
-        {
-            event.getEntity().getPersistentData().putBoolean("GivenGracePeriod", true);
-            ((PlayerEntity) event.getEntity()).addEffect(new EffectInstance(ModEffects.GRACE, ConfigSettings.GRACE_LENGTH.get(), 0, false, false, true));
-        }
+        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
+
+        GraceMode setting = ConfigSettings.GRACE_SETTING.get();
+        // Not kept after death, so it only blocks repeated joins
+        if (setting == GraceMode.OFF || player.getPersistentData().getBoolean("GivenGracePeriod")) return;
+        // Playtime is kept after death, so it's only 0 when the player is new to the world
+        if (setting == GraceMode.JOIN && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_ONE_MINUTE)) > 0) return;
+
+        player.getPersistentData().putBoolean("GivenGracePeriod", true);
+        player.addEffect(new EffectInstance(ModEffects.GRACE, ConfigSettings.GRACE_LENGTH.get(), 0, false, false, true));
     }
 
     @SubscribeEvent

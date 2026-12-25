@@ -144,6 +144,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             onClick.accept(button1);
             button1.setMessage(dynamicLabel.get());
+            button1.setWidth(Math.max(button1.getWidth(), font.width(button1.getMessage()) + 12));
         })
         {
             @Override

@@ -12,6 +12,7 @@ import com.momosoftworks.coldsweat.api.insulation.slot.ScalingFormula;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.compat.CompatManager;
 import com.momosoftworks.coldsweat.common.entity.data.Preference;
+import com.momosoftworks.coldsweat.config.enums.GraceMode;
 import com.momosoftworks.coldsweat.config.enums.InsulationVisibility;
 import com.momosoftworks.coldsweat.config.enums.WaterEffectSetting;
 import com.momosoftworks.coldsweat.config.spec.*;
@@ -80,7 +81,8 @@ public class ConfigSettings
     public static final DynamicHolder<Boolean> USE_PEACEFUL_MODE;
     public static final DynamicHolder<Boolean> REQUIRE_THERMOMETER;
     public static final DynamicHolder<Integer> GRACE_LENGTH;
-    public static final DynamicHolder<Boolean> GRACE_ENABLED;
+    public static final DynamicHolder<GraceMode> GRACE_SETTING;
+    public static final DynamicHolder<Boolean> SHOW_GRACE;
 
     // Other Difficulty Settings
     public static final DynamicHolder<Double> HEARTS_FREEZING_PERCENTAGE;
@@ -307,9 +309,14 @@ public class ConfigSettings
         (length) -> MainSettingsConfig.GRACE_PERIOD_LENGTH.set(length),
         SyncType.BOTH_WAYS);
 
-        GRACE_ENABLED = addSyncedSetting(ColdSweat.createKey("grace_enabled"), () -> true, holder -> holder.set(MainSettingsConfig.ENABLE_GRACE_PERIOD.get()),
+        GRACE_SETTING = addSyncedSetting(ColdSweat.createKey("grace_setting"), () -> GraceMode.JOIN_OR_RESPAWN, holder -> holder.set(GraceMode.byName(MainSettingsConfig.GRACE_PERIOD_MODE.get())),
+        GraceMode.CODEC,
+        (setting) -> MainSettingsConfig.GRACE_PERIOD_MODE.set(setting.getSerializedName()),
+        SyncType.BOTH_WAYS);
+
+        SHOW_GRACE = addSyncedSetting(ColdSweat.createKey("show_grace"), () -> true, holder -> holder.set(MainSettingsConfig.SHOW_GRACE_EFFECT.get()),
         Codec.BOOL,
-        (enabled) -> MainSettingsConfig.ENABLE_GRACE_PERIOD.set(enabled),
+        (show) -> MainSettingsConfig.SHOW_GRACE_EFFECT.set(show),
         SyncType.BOTH_WAYS);
 
 

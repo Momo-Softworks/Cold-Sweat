@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.effect;
 
+import com.momosoftworks.coldsweat.config.ConfigSettings;
 import net.minecraft.potion.Effect;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.EffectType;
@@ -22,14 +23,14 @@ public class GraceEffect extends Effect
     }
 
     public boolean shouldRenderInvText(EffectInstance effect) {
-        return true;
+        return ConfigSettings.SHOW_GRACE.get();
     }
 
     public boolean shouldRender(EffectInstance effect) {
-        return true;
+        return ConfigSettings.SHOW_GRACE.get();
     }
 
     public boolean shouldRenderHUD(EffectInstance effect) {
-        return true;
+        return ConfigSettings.SHOW_GRACE.get();
     }
 }
