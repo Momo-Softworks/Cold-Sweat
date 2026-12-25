@@ -1,0 +1,13 @@
+{
+  "block": {
+    "blocks": ["minecraft:nether_portal"]
+  },
+  "location": {
+    "dimension": "minecraft:the_nether"
+  },
+  "temperature": -10,
+  "range": 7,
+  "max_effect": 45,
+  "min_temp": 75,
+  "units": "f"
+}
