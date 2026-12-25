@@ -692,12 +692,9 @@ public abstract class WorldHelper
         if (level.dimensionType().hasCeiling())
         {   return 0;
         }
-        if (level.dimensionType().hasFixedTime())
-        {   return level.dimensionType().fixedTime().getAsLong();
-        }
 
         final long dayLength = 24000L;
-        long time = Math.floorMod(level.dayTime(), dayLength);
+        long time = Math.floorMod(level.dimensionType().fixedTime().orElse(level.dayTime()), dayLength);
         long hottestTime = ConfigSettings.HOTTEST_TIME.get();
         long coldestTime = ConfigSettings.COLDEST_TIME.get();
 
