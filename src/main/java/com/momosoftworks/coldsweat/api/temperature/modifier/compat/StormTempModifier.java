@@ -20,6 +20,7 @@ public class StormTempModifier extends TempModifier
         {
             BlockPos entityPos = WorldHelper.sublevelToWorld(entity.level(), entity.blockPosition());
             WeatherManagerServer weatherManager = ServerTickHandler.getWeatherManagerFor(entity.level().dimension());
+            if (weatherManager == null) return temp -> temp;
             float windSpeed = weatherManager.getWindManager().getWindSpeedPositional(entityPos);
 
             WeatherObject weather = (WeatherObject) CompatManager.Weather2.getClosestStorm(entity.level(), entityPos);
