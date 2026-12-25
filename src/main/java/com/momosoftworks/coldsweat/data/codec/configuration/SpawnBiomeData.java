@@ -65,7 +65,7 @@ public class SpawnBiomeData extends ConfigData implements IForgeRegistryEntry<Sp
             NegatableList.listCodec(ConfigHelper.tagOrBuiltinCodec(Registry.ENTITY_TYPE_REGISTRY, ForgeRegistries.ENTITIES)).fieldOf("entities").forGetter(SpawnBiomeData::entities),
             MobCategory.CODEC.fieldOf("category").forGetter(SpawnBiomeData::category),
             Codec.INT.fieldOf("weight").forGetter(SpawnBiomeData::weight),
-            IntegerBounds.CODEC.optionalFieldOf("count", IntegerBounds.NONE).forGetter(SpawnBiomeData::count),
+            IntegerBounds.CODEC.optionalFieldOf("count", new IntegerBounds(1, 1)).forGetter(SpawnBiomeData::count),
             NegatableList.codec(LocationRequirement.CODEC).optionalFieldOf("location", new NegatableList<>()).forGetter(SpawnBiomeData::location)
     ).apply(instance, SpawnBiomeData::new)));
 
