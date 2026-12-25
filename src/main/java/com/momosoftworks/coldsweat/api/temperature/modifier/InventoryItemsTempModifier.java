@@ -7,14 +7,12 @@ import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 
 public class InventoryItemsTempModifier extends TempModifier
 {
-    private final Map<Temperature.Trait, Double> effectsPerTrait = new EnumMap<>(Temperature.Trait.class);
+    private final Map<Temperature.Trait, List<ItemEffect>> effectsPerTrait = new EnumMap<>(Temperature.Trait.class);
 
     public InventoryItemsTempModifier(double temp)
     {   this.getNBT().putDouble("Effect", temp);
@@ -27,7 +25,13 @@ public class InventoryItemsTempModifier extends TempModifier
     @Override
     protected Function<Double, Double> calculate(LivingEntity entity, Temperature.Trait trait)
     {
-        return temp -> temp + this.effectsPerTrait.getOrDefault(trait, 0.0);
+        return temp ->
+        {
+            for (ItemEffect effect : this.effectsPerTrait.getOrDefault(trait, List.of()))
+            {   temp = CSMath.addWithinRange(temp, effect.temperature(), effect.minTemp(), effect.maxTemp());
+            }
+            return temp;
+        };
     }
 
     @Override
@@ -36,35 +40,29 @@ public class InventoryItemsTempModifier extends TempModifier
         if (entity.level().isClientSide()) return;
         effectsPerTrait.clear();
 
-        Map<ItemTempData, Double> effectsPerItemTemp = new HashMap<>();
+        Map<ItemTempData, ItemEffect> effectsPerItemTemp = new LinkedHashMap<>();
 
         // Get temperature of equipped items
         EntityTempManager.getItemTemperaturesOnEntity(entity).forEach((stack, data) ->
         {   addItemTemp(entity, stack, data, effectsPerItemTemp);
         });
 
-        for (Map.Entry<ItemTempData, Double> entry : effectsPerItemTemp.entrySet())
-        {
-            Temperature.Trait dataTrait = entry.getKey().trait();
-            double temp = entry.getValue();
-
-            effectsPerTrait.put(dataTrait, effectsPerTrait.getOrDefault(dataTrait, 0.0) + temp);
+        for (Map.Entry<ItemTempData, ItemEffect> entry : effectsPerItemTemp.entrySet())
+        {   effectsPerTrait.computeIfAbsent(entry.getKey().trait(), t -> new ArrayList<>()).add(entry.getValue());
         }
     }
 
-    private static void addItemTemp(LivingEntity entity, ItemStack stack, ItemTempData itemData, Map<ItemTempData, Double> effectsPerItemTemp)
+    private static void addItemTemp(LivingEntity entity, ItemStack stack, ItemTempData itemData, Map<ItemTempData, ItemEffect> effectsPerItemTemp)
     {
         double temp = itemData.getTemperature(entity, stack) * stack.getCount();
-        double currentEffect = effectsPerItemTemp.getOrDefault(itemData, 0.0);
+        double currentEffect = effectsPerItemTemp.containsKey(itemData) ? effectsPerItemTemp.get(itemData).temperature() : 0;
         double newEffect = currentEffect + temp;
         // Clamp against maxEffect bounds
         double maxEffect = itemData.maxEffect(stack, entity);
         newEffect = temp > 0 ? Math.min(maxEffect, newEffect) : Math.max(-maxEffect, newEffect);
-        // Clamp against minTemp/maxTemp bounds
-        double minTemp = itemData.minTemp(stack, entity);
-        double maxTemp = itemData.maxTemp(stack, entity);
-        newEffect = CSMath.clamp(newEffect, minTemp, maxTemp);
 
-        effectsPerItemTemp.put(itemData, newEffect);
+        effectsPerItemTemp.put(itemData, new ItemEffect(newEffect, itemData.minTemp(stack, entity), itemData.maxTemp(stack, entity)));
     }
+
+    private record ItemEffect(double temperature, double minTemp, double maxTemp) {}
 }
