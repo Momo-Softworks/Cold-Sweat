@@ -24,6 +24,6 @@ public class TempModifierRegisterEventJS extends EventJS
         {   ColdSweat.LOGGER.error("KubeJS: Non-Minecraft namespace required for TempModifier IDs (i.e. mymod:my_modifier)");
             return;
         }
-        this.event.register(key, () -> new TempModifierJS(constructor));
+        this.event.register(key, () -> new TempModifierJS(key, constructor));
     }
 }

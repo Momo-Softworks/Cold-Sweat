@@ -102,7 +102,7 @@ public class TempModifierRegistry
     {
         for (TempModifierHolder holder : TEMP_MODIFIERS.values())
         {
-            if (holder.getModifierClass() == modifier.getClass())
+            if (holder.template.isSameType(modifier))
             {   return holder;
             }
         }
@@ -112,12 +112,12 @@ public class TempModifierRegistry
     public static class TempModifierHolder
     {
         private final Supplier<TempModifier> supplier;
-        private final Class<? extends TempModifier> clazz;
+        private final TempModifier template;
         private final ResourceLocation id;
 
         public TempModifierHolder(Supplier<TempModifier> supplier, ResourceLocation id)
         {   this.supplier = supplier;
-            this.clazz = supplier.get().getClass();
+            this.template = supplier.get();
             this.id = id;
         }
 
@@ -126,7 +126,7 @@ public class TempModifierRegistry
         }
 
         public Class<? extends TempModifier> getModifierClass()
-        {   return clazz;
+        {   return template.getClass();
         }
 
         public ResourceLocation getId()
@@ -136,12 +136,12 @@ public class TempModifierRegistry
         @Override
         public boolean equals(Object obj)
         {
-            return obj instanceof TempModifierHolder && ((TempModifierHolder) obj).clazz == clazz;
+            return obj instanceof TempModifierHolder && ((TempModifierHolder) obj).template.isSameType(template);
         }
 
         @Override
         public String toString()
-        {   return "TempModifierHolder{" + clazz.getName() + "}";
+        {   return "TempModifierHolder{" + template.getClass().getName() + "}";
         }
     }
 }

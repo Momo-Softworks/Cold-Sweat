@@ -9,7 +9,7 @@ import java.util.function.BiPredicate;
 public enum Matcher implements StringRepresentable
 {
     IGNORE("ignore", (modA, modB) -> false),
-    SAME_CLASS("same_class", (modA, modB) -> modA.getClass().equals(modB.getClass())),
+    SAME_CLASS("same_class", TempModifier::isSameType),
     SUBCLASS("subclass", (modA, modB) -> modA.getClass().isInstance(modB)),
     EQUALS("equals", TempModifier::equals);
 
