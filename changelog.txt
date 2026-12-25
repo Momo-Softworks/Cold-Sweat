@@ -3853,6 +3853,9 @@ Technical Changes:
   - Nether portals are defined in JSON, and now warm the area in every dimension except the Nether (where they cool it)
 - Datapacks now override TOML configs for biomes, dimensions, and structures
 - Hearths and boilers can now be heated by Create's blaze burners
+- JSON configs can now have comments (// ...)
+- (1.16) Configs can now be loaded from datapacks in the world folder, and from any namespace in mods
+  - Use "/coldsweat reload" to load changes without rejoining the world
 
 Fixes:
 * Fixed water being hotter or colder than intended in biomes with no configured water temperature
@@ -3882,7 +3885,7 @@ Fixes:
 - Fixed advancements not working with exact temperature values
 - Fixed the "block_affects_temperature" advancement trigger checking the wrong block
 - (1.21, 26.2) Fixed advancements ignoring temperature ranges
-- (1.19, 1.21, 26.2) Fixed configs in datapacks still being read if their "required_mods" aren't installed, which could prevent worlds from loading
+- (1.18, 1.19, 1.21, 26.2) Fixed configs in datapacks still being read if their "required_mods" aren't installed, which could prevent worlds from loading
 - (26.2) Fixed worlds not loading with a datapack that has a drying item config
 - (1.18 - 26.2) Fixed the "strength" of temperature regions being lost when they are changed by a registry modifier
 - (1.19 - 26.2) Fixed "category" being ignored in spawn biome configs
