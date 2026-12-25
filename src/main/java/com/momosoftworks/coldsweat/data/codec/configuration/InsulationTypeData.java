@@ -15,7 +15,6 @@ import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.*;
-import net.minecraft.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
@@ -274,56 +273,46 @@ public class InsulationTypeData extends ConfigData
     }
 
     /**
-     * Damage types don't have registry IDs or tags in this version, so the ones from later versions are mapped to the equivalent damage sources
+     * A damage source, or a flag that damage sources can have (prefixed with "#").<br>
+     * Damage types aren't in a registry in this version, so this is the damage source's message ID (i.e. "inFire")
      */
-    public record DamageTypeKey(ResourceLocation id, boolean isTag)
+    public record DamageTypeKey(String name, boolean isFlag)
     {
-        private static final Map<String, String> RENAMED_IDS = Map.of(
-                "anvil", "falling_anvil",
-                "mob", "mob_attack",
-                "player", "player_attack",
-                "explosion.player", "player_explosion");
-
-        private static final Map<String, Predicate<DamageSource>> TAGS = Map.ofEntries(
-                Map.entry("is_fire", DamageSource::isFire),
-                Map.entry("is_fall", DamageSource::isFall),
-                Map.entry("is_projectile", DamageSource::isProjectile),
-                Map.entry("is_explosion", DamageSource::isExplosion),
-                Map.entry("is_freezing", damage -> damage == DamageSource.FREEZE),
-                Map.entry("is_drowning", damage -> damage == DamageSource.DROWN),
-                Map.entry("is_lightning", damage -> damage == DamageSource.LIGHTNING_BOLT),
-                Map.entry("damages_helmet", DamageSource::isDamageHelmet),
-                Map.entry("witch_resistant_to", DamageSource::isMagic),
-                Map.entry("bypasses_armor", DamageSource::isBypassArmor),
-                Map.entry("bypasses_effects", DamageSource::isBypassMagic),
-                Map.entry("bypasses_invulnerability", DamageSource::isBypassInvul));
+        private static final Map<String, Predicate<DamageSource>> FLAGS = Map.of(
+                "fire", DamageSource::isFire,
+                "projectile", DamageSource::isProjectile,
+                "explosion", DamageSource::isExplosion,
+                "magic", DamageSource::isMagic,
+                "fall", DamageSource::isFall,
+                "damage_helmet", DamageSource::isDamageHelmet,
+                "bypass_armor", DamageSource::isBypassArmor,
+                "bypass_magic", DamageSource::isBypassMagic,
+                "bypass_invul", DamageSource::isBypassInvul);
 
         public static final Codec<DamageTypeKey> CODEC = Codec.STRING.comapFlatMap(
-                string -> string.startsWith("#")
-                          ? ResourceLocation.read(string.substring(1)).flatMap(id -> id.getNamespace().equals("minecraft") && TAGS.containsKey(id.getPath())
-                                                                                     ? DataResult.success(new DamageTypeKey(id, true))
-                                                                                     : DataResult.error("Unknown damage type tag: " + id))
-                          : ResourceLocation.read(string).map(id -> new DamageTypeKey(id, false)),
+                string ->
+                {
+                    if (!string.startsWith("#")) return DataResult.success(new DamageTypeKey(string, false));
+                    String flag = string.substring(1);
+                    return FLAGS.containsKey(flag)
+                           ? DataResult.success(new DamageTypeKey(flag, true))
+                           : DataResult.error("Unknown damage flag: " + flag);
+                },
                 DamageTypeKey::toString);
 
         public boolean matches(DamageSource damage)
-        {
-            if (isTag) return TAGS.get(id.getPath()).test(damage);
-            String name = damage.getMsgId();
-            // "inFire" -> "in_fire"
-            String path = RENAMED_IDS.getOrDefault(name, name.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT));
-            return id.equals(ResourceLocation.tryParse(path));
+        {   return isFlag ? FLAGS.get(name).test(damage) : damage.getMsgId().equals(name);
         }
 
         public MutableComponent getDisplayName()
         {
-            String descriptionId = Util.makeDescriptionId(isTag ? "tag.damage_type" : "damage_type", id);
+            String descriptionId = (isFlag ? "damage_flag." : "damage_type.") + name;
             return Language.getInstance().has(descriptionId) ? new TranslatableComponent(descriptionId) : new TextComponent(this.toString());
         }
 
         @Override
         public String toString()
-        {   return (isTag ? "#" : "") + id;
+        {   return (isFlag ? "#" : "") + name;
         }
     }
 
