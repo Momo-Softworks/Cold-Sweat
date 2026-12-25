@@ -3,8 +3,10 @@ package com.momosoftworks.coldsweat.client.event;
 import java.util.function.Function;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
@@ -12,6 +14,7 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.HumanoidModel;
 import com.momosoftworks.coldsweat.util.item.ItemStackHelper;
+import com.momosoftworks.coldsweat.core.init.ModEffects;
 import com.momosoftworks.coldsweat.core.init.ModItems;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.core.init.ModFluids;
@@ -77,6 +80,18 @@ public class RegisterClientExtensions
             {   return ConfigSettings.POSE_SOULSPRING_LAMP.get() ? RenderLampHand.LAMP_ARM_POSE.getValue() : null;
             }
         }, ModItems.SOULSPRING_LAMP.get());
+        event.registerMobEffect(new IClientMobEffectExtensions()
+        {
+            @Override
+            public boolean isVisibleInInventory(MobEffectInstance effect)
+            {   return ConfigSettings.SHOW_GRACE.get();
+            }
+
+            @Override
+            public boolean isVisibleInGui(MobEffectInstance effect)
+            {   return ConfigSettings.SHOW_GRACE.get();
+            }
+        }, ModEffects.GRACE.value());
     }
 
     private static IClientItemExtensions armorModel(Function<EquipmentSlot, HumanoidModel<HumanoidRenderState>> modelGetter)
