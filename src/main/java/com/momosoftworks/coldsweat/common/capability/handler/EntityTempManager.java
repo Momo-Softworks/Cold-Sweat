@@ -988,7 +988,7 @@ public class EntityTempManager
         if (!trait.isForAttributes())
         {   throw ColdSweat.LOGGER.throwing(new IllegalArgumentException("\"" + trait + "\" is not a valid trait!"));
         }
-        return new AttributeModifier(String.format("%s temperature modifier", trait.getSerializedName()), value, operation);
+        return new AttributeModifier(String.format("cold_sweat:%s_modifier", trait.getSerializedName()), value, operation);
     }
 
     public static boolean isTemperatureAttribute(Attribute attribute)
