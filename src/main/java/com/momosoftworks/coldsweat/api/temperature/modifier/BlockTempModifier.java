@@ -161,7 +161,7 @@ public class BlockTempModifier extends TempModifier
 
                             if (blockTemp.isLogarithmic(entity, level, blockpos, state))
                             {   // Calculate amount of increase
-                                double newTotal = Math.pow(Math.pow(blockEffectData.getTotalEffect(), 1/LOG_FACTOR) + tempToAdd, LOG_FACTOR);
+                                double newTotal = signedPow(signedPow(blockEffectData.getTotalEffect(), 1/LOG_FACTOR) + tempToAdd, LOG_FACTOR);
                                 double delta = newTotal - blockEffectData.getTotalEffect();
                                 // Dampen the effect with each block between the player and the source
                                 delta /= (blocks[0] + 1);
@@ -228,6 +228,11 @@ public class BlockTempModifier extends TempModifier
             }
         }
         return false;
+    }
+
+    // Math.pow() returns NaN for negative numbers
+    private static double signedPow(double value, double exponent)
+    {   return Math.signum(value) * Math.pow(Math.abs(value), exponent);
     }
 
     private double getGroupTotal(BlockTemp blockTemp)
