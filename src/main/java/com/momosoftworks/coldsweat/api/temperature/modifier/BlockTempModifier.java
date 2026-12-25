@@ -176,7 +176,7 @@ public class BlockTempModifier extends TempModifier
                             }
                             // Used to trigger advancements
                             if (shouldTickAdvancements)
-                            {   triggers.add(new Triplet<>(blockpos, blockTemp, distance));
+                            {   triggers.add(new Triplet<>(blockpos.immutable(), blockTemp, distance));
                             }
                             break;
                         }
