@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.config.legacy;
 
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.momosoftworks.coldsweat.ColdSweat;
 
@@ -7,7 +8,9 @@ import javax.annotation.Nullable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
@@ -74,6 +77,26 @@ public class RawConfig implements AutoCloseable
         this.config.set(setting, newValue);
         this.changed = true;
         ColdSweat.LOGGER.info("Converted config setting {} from {} to {}", String.join(".", setting), value, newValue);
+    }
+
+    /**
+     * Applies the converter to every setting in the file
+     */
+    public void convertAll(UnaryOperator<Object> converter)
+    {   this.convertAll(this.config, new ArrayList<>(), converter);
+    }
+
+    private void convertAll(UnmodifiableConfig section, List<String> path, UnaryOperator<Object> converter)
+    {
+        for (Map.Entry<String, Object> entry : new ArrayList<>(section.valueMap().entrySet()))
+        {
+            List<String> setting = new ArrayList<>(path);
+            setting.add(entry.getKey());
+            if (entry.getValue() instanceof UnmodifiableConfig)
+            {   this.convertAll((UnmodifiableConfig) entry.getValue(), setting, converter);
+            }
+            else this.convert(setting, converter);
+        }
     }
 
     /**
