@@ -6,9 +6,7 @@
       "modid": "jeed"
     }
   ],
-  "effect": {
-      "id": "cold_sweat:warmth"
-  },
+  "effect": "cold_sweat:warmth",
   "providers": [
     {
       "item": "cold_sweat:hearth"
