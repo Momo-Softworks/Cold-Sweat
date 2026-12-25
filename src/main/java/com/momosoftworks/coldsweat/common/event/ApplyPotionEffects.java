@@ -12,6 +12,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 @EventBusSubscriber
 public class ApplyPotionEffects
@@ -29,6 +30,17 @@ public class ApplyPotionEffects
 
         player.getPersistentData().putBoolean("GivenGracePeriod", true);
         player.addEffect(new MobEffectInstance(ModEffects.GRACE, ConfigSettings.GRACE_LENGTH.get(), 0, false, false, true));
+    }
+
+    /**
+     * Returning from the End replaces the player like a respawn does, but shouldn't give another grace period
+     */
+    @SubscribeEvent
+    public static void onReturnFromEnd(PlayerEvent.Clone event)
+    {
+        if (!event.isWasDeath())
+        {   event.getEntity().getPersistentData().putBoolean("GivenGracePeriod", true);
+        }
     }
 
     @SubscribeEvent
