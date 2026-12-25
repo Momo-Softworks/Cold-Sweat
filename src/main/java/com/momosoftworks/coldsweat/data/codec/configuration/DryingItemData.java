@@ -16,16 +16,20 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 
+import java.util.Optional;
 
 public class DryingItemData extends ConfigData implements RequirementHolder
 {
     private final NegatableList<ItemRequirement> item;
-    private final ItemStack result;
+    // Items don't have components yet when datapacks are loaded, so this can't be an ItemStack
+    private final Optional<ItemStackTemplate> result;
     private final NegatableList<EntityRequirement> entity;
     private final SoundEvent sound;
 
-    public DryingItemData(NegatableList<ItemRequirement> item, ItemStack result, NegatableList<EntityRequirement> entity, SoundEvent sound,
+    public DryingItemData(NegatableList<ItemRequirement> item, Optional<ItemStackTemplate> result, NegatableList<EntityRequirement> entity, SoundEvent sound,
                           NegatableList<String> requiredMods)
     {
         super(requiredMods);
@@ -35,9 +39,14 @@ public class DryingItemData extends ConfigData implements RequirementHolder
         this.sound = sound;
     }
 
+    public DryingItemData(NegatableList<ItemRequirement> item, Optional<ItemStackTemplate> result, NegatableList<EntityRequirement> entity, SoundEvent sound)
+    {
+        this(item, result, entity, sound, new NegatableList<>(BuiltInRegistries.ITEM.getKey(result.map(stack -> stack.item().value()).orElse(Items.AIR)).getNamespace()));
+    }
+
     public DryingItemData(NegatableList<ItemRequirement> item, ItemStack result, NegatableList<EntityRequirement> entity, SoundEvent sound)
     {
-        this(item, result, entity, sound, new NegatableList<>(BuiltInRegistries.ITEM.getKey(result.getItem()).getNamespace()));
+        this(item, result.isEmpty() ? Optional.empty() : Optional.of(ItemStackTemplate.fromNonEmptyStack(result)), entity, sound);
     }
 
     /**
@@ -49,7 +58,7 @@ public class DryingItemData extends ConfigData implements RequirementHolder
 
     public static final Codec<DryingItemData> CODEC = createCodec(RecordCodecBuilder.create(builder -> builder.group(
             NegatableList.codec(ItemRequirement.CODEC).fieldOf("item").forGetter(data -> data.item),
-            ItemStack.CODEC.optionalFieldOf("result", ItemStack.EMPTY).forGetter(data -> data.result),
+            ItemStackTemplate.CODEC.optionalFieldOf("result").forGetter(data -> data.result),
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("entity", new NegatableList<>()).forGetter(data -> data.entity),
             SOUND_CODEC.optionalFieldOf("sound", SoundEvents.WET_GRASS_STEP).forGetter(data -> data.sound)
     ).apply(builder, DryingItemData::new)));
@@ -59,7 +68,7 @@ public class DryingItemData extends ConfigData implements RequirementHolder
      */
     public static final Codec<DryingItemData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
             TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
-            TomlCodec.element(BuiltInRegistries.ITEM.byNameCodec(), "turns_into").forGetter(data -> data.result.getItem()),
+            TomlCodec.element(BuiltInRegistries.ITEM.byNameCodec(), "turns_into").forGetter(data -> data.result().getItem()),
             TomlCodec.optionalElement(BuiltInRegistries.SOUND_EVENT.byNameCodec(), "sound", SoundEvents.WET_GRASS_STEP).forGetter(DryingItemData::sound)
     ).apply(instance, (items, result, sound) -> new DryingItemData(new NegatableList<>(new ItemRequirement(items, ItemComponentsRequirement.NONE)), new ItemStack(result), new NegatableList<>(), sound)));
 
@@ -67,7 +76,7 @@ public class DryingItemData extends ConfigData implements RequirementHolder
     {   return item;
     }
     public ItemStack result()
-    {   return result.copy();
+    {   return result.map(ItemStackTemplate::create).orElse(ItemStack.EMPTY);
     }
     public NegatableList<EntityRequirement> entity()
     {   return entity;
