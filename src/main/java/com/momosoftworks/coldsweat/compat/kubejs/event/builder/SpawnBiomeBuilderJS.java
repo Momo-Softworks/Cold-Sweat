@@ -22,10 +22,10 @@ import java.util.function.Predicate;
 public class SpawnBiomeBuilderJS
 {
     public final Set<Biome> biomes = new HashSet<>();
-    public EntityClassification category;
+    public EntityClassification category = EntityClassification.CREATURE;
     public int weight;
     public final Set<EntityType<?>> entities = new HashSet<>();
-    public IntegerBounds count;
+    public IntegerBounds count = new IntegerBounds(1, 1);
     public NegatableList<LocationRequirement> locationPredicate = new NegatableList<>();
 
     public SpawnBiomeBuilderJS()
