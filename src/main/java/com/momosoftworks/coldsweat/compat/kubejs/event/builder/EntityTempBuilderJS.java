@@ -83,8 +83,7 @@ public class EntityTempBuilderJS
         return this;
     }
     public EntityTempBuilderJS maxTemperature(double maxTemperature)
-    {   double converted = Temperature.convert(maxTemperature, units, Temperature.Units.MC, true);
-        this.maxTemperature = ValueGetter.constant(converted);
+    {   this.maxTemperature = ValueGetter.constant(maxTemperature);
         return this;
     }
 
@@ -93,8 +92,7 @@ public class EntityTempBuilderJS
         return this;
     }
     public EntityTempBuilderJS minTemperature(double minTemperature)
-    {   double converted = Temperature.convert(minTemperature, units, Temperature.Units.MC, true);
-        this.minTemperature = ValueGetter.constant(converted);
+    {   this.minTemperature = ValueGetter.constant(minTemperature);
         return this;
     }
 
