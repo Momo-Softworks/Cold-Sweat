@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.config.legacy;
 
+import com.google.common.collect.ImmutableMap;
 import com.google.common.io.Files;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.ColdSweat;
@@ -33,6 +34,20 @@ import java.util.function.Consumer;
 
 public class ModUpdater
 {
+    private static final Map<String, String> RENAMED_ITEMS = ImmutableMap.<String, String>builder()
+            .put("goat_fur_cap", "goat_fur_helmet")
+            .put("goat_fur_parka", "goat_fur_chestplate")
+            .put("goat_fur_pants", "goat_fur_leggings")
+            .put("hoglin_headpiece", "hoglin_helmet")
+            .put("hoglin_tunic", "hoglin_chestplate")
+            .put("hoglin_trousers", "hoglin_leggings")
+            .put("hoglin_hooves", "hoglin_boots")
+            .put("chameleon_scale_helmet", "chameleon_helmet")
+            .put("chameleon_scale_chestplate", "chameleon_chestplate")
+            .put("chameleon_scale_leggings", "chameleon_leggings")
+            .put("chameleon_scale_boots", "chameleon_boots")
+            .build();
+
     public static void updateEntity(LivingEntity entity)
     {
         String entityVersion = entity.getPersistentData().getString("cs:version");
@@ -78,15 +93,15 @@ public class ModUpdater
             ItemSettingsConfig.INSULATION_ITEMS.set((List) itemInsulations);
 
             // Chameleon armor
-            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_scale_helmet", 8, 0.0085, "adaptive", "", true));
-            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_scale_chestplate", 12, 0.0085, "adaptive", "", true));
-            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_scale_leggings", 10, 0.0085, "adaptive", "", true));
-            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_scale_boots", 8, 0.0085, "adaptive", "", true));
+            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_helmet", 8, 0.0085, "adaptive", "", true));
+            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_chestplate", 12, 0.0085, "adaptive", "", true));
+            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_leggings", 10, 0.0085, "adaptive", "", true));
+            addConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, List.of("cold_sweat:chameleon_boots", 8, 0.0085, "adaptive", "", true));
 
-            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_scale_helmet", 8, 0.0085, "adaptive"));
-            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_scale_chestplate", 12, 0.0085, "adaptive"));
-            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_scale_leggings", 10, 0.0085, "adaptive"));
-            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_scale_boots", 8, 0.0085, "adaptive"));
+            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_helmet", 8, 0.0085, "adaptive"));
+            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_chestplate", 12, 0.0085, "adaptive"));
+            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_leggings", 10, 0.0085, "adaptive"));
+            addConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, List.of("cold_sweat:chameleon_boots", 8, 0.0085, "adaptive"));
 
             // Remove hearth bottom as a whitelisted block
             List whitelist = new ArrayList<>(WorldSettingsConfig.SOURCE_SPREAD_WHITELIST.get());
@@ -137,20 +152,20 @@ public class ModUpdater
             removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "minecraft:leather_leggings");
             removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "minecraft:leather_boots");
 
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_headpiece");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_tunic");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_trousers");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_hooves");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_helmet");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_chestplate");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_leggings");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:hoglin_boots");
 
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:goat_fur_cap");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:goat_fur_parka");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:goat_fur_pants");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:goat_fur_helmet");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:goat_fur_chestplate");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:goat_fur_leggings");
             removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:goat_fur_boots");
 
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_scale_helmet");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_scale_chestplate");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_scale_leggings");
-            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_scale_boots");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_helmet");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_chestplate");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_leggings");
+            removeConfigSetting(ItemSettingsConfig.INSULATION_ITEMS, "cold_sweat:chameleon_boots");
 
             replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "minecraft:leather_helmet", list ->
             {   list.clear();
@@ -169,55 +184,55 @@ public class ModUpdater
                 list.addAll(List.of("minecraft:leather_boots",      5,  5));
             });
 
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_headpiece", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_helmet", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:hoglin_headpiece",  0, 10));
+                list.addAll(List.of("cold_sweat:hoglin_helmet",  0, 10));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_tunic", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_chestplate", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:hoglin_tunic",      0, 14));
+                list.addAll(List.of("cold_sweat:hoglin_chestplate",      0, 14));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_trousers", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_leggings", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:hoglin_trousers",   0, 12));
+                list.addAll(List.of("cold_sweat:hoglin_leggings",   0, 12));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_hooves", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:hoglin_boots", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:hoglin_hooves",     0, 10));
+                list.addAll(List.of("cold_sweat:hoglin_boots",     0, 10));
             });
 
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:goat_fur_cap", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:goat_fur_helmet", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:goat_fur_cap",      10, 0));
+                list.addAll(List.of("cold_sweat:goat_fur_helmet",      10, 0));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:goat_fur_parka", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:goat_fur_chestplate", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:goat_fur_parka",    14, 0));
+                list.addAll(List.of("cold_sweat:goat_fur_chestplate",    14, 0));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:goat_fur_pants", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:goat_fur_leggings", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:goat_fur_pants",    12, 0));
+                list.addAll(List.of("cold_sweat:goat_fur_leggings",    12, 0));
             });
             replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:goat_fur_boots", list ->
             {   list.clear();
                 list.addAll(List.of("cold_sweat:goat_fur_boots",    10, 0));
             });
 
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_scale_helmet", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_helmet", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:chameleon_scale_helmet", 10, 0.0085, "adaptive"));
+                list.addAll(List.of("cold_sweat:chameleon_helmet", 10, 0.0085, "adaptive"));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_scale_chestplate", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_chestplate", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:chameleon_scale_chestplate", 14, 0.0085, "adaptive"));
+                list.addAll(List.of("cold_sweat:chameleon_chestplate", 14, 0.0085, "adaptive"));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_scale_leggings", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_leggings", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:chameleon_scale_leggings", 12, 0.0085, "adaptive"));
+                list.addAll(List.of("cold_sweat:chameleon_leggings", 12, 0.0085, "adaptive"));
             });
-            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_scale_boots", list ->
+            replaceConfigSetting(ItemSettingsConfig.INSULATING_ARMOR, "cold_sweat:chameleon_boots", list ->
             {   list.clear();
-                list.addAll(List.of("cold_sweat:chameleon_scale_boots", 10, 0.0085, "adaptive"));
+                list.addAll(List.of("cold_sweat:chameleon_boots", 10, 0.0085, "adaptive"));
             });
         }
 
@@ -463,6 +478,54 @@ public class ModUpdater
         catch (Exception e)
         {   ColdSweat.LOGGER.error("Failed to update config formats", e);
         }
+    }
+
+    /**
+     * Updates the IDs of renamed items in the item config. Must run before the configs are registered.<br>
+     * Missing mappings only cover saved worlds, so these have to be changed in the file.
+     */
+    public static void updateItemNames()
+    {
+        try (RawConfig items = RawConfig.open(FMLPaths.CONFIGDIR.get().resolve("coldsweat/item.toml")))
+        {
+            if (items == null) return;
+            items.convertAll(ModUpdater::renameItems);
+            items.save();
+        }
+        catch (Exception e)
+        {   ColdSweat.LOGGER.error("Failed to update item names in config", e);
+        }
+    }
+
+    private static Object renameItems(Object value)
+    {
+        if (value instanceof String)
+        {
+            String text = (String) value;
+            for (Map.Entry<String, String> entry : RENAMED_ITEMS.entrySet())
+            {   text = text.replaceAll("\\bcold_sweat:" + entry.getKey() + "\\b", "cold_sweat:" + entry.getValue());
+            }
+            return text;
+        }
+        if (value instanceof List)
+        {
+            List<?> list = (List<?>) value;
+            List<Object> renamedList = new ArrayList<>();
+            for (Object element : list)
+            {
+                Object renamed = renameItems(element);
+                // Don't add a second entry if the new name is already configured
+                if (renamed.equals(element) || list.stream().noneMatch(other -> getEntryKey(other).equals(getEntryKey(renamed))))
+                {   renamedList.add(renamed);
+                }
+            }
+            return renamedList;
+        }
+        return value;
+    }
+
+    private static Object getEntryKey(Object entry)
+    {   return entry instanceof List && !((List<?>) entry).isEmpty() ? ((List<?>) entry).get(0) : entry;
     }
 
     public static void updateFileNames()
