@@ -3902,6 +3902,8 @@ Fixes:
 - (1.21, 26.2) Fixed pipes not being able to access hearths, boilers, and iceboxes
 - (1.21, 26.2) Fixed icebox not always producing mist particles while fueled (missing from 2.4.4)
 - (1.21) Fixed JEI recipes not being combined or discoverable by clicking the block (missing from 2.4.4)
+- (1.21, 26.2) Fixed the "Huddle Close" and "The Pit of Fire" advancements being impossible to get
+- (1.21) Fixed Warmth and Frigidness not showing how to get them in JEED
 - (1.18 - 1.21) Fixed potential crash with Weather2
 - (1.19) Fixed Cold Sweat's JEI recipes missing with newer versions of JEI
 - (1.18) Fixed the "Distortion Effects" button toggling the hearth's debug mode instead
