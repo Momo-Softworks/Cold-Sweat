@@ -29,7 +29,7 @@ public class TempModifierRegistry
      *
      * @deprecated Register TempModifiers through {@link TempModifierRegisterEvent} instead.
      */
-    @Deprecated(since = "2.4.5", forRemoval = true)
+    @Deprecated(since = "2.5", forRemoval = true)
     public static synchronized void register(Identifier id, Supplier<TempModifier> supplier)
     {
         TempModifierHolder holder = new TempModifierHolder(supplier, id);
