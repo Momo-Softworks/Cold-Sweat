@@ -137,7 +137,7 @@ public class ItemTempBuilderJS
         if (!KubeHelper.expect(attributeId, attribute, Attribute.class))
         {   return this;
         }
-        attributes.put(attribute, new AttributeModifier("kubejs", amount, AttributeModifier.Operation.valueOf(operation.toUpperCase(Locale.ROOT))));
+        attributes.put(attribute, new AttributeModifier("cold_sweat:kubejs", amount, AttributeModifier.Operation.valueOf(operation.toUpperCase(Locale.ROOT))));
         return this;
     }
 
