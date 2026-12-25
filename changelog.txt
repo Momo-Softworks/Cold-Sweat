@@ -3863,6 +3863,7 @@ Technical Changes:
 Fixes:
 * Fixed water being hotter or colder than intended in biomes with no configured water temperature
 * Fixed old worlds and dimensions being kept in memory after they are unloaded
+* (1.18 - 1.20) Fixed crashes when loading worlds and opening the hearth on older versions of Forge
 * Fixed crash and misplaced lines in tooltips with unmet insulation requirements (thanks to Jeremy on GitHub)
 * (1.16, 1.18, 1.21, 26.2) Fixed "Hottest Time" and "Coldest Time" settings not affecting biome temperatures
 * Fixed "max_temp" and "min_temp" for items and entities limiting how much they can change the temperature ("max_effect" does this already)
@@ -3902,6 +3903,7 @@ Fixes:
 - (1.21, 26.2) Fixed icebox not always producing mist particles while fueled (missing from 2.4.4)
 - (1.21) Fixed JEI recipes not being combined or discoverable by clicking the block (missing from 2.4.4)
 - (1.18 - 1.21) Fixed potential crash with Weather2
+- (1.19) Fixed Cold Sweat's JEI recipes missing with newer versions of JEI
 - (1.18) Fixed the "Distortion Effects" button toggling the hearth's debug mode instead
 - (1.16) Fixed structure temperatures in TOML configs causing a crash
 - (1.16) Fixed Create compatibility not being enabled
