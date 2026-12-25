@@ -57,7 +57,7 @@ public record EffectsRequirement(Map<Holder<MobEffect>, Instance> effects)
     {
         for (Map.Entry<Holder<MobEffect>, Instance> entry : this.effects.entrySet())
         {
-            MobEffect effect = entry.getKey().value();
+            Holder<MobEffect> effect = entry.getKey();
             Instance instance = entry.getValue();
             int amplifier = 0;
             int duration = 0;
@@ -65,7 +65,7 @@ public record EffectsRequirement(Map<Holder<MobEffect>, Instance> effects)
             boolean visible = true;
             for (MobEffectInstance effectInstance : effects)
             {
-                if (effectInstance.getEffect() == effect)
+                if (effectInstance.is(effect))
                 {
                     amplifier = effectInstance.getAmplifier();
                     duration = effectInstance.getDuration();
