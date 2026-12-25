@@ -15,12 +15,11 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
 
+import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Function;
 
@@ -170,10 +169,8 @@ public record ValueGetter<T>(Type type, String path, Function<Map<String, Object
             Object source = sources.get(sourceName);
             if (source instanceof BlockState state)
             {
-                StateDefinition<Block, BlockState> stateDefinition = state.getBlock().getStateDefinition();
-                Property prop = stateDefinition.getProperty(varPath);
-                if (prop == null) return Optional.empty();
-                Object value = state.getValue(prop);
+                Object value = getStateValue(state, varPath);
+                if (value == null) return Optional.empty();
                 if (value instanceof Number n)
                 {   value = recode(codec, n).orElse(null);
                 }
@@ -229,6 +226,24 @@ public record ValueGetter<T>(Type type, String path, Function<Map<String, Object
             current = compound.get(part);
         }
         return current;
+    }
+
+    @Nullable
+    private static Object getStateValue(BlockState state, String property)
+    {
+        Property<?> prop = state.getBlock().getStateDefinition().getProperty(property);
+        return prop != null ? state.getValue(prop) : null;
+    }
+
+    private static double getNumber(Object source, String path)
+    {
+        if (source instanceof BlockState state)
+        {
+            Object value = getStateValue(state, path);
+            return value instanceof Number num ? num.doubleValue()
+                 : Boolean.TRUE.equals(value) ? 1 : 0;
+        }
+        return tagToDouble(findTag(path, getSourceNbt(source)));
     }
 
     private static double tagToDouble(Tag tag)
@@ -376,7 +391,7 @@ public record ValueGetter<T>(Type type, String path, Function<Map<String, Object
                 String sourceName = parts[0].trim();
                 String nbtPath    = parts[1].trim();
                 pos = end + 1;
-                return sources -> tagToDouble(findTag(nbtPath, getSourceNbt(sources.get(sourceName))));
+                return sources -> getNumber(sources.get(sourceName), nbtPath);
             }
 
             if (Character.isDigit(c) || c == '.')
