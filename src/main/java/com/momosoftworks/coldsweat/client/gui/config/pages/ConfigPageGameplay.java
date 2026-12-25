@@ -63,10 +63,10 @@ public class ConfigPageGameplay extends AbstractConfigPage
 
         this.addEmptySpace(Side.LEFT, 0.5);
 
-        // Enable Grace Period
+        // Grace Period Mode
         this.addButton("grace_toggle", Side.LEFT,
-                       () -> getToggleButtonText(Component.translatable("cold_sweat.config.grace_period.name"), ConfigSettings.GRACE_ENABLED.get()),
-                       button -> ConfigSettings.GRACE_ENABLED.set(!ConfigSettings.GRACE_ENABLED.get()),
+                       () -> Component.translatable("cold_sweat.config.grace_period.name").append(": ").append(ConfigSettings.GRACE_SETTING.get().getFormattedName()),
+                       button -> ConfigSettings.GRACE_SETTING.set(getNextCycle(ConfigSettings.GRACE_SETTING.get())),
                        true, false, false, Component.translatable("cold_sweat.config.grace_period.desc"));
 
         // Grace Period Length
@@ -75,6 +75,12 @@ public class ConfigPageGameplay extends AbstractConfigPage
                              input -> input.setValue(ConfigSettings.GRACE_LENGTH.get() + ""),
                              true, false, false, Component.translatable("cold_sweat.config.grace_period_length.desc_1"),
                              Component.translatable("cold_sweat.config.grace_period_length.desc_2").withStyle(ChatFormatting.DARK_GRAY));
+
+        // Show Grace Effect
+        this.addButton("show_grace", Side.LEFT,
+                       () -> getToggleButtonText(Component.translatable("cold_sweat.config.show_grace.name"), ConfigSettings.SHOW_GRACE.get()),
+                       button -> ConfigSettings.SHOW_GRACE.set(!ConfigSettings.SHOW_GRACE.get()),
+                       true, false, false, Component.translatable("cold_sweat.config.show_grace.desc"));
 
         // Misc. Settings
         this.addButton("require_thermometer", Side.RIGHT,

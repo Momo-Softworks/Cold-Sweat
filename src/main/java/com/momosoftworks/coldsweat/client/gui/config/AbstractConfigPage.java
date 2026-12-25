@@ -375,6 +375,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             onClick.accept(button1);
             button1.setMessage(dynamicLabel.get());
+            button1.setWidth(Math.max(button1.getWidth(), font.width(button1.getMessage()) + 12));
         })
         {
             @Override
@@ -386,7 +387,7 @@ public abstract class AbstractConfigPage extends Screen
 
         this.addOption(id, side, ConfigScreen.OPTION_SIZE, shouldBeActive, clientside, List.of(button), tooltip)
             // Extend the button if the text is too long
-            .onResize(width -> button.setWidth(Math.max(width, font.width(label) + 12)));
+            .onResize(width -> button.setWidth(Math.max(width, font.width(button.getMessage()) + 12)));
     }
 
     /**
