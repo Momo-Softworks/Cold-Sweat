@@ -22,8 +22,8 @@ public class AdaptiveInsulationBehavior implements InsulationBehavior
     public static final String FACTOR = "factor";
     public static final String ADAPTATION_SPEED = "adaptation_speed";
 
-    public static final ResourceLocation COLD_OVERLAY = TYPE.withSuffix("_cold");
-    public static final ResourceLocation HEAT_OVERLAY = TYPE.withSuffix("_heat");
+    public static final ResourceLocation COLD_OVERLAY = new ResourceLocation(TYPE.getNamespace(), TYPE.getPath() + "_cold");
+    public static final ResourceLocation HEAT_OVERLAY = new ResourceLocation(TYPE.getNamespace(), TYPE.getPath() + "_heat");
 
     public static final ResourceLocation COLD_ARMOR_LAYER_1 = new ResourceLocation(ColdSweat.MOD_ID, "textures/models/armor/chameleon_layer_1_blue.png");
     public static final ResourceLocation COLD_ARMOR_LAYER_2 = new ResourceLocation(ColdSweat.MOD_ID, "textures/models/armor/chameleon_layer_2_blue.png");

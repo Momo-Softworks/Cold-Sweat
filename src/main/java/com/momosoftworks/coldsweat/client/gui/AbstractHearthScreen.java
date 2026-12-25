@@ -29,16 +29,16 @@ import java.util.List;
 
 public abstract class AbstractHearthScreen<T extends AbstractContainerMenu> extends EffectRenderingInventoryScreen<T>
 {
-    public static final WidgetSprites PARTICLES_BUTTON_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_on.png"),
-                                                                                      ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_off.png"),
-                                                                                      ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_on_focus.png"),
-                                                                                      ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_off_focus.png"));
-    public static final WidgetSprites POWER_INDICATOR_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/power_indicator_off.png"),
-                                                                                     ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/power_indicator_on.png"));
-    public static final ResourceLocation HOT_FUEL_GAUGE  = ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_hot.png");
-    public static final ResourceLocation HOT_FUEL_GAUGE_EMPTY = ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_hot_empty.png");
-    public static final ResourceLocation COLD_FUEL_GAUGE = ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_cold.png");
-    public static final ResourceLocation COLD_FUEL_GAUGE_EMPTY = ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_cold_empty.png");
+    public static final WidgetSprites PARTICLES_BUTTON_SPRITES = new WidgetSprites(new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_on.png"),
+                                                                                      new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_off.png"),
+                                                                                      new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_on_focus.png"),
+                                                                                      new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/particle_button_off_focus.png"));
+    public static final WidgetSprites POWER_INDICATOR_SPRITES = new WidgetSprites(new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/power_indicator_off.png"),
+                                                                                     new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/power_indicator_on.png"));
+    public static final ResourceLocation HOT_FUEL_GAUGE  = new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_hot.png");
+    public static final ResourceLocation HOT_FUEL_GAUGE_EMPTY = new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_hot_empty.png");
+    public static final ResourceLocation COLD_FUEL_GAUGE = new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_cold.png");
+    public static final ResourceLocation COLD_FUEL_GAUGE_EMPTY = new ResourceLocation(ColdSweat.MOD_ID, "textures/gui/sprites/hearth/fuel_gauge_cold_empty.png");
 
     ImageButton particleButton = null;
     Pair<BlockPos, ResourceLocation> levelPos = Pair.of(this.getBlockEntity().getBlockPos(), this.getBlockEntity().getLevel().dimension().location());
