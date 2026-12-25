@@ -190,6 +190,7 @@ dependencies {
     implementation fg.deobf("curse.maven:create-328085:4625533")
     implementation fg.deobf("curse.maven:spoiled-364918:4614781")
     implementation fg.deobf("maven.modrinth:thirst-was-reclaimed:1.18.2-3.0.1")
+    compileOnly fg.deobf("maven.modrinth:tough-as-nails:7.0.0.73")
     compileOnly fg.deobf("curse.maven:storms-237746:4426524")
     compileOnly fg.deobf("curse.maven:flywheel-486392:4341461")
     compileOnly fg.deobf("curse.maven:vampirism-233029:4082397")

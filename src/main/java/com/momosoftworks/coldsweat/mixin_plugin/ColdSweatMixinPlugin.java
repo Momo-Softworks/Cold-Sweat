@@ -21,7 +21,9 @@ public class ColdSweatMixinPlugin implements IMixinConfigPlugin
             COMPAT_MIXIN_PACKAGE + "MixinCreateOverlay", () -> modLoaded("create"),
             COMPAT_MIXIN_PACKAGE + "MixinCreateConnect", () -> modLoaded("create"),
             COMPAT_MIXIN_PACKAGE + "MixinSpoiledIcebox", () -> modLoaded("spoiled"),
-            COMPAT_MIXIN_PACKAGE + "MixinSereneIceMelt", () -> modLoaded("sereneseasons")
+            COMPAT_MIXIN_PACKAGE + "MixinSereneIceMelt", () -> modLoaded("sereneseasons"),
+            COMPAT_MIXIN_PACKAGE + "MixinTaNWaterPurifier", () -> modLoaded("toughasnails"),
+            COMPAT_MIXIN_PACKAGE + "MixinTaNWaterPurifier$Output", () -> modLoaded("toughasnails")
     );
 
     @Override
