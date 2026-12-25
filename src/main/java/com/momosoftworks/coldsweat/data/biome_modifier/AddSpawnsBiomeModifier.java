@@ -9,7 +9,6 @@ import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
@@ -35,8 +34,8 @@ public record AddSpawnsBiomeModifier(boolean useConfigs) implements BiomeModifie
                                                                                  {
                                                                                      return spawn.location().test(req -> req.test(level, pos));
                                                                                  });
-                    builder.getMobSpawnSettings().getSpawner(MobCategory.CREATURE).removeIf(oldData -> oldData.value().type() == entityType);
-                    builder.getMobSpawnSettings().addSpawn(MobCategory.CREATURE, spawn.weight(), spawnerData);
+                    builder.getMobSpawnSettings().getSpawner(spawn.category()).removeIf(oldData -> oldData.value().type() == entityType);
+                    builder.getMobSpawnSettings().addSpawn(spawn.category(), spawn.weight(), spawnerData);
                 });
             }
         }
