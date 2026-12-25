@@ -3859,6 +3859,11 @@ Fixes:
 * Fixed old worlds and dimensions being kept in memory after they are unloaded
 * Fixed crash and misplaced lines in tooltips with unmet insulation requirements (thanks to Jeremy on GitHub)
 * (1.16, 1.18, 1.21, 26.2) Fixed "Hottest Time" and "Coldest Time" settings not affecting biome temperatures
+* Fixed "max_temp" and "min_temp" for items and entities limiting how much they can change the temperature ("max_effect" does this already)
+  - They are now the highest/lowest temperature that the item or entity can cause, like they are for blocks
+* Fixed crash with KubeJS item temperatures that don't have both a min and max temperature
+* Fixed crash when mobs try to spawn from a spawn biome config without a "count"
+* Fixed error when registering more than one TempModifier with KubeJS
 - (1.16 - 1.21) Fixed dimensions with a fixed time of day always being at their hottest
 - Fixed lag when looking at a thermometer in an item frame
 - Fixed water freezing in the middle of a body of water if it's next to flowing water
@@ -3866,8 +3871,17 @@ Fixes:
 - Fixed the grace period being given when returning from the End
 - Fixed the "freezing" variable in configs using the maximum temperature
 - Fixed the cooling limit of block temperatures ignoring the configured units
+- Fixed "effect_group" not doing anything for block temperatures
+- Fixed cold blocks with "logarithmic" enabled breaking the world temperature
+- Fixed the "prevent_breeding" temperature effect only allowing animals to breed when it's active
+- Fixed "exclude" being ignored in lists that use "require_all"
+- Fixed block state properties always being 0 in config expressions with math
+- Fixed min/max temperatures of KubeJS entity temperatures being converted to MC units twice
 - Fixed advancements not working with exact temperature values
+- Fixed the "block_affects_temperature" advancement trigger checking the wrong block
 - (1.21, 26.2) Fixed advancements ignoring temperature ranges
+- (1.19 - 26.2) Fixed "category" being ignored in spawn biome configs
+- (1.20 - 26.2) Fixed the sound of drying items being ignored if it's only an ID
 - (1.21, 26.2) Fixed pipes not being able to access hearths, boilers, and iceboxes
 - (1.21, 26.2) Fixed icebox not always producing mist particles while fueled (missing from 2.4.4)
 - (1.21) Fixed JEI recipes not being combined or discoverable by clicking the block (missing from 2.4.4)
@@ -3889,6 +3903,8 @@ Technical Changes:
 - TempModifiers can no longer be missing from the registry while it is being rebuilt
   - TempModifierRegistry.register() is deprecated. Use TempModifierRegisterEvent instead
   - Added registerTempModifiers event to KubeJS
+- Placement.limitDuplicates(), noDuplicates(), and orElse() now return a copy, instead of changing the original (including Placement.FIRST and LAST)
+- Added TempModifier.isSameType(), which can be overridden to register multiple TempModifiers with the same class
 - (1.16, 1.18, 26.2) Added events for filling and emptying waterskins
 - (1.16) Fixed "entries" not working in registry modifiers
 - Removed collectDataRegistries() and collectUserRegistries() from ConfigLoadingHandler
