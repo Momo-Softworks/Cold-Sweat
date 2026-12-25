@@ -2,6 +2,7 @@ package com.momosoftworks.coldsweat.mixin;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.ColdSweat;
@@ -16,7 +17,6 @@ import net.minecraft.resources.RegistryResourceAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.GsonHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -48,7 +48,7 @@ public class MixinRegistration
                     String absoluteLocation = String.format("%s/%s/%s.json", ColdSweat.MOD_ID, registryKey.location().getPath(), location.getPath());
                     try (Reader reader = PublicMixinRegistration.RESOURCE_MANAGER.openAsReader(new ResourceLocation(location.getNamespace(), absoluteLocation)))
                     {
-                        JsonObject json = GsonHelper.parse(reader);
+                        JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                         if (json.has("required_mods"))
                         {
                             JsonElement requiredModsField = json.get("required_mods");
