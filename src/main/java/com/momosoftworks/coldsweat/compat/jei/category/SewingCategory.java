@@ -14,7 +14,6 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.common.Internal;
 import mezz.jei.common.gui.elements.DrawableResource;
 import mezz.jei.library.gui.ingredients.RecipeSlot;
 import net.minecraft.network.chat.Component;
@@ -30,6 +29,7 @@ public class SewingCategory implements IRecipeCategory<JeiPlugin.SewingRecipe>
 
     private final IDrawable icon;
     private final IDrawable background;
+    private final IDrawable slotBackground;
 
     public SewingCategory(IGuiHelper guiHelper)
     {
@@ -37,6 +37,7 @@ public class SewingCategory implements IRecipeCategory<JeiPlugin.SewingRecipe>
         int height = 34;
         this.icon = guiHelper.createDrawableItemStack(ModItems.SEWING_TABLE.getDefaultInstance());
         this.background = guiHelper.createBlankDrawable(width, height);
+        this.slotBackground = guiHelper.getSlotDrawable();
     }
 
     @Override
@@ -80,11 +81,11 @@ public class SewingCategory implements IRecipeCategory<JeiPlugin.SewingRecipe>
     public void setRecipe(IRecipeLayoutBuilder builder, JeiPlugin.SewingRecipe recipe, IFocusGroup focuses)
     {
         IRecipeSlotBuilder insulatorSlot = builder.addSlot(RecipeIngredientRole.INPUT, 8, 10)
-            .setBackground(Internal.getTextures().getSlotDrawable(), -1, -1)
+            .setBackground(this.slotBackground, -1, -1)
             .addItemStacks(recipe.inputs());
 
         builder.addSlot(RecipeIngredientRole.INPUT, 53, 10)
-            .setBackground(Internal.getTextures().getSlotDrawable(), -1, -1)
+            .setBackground(this.slotBackground, -1, -1)
             .addItemStacks(List.of(INSULATABLE_ITEM));
 
         List<ItemStack> insulatorItems = recipe.inputs().stream().map(insulator ->
@@ -99,7 +100,7 @@ public class SewingCategory implements IRecipeCategory<JeiPlugin.SewingRecipe>
         }).toList();
 
         IRecipeSlotBuilder outputSlot = builder.addSlot(RecipeIngredientRole.OUTPUT, 105, 10)
-            .setBackground(Internal.getTextures().getSlotDrawable(), -1, -1)
+            .setBackground(this.slotBackground, -1, -1)
             .addItemStacks(insulatorItems);
 
         builder.createFocusLink(insulatorSlot, outputSlot);

@@ -15,11 +15,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.common.Constants;
-import mezz.jei.common.Internal;
 import mezz.jei.common.gui.elements.DrawableResource;
-import mezz.jei.common.util.HorizontalAlignment;
-import mezz.jei.common.util.VerticalAlignment;
 import mezz.jei.library.gui.ingredients.RecipeSlot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -32,6 +28,7 @@ public abstract class ColdSweatFuelCategory implements IRecipeCategory<JeiPlugin
 {
     private final IDrawable icon;
     private final IDrawableStatic background;
+    private final IDrawable slotBackground;
 
     public ColdSweatFuelCategory(IGuiHelper guiHelper, ItemStack icon)
     {
@@ -39,6 +36,7 @@ public abstract class ColdSweatFuelCategory implements IRecipeCategory<JeiPlugin
         int height = 34;
         this.icon = guiHelper.createDrawableItemStack(icon);
         this.background = guiHelper.createBlankDrawable(width, height);
+        this.slotBackground = guiHelper.getSlotDrawable();
     }
 
     @Override
@@ -78,7 +76,7 @@ public abstract class ColdSweatFuelCategory implements IRecipeCategory<JeiPlugin
     public void setRecipe(IRecipeLayoutBuilder builder, JeiPlugin.FuelRecipe recipe, IFocusGroup focuses)
     {
         builder.addSlot(RecipeIngredientRole.INPUT, 1, 17)
-            .setBackground(Internal.getTextures().getSlotDrawable(), -1, -1)
+            .setBackground(this.slotBackground, -1, -1)
             .addItemStacks(recipe.inputs());
     }
 
