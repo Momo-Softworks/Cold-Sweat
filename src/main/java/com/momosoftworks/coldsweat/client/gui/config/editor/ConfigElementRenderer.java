@@ -5,18 +5,12 @@ import net.minecraft.util.text.StringTextComponent;
 import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.util.serialization.TagKey;
 import net.minecraft.util.Util;
-import net.minecraft.client.Minecraft;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.tags.ITag;
-import net.minecraft.inventory.container.PlayerContainer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.block.Block;
-import net.minecraft.block.FlowingFluidBlock;
-import net.minecraftforge.fluids.FluidAttributes;
 import net.minecraftforge.registries.IForgeRegistry;
 
 import java.util.List;
@@ -43,23 +37,7 @@ public interface ConfigElementRenderer<E extends IForgeRegistryEntry<E>>
     {
         @Override
         public void render(GuiGraphics graphics, Block block, int x, int y)
-        {
-            Item item = block.asItem();
-            if (item != Items.AIR)
-            {   graphics.renderItem(new ItemStack(item), x, y);
-                return;
-            }
-            // Blocks without items, like fluids and fire
-            if (block instanceof FlowingFluidBlock)
-            {
-                FlowingFluidBlock liquid = (FlowingFluidBlock) block;
-                FluidAttributes fluid = liquid.getFluid().getAttributes();
-                TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(PlayerContainer.BLOCK_ATLAS).apply(fluid.getStillTexture());
-                int color = fluid.getColor();
-                graphics.blit(x, y, 0, 16, 16, sprite, (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1f);
-                return;
-            }
-            graphics.blit(x, y, 0, 16, 16, Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(block.defaultBlockState()));
+        {   BlockIconRenderer.render(graphics, block, x, y);
         }
 
         @Override
