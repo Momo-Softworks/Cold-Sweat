@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.function.*;
+import java.util.stream.DoubleStream;
 
 public class CSMath
 {
@@ -730,6 +731,45 @@ public class CSMath
             break;
         }
         return shapeHolder[1];
+    }
+
+    /**
+     * Gets the area covered by the given VoxelShape when projected along the given axis.
+     * @param axis The axis to project along.
+     * @param shape The shape to project.
+     * @return The covered area, counting overlapping boxes once.
+     */
+    public static double getFlattenedArea(Direction.Axis axis, VoxelShape shape)
+    {
+        // Each rectangle is {minU, maxU, minV, maxV}
+        List<double[]> rects = new ArrayList<>();
+        shape.forAllBoxes((minX, minY, minZ, maxX, maxY, maxZ) ->
+        {
+            switch (axis)
+            {
+                case X : rects.add(new double[] {minY, maxY, minZ, maxZ}); break;
+                case Y : rects.add(new double[] {minX, maxX, minZ, maxZ}); break;
+                case Z : rects.add(new double[] {minX, maxX, minY, maxY}); break;
+            }
+        });
+        rects.sort(Comparator.comparingDouble(rect -> rect[2]));
+        double[] edges = rects.stream().flatMapToDouble(rect -> DoubleStream.of(rect[0], rect[1])).sorted().distinct().toArray();
+
+        double area = 0;
+        // Add up the covered length of each strip between neighboring edges
+        for (int i = 0; i < edges.length - 1; i++)
+        {
+            double covered = 0;
+            double end = Double.NEGATIVE_INFINITY;
+            for (double[] rect : rects)
+            {
+                if (rect[0] > edges[i] || rect[1] < edges[i + 1] || rect[3] <= end) continue;
+                covered += rect[3] - Math.max(rect[2], end);
+                end = rect[3];
+            }
+            area += covered * (edges[i + 1] - edges[i]);
+        }
+        return area;
     }
 
     /**
