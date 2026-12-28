@@ -3857,6 +3857,7 @@ Technical Changes:
 - Datapacks now override TOML configs for biomes, dimensions, and structures
 * Improved the accuracy of the hearth's spreading algorithm, especially with partially-solid blocks like stairs & slabs
 - (1.16 - 1.21) Hearths and boilers can now be heated by Create's blaze burners
+- (1.16 - 1.21) Iceboxes can now be cooled by Create's encased fans
 - JSON configs can now have comments (// ...)
 - (1.16) Configs can now be loaded from datapacks in the world folder, and from any namespace in mods
   - Use "/coldsweat reload" to load changes without rejoining the world
