@@ -27,6 +27,7 @@ public class ModTempEffects
 
     public static final DeferredHolder<TempEffectType<?>, TempEffectType<?>> HEAT_BLUR = TEMP_EFFECTS.register("heat_blur", () -> new TempEffectType<>(HeatBlurEffect::new));
     public static final DeferredHolder<TempEffectType<?>, TempEffectType<?>> HEAT_FOG = TEMP_EFFECTS.register("heat_fog", () -> new TempEffectType<>(HeatFogEffect::new));
+    public static final DeferredHolder<TempEffectType<?>, TempEffectType<?>> HEAT_HUNGER = TEMP_EFFECTS.register("heat_hunger", () -> new TempEffectType<>(HeatHungerEffect::new));
     public static final DeferredHolder<TempEffectType<?>, TempEffectType<?>> HEAT_SWAY = TEMP_EFFECTS.register("heat_sway", () -> new TempEffectType<>(HeatSwayEffect::new));
     public static final DeferredHolder<TempEffectType<?>, TempEffectType<?>> HEAT_OVERLAY = TEMP_EFFECTS.register("heat_vignette", () -> new TempEffectType<>(HeatVignetteEffect::new));
     public static final DeferredHolder<TempEffectType<?>, TempEffectType<?>> HEAT_DAMAGE = TEMP_EFFECTS.register("heat_damage", () -> new TempEffectType<>((type, bounds) -> new PlayerDamageEffect(type, bounds, true)));
