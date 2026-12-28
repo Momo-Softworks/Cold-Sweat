@@ -3867,6 +3867,7 @@ Fixes:
 * Fixed old worlds and dimensions being kept in memory after they are unloaded
 * Fixed lag when standing near blocks with complex shapes in some cases
 * (1.18 - 1.20) Fixed crashes when loading worlds and opening the hearth on older versions of Forge
+* (1.18 - 1.20) Fixed the boiler, icebox, and hearth GUIs not opening on older versions of Forge
 * Fixed crash and misplaced lines in tooltips with unmet insulation requirements (thanks to Jeremy on GitHub)
 * (1.16, 1.18, 1.21, 26.2) Fixed "Hottest Time" and "Coldest Time" settings not affecting biome temperatures
 * Fixed "max_temp" and "min_temp" for items and entities limiting how much they can change the temperature ("max_effect" does this already)
@@ -3876,6 +3877,7 @@ Fixes:
 * Fixed error when registering more than one TempModifier with KubeJS
 - (1.16 - 1.21) Fixed dimensions with a fixed time of day always being at their hottest
 - Fixed lag when looking at a thermometer in an item frame
+- Fixed particles still coming from smokestacks after they are removed
 - Fixed water freezing in the middle of a body of water if it's next to flowing water
 - Fixed potential crash when checking if air can pass through blocks that don't touch the edge of their space, like fences
 - (1.16 - 1.21) Fixed the world zooming in after resizing the window while the heat blur effect is active
@@ -3916,6 +3918,8 @@ Fixes:
 - (1.18) Fixed the "Distortion Effects" button toggling the hearth's debug mode instead
 - (1.16) Fixed structure temperatures in TOML configs causing a crash
 - (1.16) Fixed Create compatibility not being enabled
+- (1.16) Fixed hearth debug visuals not rendering when the F3 menu is open
+- (1.16) Fixed frozen hearts not rendering when the player is cold
 - (1.16 - 1.19, 26.2) Fixed missing name for Slush
 - (26.2) Fixed missing name for the Hearth
 
