@@ -3846,6 +3846,9 @@ Technical Changes:
   - Settings are now organized into tabs
   - Added pages for viewing, adding, and editing insulators, block temperatures, and food temperatures without leaving the game
   - This is a work in progress. Other types of configs (biomes, fuels, etc.) still have to be edited in their files for now
+* Overheating now makes the player hungry, and turns the hunger bar a heated color
+  - The speed can be changed in the config menu, and it's a temperature effect ("cold_sweat:heat_hunger") that datapacks can change or remove
+  - Datapacks that replace Cold Sweat's default temperature effects need to include it
 * Added more options for the grace period:
   - It can now be given when joining for the first time and respawning (default), only when joining for the first time, or never
   - The Grace effect can now be hidden from the HUD and inventory
