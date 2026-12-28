@@ -94,6 +94,7 @@ public class ConfigSettings
     public static final DynamicHolder<Double> COLD_MOVEMENT_SLOWDOWN;
     public static final DynamicHolder<Double> COLD_KNOCKBACK_REDUCTION;
     public static final DynamicHolder<Double> HEATSTROKE_FOG_DISTANCE;
+    public static final DynamicHolder<Double> HEAT_HUNGER_DRAIN;
 
     // World Settings
     public static final DynamicHolder<Integer> HOTTEST_TIME;
@@ -347,6 +348,11 @@ public class ConfigSettings
         COLD_KNOCKBACK_REDUCTION = addSyncedSetting(ColdSweat.createKey("cold_knockback_reduction"), () -> 0.5, holder -> holder.set(MainSettingsConfig.COLD_KNOCKBACK.get()),
         ExtraCodecs.DOUBLE,
         (reduction) -> MainSettingsConfig.COLD_KNOCKBACK.set(reduction),
+        SyncType.BOTH_WAYS);
+
+        HEAT_HUNGER_DRAIN = addSyncedSetting(ColdSweat.createKey("heat_hunger_drain"), () -> 1.0, holder -> holder.set(MainSettingsConfig.HEAT_HUNGER.get()),
+        ExtraCodecs.DOUBLE,
+        (drain) -> MainSettingsConfig.HEAT_HUNGER.set(drain),
         SyncType.BOTH_WAYS);
 
         HEATSTROKE_FOG_DISTANCE = addSyncedSetting(ColdSweat.createKey("heatstroke_fog_distance"), () -> 6d, holder -> holder.set(MainSettingsConfig.HEATSTROKE_FOG.get()),
