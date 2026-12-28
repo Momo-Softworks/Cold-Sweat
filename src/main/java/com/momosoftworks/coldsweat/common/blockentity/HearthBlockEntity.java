@@ -383,7 +383,9 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
             }
             this.queuedUpdates.clear();
             if (isClient)
-            {   HearthDebugRenderer.updatePaths(this);
+            {   // Pipes might have been added or removed
+                this.traversePipes();
+                HearthDebugRenderer.updatePaths(this);
             }
         }
 
@@ -931,6 +933,7 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
         this.paths.clear();
         this.pathLookup.clear();
         this.seeSkyMap.clear();
+        this.pipeEnds.clear();
 
         // Un-freeze paths so areas can be re-checked
         this.frozenPaths = 0;
