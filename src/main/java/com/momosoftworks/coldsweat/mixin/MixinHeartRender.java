@@ -25,8 +25,8 @@ public abstract class MixinHeartRender
     private static boolean IS_CONTAINER = false;
 
     @Inject(method = "renderHealth",
-            at = @At(value = "INVOKE", target = "Lnet/minecraftforge/client/gui/ForgeIngameGui;blit(Lcom/mojang/blaze3d/matrix/MatrixStack;IIIIII)V", shift = At.Shift.AFTER),
-            slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/MathHelper;ceil(F)I", ordinal = 3),
+            at = @At(value = "INVOKE", target = "Lnet/minecraftforge/client/gui/ForgeIngameGui;blit(Lcom/mojang/blaze3d/matrix/MatrixStack;IIIIII)V", shift = At.Shift.AFTER, remap = true),
+            slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/MathHelper;ceil(F)I", ordinal = 3, remap = true),
                            to = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;disableBlend()V")),
             locals = LocalCapture.CAPTURE_FAILHARD, cancellable = true, remap = false)
     private void renderHeart(int width, int height, MatrixStack ps, CallbackInfo ci,
@@ -51,7 +51,7 @@ public abstract class MixinHeartRender
     }
 
     @Inject(method = "renderHealth",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/MathHelper;ceil(F)I", ordinal = 4),
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/MathHelper;ceil(F)I", ordinal = 4, remap = true),
             remap = false)
     private void incrementHeartIndex(int width, int height, MatrixStack mStack, CallbackInfo ci)
     {   HEART_INDEX++;
