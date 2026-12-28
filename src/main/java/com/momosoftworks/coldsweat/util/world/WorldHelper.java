@@ -291,7 +291,7 @@ public abstract class WorldHelper
             {
                 BlockState state = states.get(i);
                 VoxelShape shape = state.getShape(level, scanPos, CollisionContext.empty());
-                if (shape.equals(Shapes.block()) || isFullSide(CSMath.flattenShape(Direction.Axis.Y, shape), Direction.UP))
+                if (shape.equals(Shapes.block()) || isFullSide(shape, Direction.UP))
                 {   return false;
                 }
             }
@@ -311,26 +311,12 @@ public abstract class WorldHelper
         VoxelShape shape = state.getCollisionShape(level, pos, CollisionContext.empty());
         if (shape.equals(Shapes.block())) return true;
 
-               // Should it have spread here in the first place?
-        return isFullSide(shape.getFaceShape(fromDir.getOpposite()), fromDir)
-               // Can it spread out?
-            || isFullSide(CSMath.flattenShape(toDir.getAxis(), shape), toDir);
+        return isFullSide(shape.getFaceShape(fromDir.getOpposite()), fromDir) || isFullSide(shape, toDir);
     }
 
     public static boolean isFullSide(VoxelShape shape, Direction dir)
-    {
-        if (shape.isEmpty()) return false;
-
-        // Return true if the 2D x/y area of the shape is >= 1
-        double[] area = new double[1];
-        switch (dir.getAxis())
-        {
-            case X -> shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> area[0] += Math.abs(y2 - y1) * Math.abs(z2 - z1));
-            case Y -> shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> area[0] += Math.abs(x2 - x1) * Math.abs(z2 - z1));
-            case Z -> shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> area[0] += Math.abs(x2 - x1) * Math.abs(y2 - y1));
-        }
-
-        return area[0] >= 1;
+    {   // Allow for rounding error
+        return CSMath.getFlattenedArea(dir.getAxis(), shape) >= 1 - 1.0E-6;
     }
 
     @Nullable
