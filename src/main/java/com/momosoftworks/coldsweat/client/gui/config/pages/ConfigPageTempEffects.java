@@ -143,5 +143,14 @@ public class ConfigPageTempEffects extends AbstractConfigPage
                              (button) -> button.setValue(ConfigSettings.HEATSTROKE_FOG_DISTANCE.get() / 64),
                              true, false,
                              Component.translatable("cold_sweat.config.heat_fog_distance.desc"));
+
+        // Heat Starve Speed (0 to 2.0)
+        this.addSliderButton("heat_hunger_drain", Side.RIGHT,
+                             () -> getSliderPercentageText(Component.translatable("cold_sweat.config.heat_hunger_drain.name"), ConfigSettings.HEAT_HUNGER_DRAIN.get(), 0),
+                             0, 2.0,
+                             (value, button) -> ConfigSettings.HEAT_HUNGER_DRAIN.set(value),
+                             (button) -> button.setValue(ConfigSettings.HEAT_HUNGER_DRAIN.get() / 2),
+                             true, false,
+                             Component.translatable("cold_sweat.config.heat_hunger_drain.desc"));
     }
 }
