@@ -9,7 +9,6 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
-import com.momosoftworks.coldsweat.client.gui.config.ConfigTabButton;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.config.ConfigEntry.State;
 import com.momosoftworks.coldsweat.core.network.ColdSweatPacketHandler;
@@ -50,8 +49,8 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
 {
     private static final int ROW_HEIGHT = 28;
     private static final int TOOLTIP_WIDTH = 300;
-    private static final int PAGE_NAME_Y = ConfigTabButton.HEIGHT + 12;
-    private static final int HEADER_Y = PAGE_NAME_Y + 16;
+    private static final int PAGE_NAME_Y = PAGE_HEADER_Y + 6;
+    private static final int HEADER_Y = PAGE_HEADER_Y + 28;
     private static final int ADD_BUTTON_WIDTH = 80;
 
     private final RegistryHolder<T> registry;
@@ -130,7 +129,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     protected void init()
     {
         super.init();
-        this.addRenderableOnly((poseStack, mouseX, mouseY, partialTick) -> new GuiGraphics(poseStack).drawCenteredString(font, this.title, this.width / 2, PAGE_NAME_Y, 0xFFFFFF));
+        this.addRenderableOnly((poseStack, mouseX, mouseY, partialTick) -> new GuiGraphics(poseStack).drawString(font, this.title, this.getColumnX(Side.LEFT), PAGE_NAME_Y, 0xFFFFFF));
         if (this.minecraft.player == null)
         {   this.addMessage("no_world", new TranslationTextComponent("cold_sweat.config.entries.no_world"));
             return;
