@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.network.chat.TextComponent;
@@ -302,7 +303,8 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
     private void pickElement(Consumer<E> onPicked)
     {
         // Air can't be selected
-        List<E> options = elementRegistry.getValues().stream().filter(element -> element != registry.elementRegistry().getValue(new ResourceLocation("air"))).toList();
+        List<E> options = elementRegistry.getValues().stream().filter(element -> element != registry.elementRegistry().getValue(new ResourceLocation("air")))
+                                                    .filter(element -> !(element instanceof Block && ((Block) element).defaultBlockState().isAir())).toList();
         this.minecraft.setScreen(new ElementPickerScreen<>(this, new TranslatableComponent("cold_sweat.config.editor.pick_" + this.getElementName()),
                                                            elementRegistry, options, parentPage.renderer, onPicked));
     }
