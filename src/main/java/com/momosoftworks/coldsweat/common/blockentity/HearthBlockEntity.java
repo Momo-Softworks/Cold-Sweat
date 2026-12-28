@@ -98,7 +98,7 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
 {
     // List of SpreadPaths, which determine where the Hearth is affecting and how it spreads through/around blocks
     List<SpreadPath> paths = new ArrayList<>(this.getMaxPaths());
-    // Maps every attempted position to its live SpreadPath, or null if the position was attempted and rejected (blocked by walls, etc.)
+    // Maps every occupied position to its live SpreadPath
     Map<BlockPos, SpreadPath> pathLookup = new HashMap<>(this.getMaxPaths());
     Map<BlockPos2D, SkylightCheck> seeSkyMap = new HashMap<>(this.getMaxPaths());
 
@@ -383,9 +383,7 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
                     this.removePath(path);
                 }
                 else
-                {   // Not currently live — clear any stale rejection marker so it can be reattempted,
-                    // and wake up whatever's adjacent so it reconsiders spreading here
-                    this.pathLookup.remove(updatedPos);
+                {   // Not currently live — wake up whatever's adjacent so it reconsiders spreading here
                     this.wakeNeighbors(updatedPos);
                 }
             }
@@ -581,22 +579,22 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
 
                         BlockPos tryPos = pathPos.relative(direction);
 
-                        // Check if this position hasn't been tried before, and if it's spread-able
+                        // Check if this position isn't already occupied, and if it's spread-able
                         if (!pathLookup.containsKey(tryPos))
                         {
                             BlockState toState = this.getBlockStateAt(tryPos);
                             SpreadContext ctx = new SpreadContext(level, pathPos, state, tryPos, toState, spreadPath.direction, direction);
 
-                            // Add the new path to the list
-                            if (SpreadRuleRegistry.get(state).canSpreadTo(ctx))
+                            boolean toTransferMedium = SpreadRuleRegistry.get(toState).isTransferMedium();
+
+                            // Add the new path to the list if air can enter the block from this side
+                            if (SpreadRuleRegistry.get(state).canSpreadTo(ctx)
+                            && (toTransferMedium || WorldHelper.getSpreadResult(level, toState, tryPos, direction, direction) != WorldHelper.SpreadResult.ENTRY_BLOCKED))
                             {   SpreadPath newPath = spreadPath.spreadTo(direction);
-                                if (SpreadRuleRegistry.get(toState).isTransferMedium())
+                                if (toTransferMedium)
                                 {   newPath.setOrigin(newPath.pos);
                                 }
                                 this.addPath(newPath);
-                            }
-                            else
-                            {   pathLookup.put(tryPos, null);
                             }
                         }
                     }
@@ -831,8 +829,7 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
         for (int d = 0; d < DIRECTIONS.length; d++)
         {
             Direction direction = DIRECTIONS[d];
-            Direction backwardsDirection = currentPath.direction.getOpposite();
-            if (direction == backwardsDirection) continue;
+            if (direction == currentPath.direction.getOpposite()) continue;
 
             BlockPos tryPos = currentPath.pos.relative(direction);
             if (visited.contains(tryPos) || !CSMath.withinCubeDistance(this.getBlockPos(), tryPos, this.getMaxRange())) continue;
@@ -847,8 +844,8 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
                 traversePipesRecursive(tryPath, otherState, visited);
                 this.addPath(tryPath);
             }
-            else if (!WorldHelper.isSpreadBlocked(level, otherState, tryPos, backwardsDirection, direction)
-                && fromRule.canSpreadTo(ctx))
+            else if (!WorldHelper.isSpreadBlocked(level, otherState, tryPos, direction, direction)
+            && fromRule.canSpreadTo(ctx))
             {   this.pipeEnds.put(tryPos, direction.getOpposite());
             }
         }
@@ -1316,7 +1313,6 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
 
     public void addPath(SpreadPath path)
     {
-        // putIfAbsent treats a position previously marked invalid (mapped to null) as claimable too
         if (pathLookup.putIfAbsent(path.pos, path) == null)
         {   paths.add(path);
         }
@@ -1354,13 +1350,10 @@ public class HearthBlockEntity extends LockableLootTileEntity implements ITickab
         {
             BlockPos neighborPos = pos.relative(dir);
             SpreadPath neighbor = this.pathLookup.get(neighborPos);
-            if (neighbor != null)
-            {   if (neighbor.frozen)
+            if (neighbor != null && neighbor.frozen)
             {   neighbor.frozen = false;
                 this.frozenPaths--;
             }
-            }
-            else this.pathLookup.remove(neighborPos);
         }
     }
 
