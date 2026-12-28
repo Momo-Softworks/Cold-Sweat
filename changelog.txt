@@ -3855,6 +3855,7 @@ Technical Changes:
   - Furnaces are in world.toml, and include any block in the "forge:furnaces" tag ("c:furnaces" in 1.21+)
   - Nether portals are defined in JSON, and now warm the area in every dimension except the Nether (where they cool it)
 - Datapacks now override TOML configs for biomes, dimensions, and structures
+* Improved the accuracy of the hearth's spreading algorithm, especially with partially-solid blocks like stairs & slabs
 - (1.16 - 1.21) Hearths and boilers can now be heated by Create's blaze burners
 - JSON configs can now have comments (// ...)
 - (1.16) Configs can now be loaded from datapacks in the world folder, and from any namespace in mods
@@ -3864,6 +3865,7 @@ Technical Changes:
 Fixes:
 * Fixed water being hotter or colder than intended in biomes with no configured water temperature
 * Fixed old worlds and dimensions being kept in memory after they are unloaded
+* Fixed lag when standing near blocks with complex shapes in some cases
 * (1.18 - 1.20) Fixed crashes when loading worlds and opening the hearth on older versions of Forge
 * Fixed crash and misplaced lines in tooltips with unmet insulation requirements (thanks to Jeremy on GitHub)
 * (1.16, 1.18, 1.21, 26.2) Fixed "Hottest Time" and "Coldest Time" settings not affecting biome temperatures
@@ -3875,6 +3877,7 @@ Fixes:
 - (1.16 - 1.21) Fixed dimensions with a fixed time of day always being at their hottest
 - Fixed lag when looking at a thermometer in an item frame
 - Fixed water freezing in the middle of a body of water if it's next to flowing water
+- Fixed potential crash when checking if air can pass through blocks that don't touch the edge of their space, like fences
 - (1.16 - 1.21) Fixed the world zooming in after resizing the window while the heat blur effect is active
 - Fixed the grace period being given when returning from the End
 - Fixed the "freezing" variable in configs using the maximum temperature
@@ -3923,6 +3926,7 @@ Technical Changes:
 - Temperature effects can now be ticked with TempEffect.tick(), and don't need event listeners to be registered
   - Removed getHurtInterval() and tickHurting() from the temperature capability. Temperature damage is now in AbstractDamageEffect
 - Added min() and max() functions to config expressions
+- Added WorldHelper.getSpreadResult(), which tells whether air is blocked from entering or exiting a block
 - "require" and "exclude" lists now work in every type of config requirement
 - NBT requirements with a single number (i.e. "5") now match that exact value. Use "5:" for the old behavior
 - Numbers (i.e. "age": 3) and open-ended ranges now work in block state requirements
