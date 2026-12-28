@@ -46,6 +46,10 @@
       "range": { "min": 50, "max": 100 }
     },
     {
+      "effect": "cold_sweat:heat_hunger",
+      "range": { "min": 50, "max": 100 }
+    },
+    {
       "effect": "cold_sweat:heat_sway",
       "range": { "min": 50, "max": 100 }
     },
