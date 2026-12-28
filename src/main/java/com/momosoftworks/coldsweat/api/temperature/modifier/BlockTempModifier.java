@@ -23,6 +23,7 @@ import net.minecraft.world.level.material.Material;
 import net.minecraft.world.phys.Vec3;
 import oshi.util.tuples.Triplet;
 
+import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 import java.util.*;
@@ -42,6 +43,7 @@ public class BlockTempModifier extends TempModifier
     Map<BlockTemp, BlockEffectData> blockTempTotals = new HashMap<>(16);
     Map<TagKey<BlockTempData>, Double> groupTotals = new HashMap<>(8);
     Long2ObjectOpenHashMap<BlockState> stateCache = new Long2ObjectOpenHashMap<>(3000);
+    Map<Direction, Long2BooleanOpenHashMap> blockedCache = new EnumMap<>(Direction.class);
     List<Triplet<BlockPos, BlockTemp, Double>> triggers = new ArrayList<>(16);
 
     long lastTick = 0;
@@ -59,6 +61,7 @@ public class BlockTempModifier extends TempModifier
         {
             lastTick = gameTime;
             stateCache.clear();
+            blockedCache.clear();
             chunks.clear();
         }
 
@@ -125,10 +128,12 @@ public class BlockTempModifier extends TempModifier
                     int[] blocks = new int[1];
                     Vec3 ray = pos.subtract(playerClosest);
                     Direction direction = Direction.getNearest(ray.x, ray.y, ray.z);
+                    Long2BooleanOpenHashMap blockedPositions = blockedCache.computeIfAbsent(direction, dir -> new Long2BooleanOpenHashMap());
 
                     WorldHelper.forBlocksInRay(playerClosest, pos, level, chunk, stateCache,
                     (rayState, bpos) ->
-                    {   if (!bpos.equals(blockpos) && WorldHelper.isSpreadBlocked(level, rayState, bpos, direction, direction))
+                    {   if (!bpos.equals(blockpos)
+                        && blockedPositions.computeIfAbsent(bpos.asLong(), key -> WorldHelper.isSpreadBlocked(level, rayState, bpos, direction, direction)))
                         {   blocks[0]++;
                         }
                     }, 3);
