@@ -285,18 +285,43 @@ public abstract class WorldHelper
     }
 
     public static boolean isSpreadBlocked(LevelAccessor level, BlockState state, BlockPos pos, Direction fromDir, Direction toDir)
+    {   return getSpreadResult(level, state, pos, fromDir, toDir) != SpreadResult.SUCCESS;
+    }
+
+    /**
+     * Checks if air can pass through the given block.
+     * @param fromDir The direction the air is moving when it enters the block
+     * @param toDir The direction the air is moving when it exits the block
+     * @return Which side of the block stops the air, if any. Solid blocks always block entry.
+     */
+    public static SpreadResult getSpreadResult(LevelAccessor level, BlockState state, BlockPos pos, Direction fromDir, Direction toDir)
     {
         Block block = state.getBlock();
 
         if (state.isAir() || ConfigSettings.THERMAL_SOURCE_SPREAD_WHITELIST.get().contains(block))
-        {   return false;
+        {   return SpreadResult.SUCCESS;
         }
-        if (ConfigSettings.THERMAL_SOURCE_SPREAD_BLACKLIST.get().contains(block)) return true;
+        if (ConfigSettings.THERMAL_SOURCE_SPREAD_BLACKLIST.get().contains(block)) return SpreadResult.ENTRY_BLOCKED;
 
         VoxelShape shape = state.getCollisionShape(level, pos, CollisionContext.empty());
-        if (shape.equals(Shapes.block())) return true;
+        if (shape.equals(Shapes.block()) || isFullFace(shape, fromDir.getOpposite())) return SpreadResult.ENTRY_BLOCKED;
 
-        return isFullSide(shape.getFaceShape(fromDir.getOpposite()), fromDir) || isFullSide(shape, toDir);
+        // Flatten the whole block if going straight through, otherwise only check the exit face
+        boolean exitBlocked = fromDir == toDir ? isFullSide(shape, toDir) : isFullFace(shape, toDir);
+        return exitBlocked ? SpreadResult.EXIT_BLOCKED : SpreadResult.SUCCESS;
+    }
+
+    public enum SpreadResult
+    {   SUCCESS, ENTRY_BLOCKED, EXIT_BLOCKED
+    }
+
+    public static boolean isFullFace(VoxelShape shape, Direction face)
+    {
+        // getFaceShape() returns a broken shape if this edge of the block is out of bounds
+        double edge = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 0.9999999 : 1.0E-7;
+        if (shape.min(face.getAxis()) > edge || shape.max(face.getAxis()) <= edge) return false;
+
+        return isFullSide(shape.getFaceShape(face), face);
     }
 
     public static boolean isFullSide(VoxelShape shape, Direction dir)
