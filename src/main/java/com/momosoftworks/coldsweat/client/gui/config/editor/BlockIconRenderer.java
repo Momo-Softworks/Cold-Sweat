@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
+import java.util.function.BiPredicate;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -43,6 +44,11 @@ import javax.annotation.Nullable;
 public class BlockIconRenderer
 {
     private static final float FLUID_HEIGHT = 8 / 9f;
+    private static final float DEFAULT_SCALE = 0.625f;
+    // How much smaller blocks can be enlarged
+    private static final float MAX_BOOST = 1.4f;
+    // The height of a full block in the isometric view, before scaling
+    private static final float CUBE_HEIGHT = 1.573f;
     private static final long MODEL_SEED = 42;
     // Brightness of each face of a glowing fluid, in the order of FACES
     private static final float[] GLOWING_SHADE = {1, 0.7f, 0.7f, 0.85f, 0.85f};
@@ -58,8 +64,13 @@ public class BlockIconRenderer
     // Holds the block entities of blocks that are drawn by one. Null if it can't be drawn
     private static final Map<Block, BlockEntity> BLOCK_ENTITIES = new HashMap<>();
 
+    private static final Map<BlockState, float[]> FITS = new HashMap<>();
+
     public static void render(GuiGraphics graphics, Block block, int x, int y)
     {
+        // Nothing to show
+        if (block.defaultBlockState().isAir()) return;
+
         Minecraft minecraft = Minecraft.getInstance();
         ItemStack stack = new ItemStack(block.asItem());
         // Items that are already 3D look like they do in the inventory
@@ -72,7 +83,9 @@ public class BlockIconRenderer
         {
             boolean isTall = state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF);
             // Turn crosses so that neither plane is edge-on
-            PoseStack pose = setUpPose(graphics, x, y, isTall ? 0.42f : 0.625f, isTall ? 2 : 1, isCross(state) ? 270 : 225);
+            float yaw = isCross(state) ? 270 : 225;
+            float[] fit = getFit(state, yaw);
+            PoseStack pose = setUpPose(graphics, x, y, fit[0], isTall ? 2 : 1, yaw, fit[1], fit[2]);
             renderModel(graphics, pose, state);
             if (isTall)
             {   pose.translate(0, 1, 0);
@@ -81,7 +94,7 @@ public class BlockIconRenderer
         }
         else if (!state.getFluidState().isEmpty() && state.getRenderShape() == RenderShape.INVISIBLE)
         {
-            PoseStack pose = setUpPose(graphics, x, y, 0.625f, 1, 225);
+            PoseStack pose = setUpPose(graphics, x, y, DEFAULT_SCALE, 1, 225, 0, 0);
             renderFluid(graphics, pose, state.getFluidState());
         }
         else
@@ -91,7 +104,7 @@ public class BlockIconRenderer
             {   renderFlat(graphics, stack, state, x, y);
                 return;
             }
-            PoseStack pose = setUpPose(graphics, x, y, 0.625f, 1, 225);
+            PoseStack pose = setUpPose(graphics, x, y, DEFAULT_SCALE, 1, 225, 0, 0);
             try
             {   minecraft.getBlockEntityRenderDispatcher().renderItem(blockEntity, pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             }
@@ -105,12 +118,13 @@ public class BlockIconRenderer
     }
 
     // Same view as block items in the inventory. The pose must be popped afterward
-    private static PoseStack setUpPose(GuiGraphics graphics, int x, int y, float scale, int height, float yaw)
+    private static PoseStack setUpPose(GuiGraphics graphics, int x, int y, float scale, int height, float yaw, float offsetX, float offsetY)
     {
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.translate(x + 8, y + 8, 150);
         pose.scale(16, -16, 16);
+        pose.translate(-offsetX, -offsetY, 0);
         pose.mulPose(Axis.XP.rotationDegrees(30));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
         pose.scale(scale, scale, scale);
@@ -176,6 +190,115 @@ public class BlockIconRenderer
             Vector3f normal = corners[1].sub(corners[0]).cross(corners[2].sub(corners[0])).normalize();
             return Math.abs(normal.y) < 0.01 && Math.abs(Math.abs(normal.x) - Math.abs(normal.z)) < 0.01;
         });
+    }
+
+    // The scale and offset that fit and center the visible part of a block's model
+    private static float[] getFit(BlockState state, float yaw)
+    {
+        float[] fit = FITS.get(state);
+        if (fit == null)
+        {
+            float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+            if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF))
+            {   addModelBounds(bounds, state, yaw, -1);
+                addModelBounds(bounds, state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), yaw, 0);
+            }
+            else addModelBounds(bounds, state, yaw, -0.5f);
+            fit = fitBounds(bounds);
+            FITS.put(state, fit);
+        }
+        return fit;
+    }
+
+    private static void addModelBounds(float[] bounds, BlockState state, float yaw, float yShift)
+    {
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        for (BakedQuad quad : getQuads(model, state, null))
+        {
+            TextureAtlasSprite sprite = quad.getSprite();
+            int width = sprite.contents().width();
+            int height = sprite.contents().height();
+            int[] data = quad.getVertices();
+            float[][] corners = new float[4][3];
+            float[][] uvs = new float[4][2];
+            for (int i = 0; i < 4; i++)
+            {
+                int start = i * data.length / 4;
+                for (int axis = 0; axis < 3; axis++)
+                {   corners[i][axis] = Float.intBitsToFloat(data[start + axis]);
+                }
+                uvs[i][0] = (Float.intBitsToFloat(data[start + 4]) - sprite.getU0()) / (sprite.getU1() - sprite.getU0()) * width;
+                uvs[i][1] = (Float.intBitsToFloat(data[start + 5]) - sprite.getV0()) / (sprite.getV1() - sprite.getV0()) * height;
+            }
+            addVisibleBounds(bounds, corners, uvs, width, height, (x, y) -> sprite.contents().isTransparent(0, x, y), yaw, yShift);
+        }
+    }
+
+    // Extends the on-screen bounds by the opaque pixels of a quad. Corners are in blocks, UVs in pixels of the sprite
+    private static void addVisibleBounds(float[] bounds, float[][] corners, float[][] uvs, int width, int height,
+                                         BiPredicate<Integer, Integer> isTransparent, float yaw, float yShift)
+    {
+        float du1 = uvs[1][0] - uvs[0][0], dv1 = uvs[1][1] - uvs[0][1];
+        float du2 = uvs[2][0] - uvs[0][0], dv2 = uvs[2][1] - uvs[0][1];
+        float det = du1 * dv2 - du2 * dv1;
+        // The texture can't be mapped onto the quad, so count all of it
+        if (Math.abs(det) < 1e-4)
+        {
+            for (float[] corner : corners)
+            {   addPoint(bounds, corner[0], corner[1] + yShift, corner[2], yaw);
+            }
+            return;
+        }
+        float minU = Float.MAX_VALUE, minV = Float.MAX_VALUE, maxU = -Float.MAX_VALUE, maxV = -Float.MAX_VALUE;
+        for (float[] uv : uvs)
+        {   minU = Math.min(minU, uv[0]);
+            maxU = Math.max(maxU, uv[0]);
+            minV = Math.min(minV, uv[1]);
+            maxV = Math.max(maxV, uv[1]);
+        }
+        for (int x = Math.max(0, (int) Math.floor(minU + 0.05f)); x < Math.min(width, maxU - 0.05f); x++)
+        for (int y = Math.max(0, (int) Math.floor(minV + 0.05f)); y < Math.min(height, maxV - 0.05f); y++)
+        {
+            if (isTransparent.test(x, y)) continue;
+
+            for (int i = 0; i < 4; i++)
+            {
+                float u = Math.max(minU, Math.min(maxU, x + i % 2)) - uvs[0][0];
+                float v = Math.max(minV, Math.min(maxV, y + i / 2)) - uvs[0][1];
+                float a = (u * dv2 - v * du2) / det;
+                float b = (v * du1 - u * dv1) / det;
+                float[] point = new float[3];
+                for (int axis = 0; axis < 3; axis++)
+                {   point[axis] = corners[0][axis] + a * (corners[1][axis] - corners[0][axis]) + b * (corners[2][axis] - corners[0][axis]);
+                }
+                addPoint(bounds, point[0], point[1] + yShift, point[2], yaw);
+            }
+        }
+    }
+
+    // Projects a point the same way as the icon's view
+    private static void addPoint(float[] bounds, float x, float y, float z, float yaw)
+    {
+        double turn = Math.toRadians(yaw);
+        double tilt = Math.toRadians(30);
+        float screenX = (float) ((x - 0.5) * Math.cos(turn) + (z - 0.5) * Math.sin(turn));
+        double depth = -(x - 0.5) * Math.sin(turn) + (z - 0.5) * Math.cos(turn);
+        float screenY = (float) (y * Math.cos(tilt) - depth * Math.sin(tilt));
+        bounds[0] = Math.min(bounds[0], screenX);
+        bounds[1] = Math.min(bounds[1], screenY);
+        bounds[2] = Math.max(bounds[2], screenX);
+        bounds[3] = Math.max(bounds[3], screenY);
+    }
+
+    // The scale and offset that fit and center the bounds in the slot
+    private static float[] fitBounds(float[] bounds)
+    {
+        if (bounds[0] > bounds[2])
+        {   return new float[] {DEFAULT_SCALE, 0, 0};
+        }
+        float size = Math.max(bounds[2] - bounds[0], bounds[3] - bounds[1]);
+        float scale = DEFAULT_SCALE * Math.min(MAX_BOOST, CUBE_HEIGHT / size);
+        return new float[] {scale, (bounds[0] + bounds[2]) / 2 * scale, (bounds[1] + bounds[3]) / 2 * scale};
     }
 
     private static void renderFluid(GuiGraphics graphics, PoseStack pose, FluidState state)
