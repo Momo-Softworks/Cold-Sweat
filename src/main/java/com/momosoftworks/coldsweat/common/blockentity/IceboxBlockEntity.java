@@ -148,6 +148,18 @@ public class IceboxBlockEntity extends HearthBlockEntity implements LidBlockEnti
         {   this.openersCounter.recheckOpeners(this.level, this.getBlockPos(), this.getBlockState());
         }
 
+        // Gain fuel from Create fans
+        if (!level.isClientSide() && this.ticksExisted % 20 == 0)
+        {
+            for (Direction side : this.getCoolingSides())
+            {
+                int cooling = CompatManager.Create.getFanLevel(level, pos, side);
+                if (cooling > 0)
+                {   this.addColdFuel(cooling, true);
+                }
+            }
+        }
+
         if (!level.isClientSide() && this.getFuel() > 0)
         {
             // Cool down waterskins
