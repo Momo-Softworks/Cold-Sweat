@@ -3,6 +3,7 @@ package com.momosoftworks.coldsweat.common.blockentity;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.common.block.IceboxBlock;
 import com.momosoftworks.coldsweat.common.container.IceboxContainer;
+import com.momosoftworks.coldsweat.compat.CompatManager;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.*;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
@@ -123,6 +124,18 @@ public class IceboxBlockEntity extends HearthBlockEntity implements LidBlockEnti
         // Recheck openers
         if (!this.remove && this.level != null && this.level.getServer() != null)
         {   this.openersCounter.recheckOpeners(this.level, this.getBlockPos(), this.getBlockState());
+        }
+
+        // Gain fuel from Create fans
+        if (!level.isClientSide() && this.ticksExisted % 20 == 0)
+        {
+            for (Direction side : this.getCoolingSides())
+            {
+                int cooling = CompatManager.Create.getFanLevel(level, pos, side);
+                if (cooling > 0)
+                {   this.addColdFuel(cooling, true);
+                }
+            }
         }
 
         if (!level.isClientSide() && this.getFuel() > 0)

@@ -30,6 +30,8 @@ import com.simibubi.create.content.equipment.armor.BacktankUtil;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
+import com.simibubi.create.content.kinetics.base.IRotate;
+import com.simibubi.create.content.kinetics.fan.IAirCurrentSource;
 import cn.mlus.thirst.content.purity.ContainerWithPurity;
 import cn.mlus.thirst.content.purity.WaterPurity;
 import cn.mlus.thirst.content.registry.ThirstComponent;
@@ -299,6 +301,19 @@ public class CompatManager
         {
             if (!CompatManager.isCreateLoaded()) return 0;
             return Math.max(0, (int) BoilerHeater.findHeat(level, pos, level.getBlockState(pos)));
+        }
+
+        /**
+         * @return The strength of the Create fan blowing into this position from the given side, or 0 if there isn't one
+         */
+        public static int getFanLevel(Level level, BlockPos pos, Direction side)
+        {
+            if (!CompatManager.isCreateLoaded()) return 0;
+            if (!(level.getBlockEntity(pos.relative(side)) instanceof IAirCurrentSource fan) || fan.getAirFlowDirection() != side.getOpposite()) return 0;
+            IRotate.SpeedLevel speed = IRotate.SpeedLevel.of(fan.getSpeed());
+            return speed == IRotate.SpeedLevel.FAST ? 2
+                 : speed == IRotate.SpeedLevel.MEDIUM ? 1
+                 : 0;
         }
     }
 
