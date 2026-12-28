@@ -37,6 +37,7 @@ public class MainSettingsConfig
     public static final ForgeConfigSpec.ConfigValue<Boolean> SHOW_GRACE_EFFECT;
 
     public static final ForgeConfigSpec.ConfigValue<Double> HEATSTROKE_FOG;
+    public static final ForgeConfigSpec.ConfigValue<Double> HEAT_HUNGER;
     public static final ForgeConfigSpec.ConfigValue<Double> FREEZING_HEARTS;
     public static final ForgeConfigSpec.ConfigValue<Double> COLD_KNOCKBACK;
     public static final ForgeConfigSpec.ConfigValue<Double> COLD_MINING;
@@ -121,6 +122,12 @@ public class MainSettingsConfig
                          " Defines the distance at which the player's vision is obscured by heatstroke fog",
                          " Set to a value above 64 to disable the effect")
                 .defineInRange("Heatstroke Fog", defaultDiff.getOrDefault(ConfigSettings.HEATSTROKE_FOG_DISTANCE, 6.0), 0, Double.POSITIVE_INFINITY);
+
+            HEAT_HUNGER = BUILDER
+                .comment("─────────────────────────────────────────────────────────────────────────",
+                         " How quickly the player gets hungry when they are too hot. Set to 0 to disable",
+                         " Represented as a percentage in decimal form")
+                .defineInRange("Heat Starve Speed", defaultDiff.getOrDefault(ConfigSettings.HEAT_HUNGER_DRAIN, 1.0), 0, 2);
 
             BUILDER.pop();
 

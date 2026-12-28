@@ -10,6 +10,7 @@
     "MixinEffectsScreen",
     "MixinFogRender",
     "MixinHeartRender",
+    "MixinHungerRender",
     "MixinInventoryOpenClient",
     "MixinItemFrameLabel",
     "MixinItemTooltip",
