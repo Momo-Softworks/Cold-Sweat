@@ -14,6 +14,8 @@ import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.BlockInit;
 import com.momosoftworks.coldsweat.util.registries.ModBlocks;
 import com.momosoftworks.coldsweat.util.registries.ModItems;
+import com.simibubi.create.content.contraptions.base.IRotate;
+import com.simibubi.create.content.contraptions.components.fan.IAirCurrentSource;
 import com.simibubi.create.content.contraptions.components.structureMovement.BlockMovementChecks;
 import com.simibubi.create.content.contraptions.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.contraptions.fluids.pipes.FluidPipeBlock;
@@ -27,6 +29,7 @@ import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Direction;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -262,6 +265,22 @@ public class CompatManager
             BlazeBurnerBlock.HeatLevel heat = BlazeBurnerBlock.getHeatLevelOf(level.getBlockState(pos));
             return heat == BlazeBurnerBlock.HeatLevel.SEETHING ? 2
                  : heat.isAtLeast(BlazeBurnerBlock.HeatLevel.FADING) ? 1
+                 : 0;
+        }
+
+        /**
+         * @return The strength of the Create fan blowing into this position from the given side, or 0 if there isn't one
+         */
+        public static int getFanLevel(World level, BlockPos pos, Direction side)
+        {
+            if (!CompatManager.isCreateLoaded()) return 0;
+            TileEntity te = level.getBlockEntity(pos.relative(side));
+            if (!(te instanceof IAirCurrentSource)) return 0;
+            IAirCurrentSource fan = (IAirCurrentSource) te;
+            if (fan.getAirFlowDirection() != side.getOpposite()) return 0;
+            IRotate.SpeedLevel speed = IRotate.SpeedLevel.of(fan.getSpeed());
+            return speed == IRotate.SpeedLevel.FAST ? 2
+                 : speed == IRotate.SpeedLevel.MEDIUM ? 1
                  : 0;
         }
     }
