@@ -67,6 +67,8 @@ public abstract class AbstractConfigPage extends Screen
     private static final int TAB_SPACING = 2;
     protected static final int EXPAND_BUTTON_WIDTH = 14;
     private static final int TAB_Y = 4;
+    // Top of the row below the tabs, which holds the page title and page buttons
+    protected static final int PAGE_HEADER_Y = TAB_Y + ConfigTabButton.HEIGHT + 8;
     private static final int TABS_UNDERLINE_LENGTH = 128;
     private static final int SCROLLBAR_WIDTH = 3;
     private static final int TITLE_Y = ConfigScreen.TITLE_Y;
@@ -136,7 +138,7 @@ public abstract class AbstractConfigPage extends Screen
     private final Map<Side, Integer> scroll = new EnumMap<>(Side.class);
     @Nullable
     private Side draggedScrollbar = null;
-    private int pageButtonY = TAB_Y;
+    private int pageButtonRight = 0;
     protected Button bottomButton;
 
     public AbstractConfigPage(Screen parentScreen)
@@ -224,9 +226,9 @@ public abstract class AbstractConfigPage extends Screen
 
     protected int getSectionTop()
     {
-        // Make room for the page buttons if they are below the tabs
-        boolean buttonsBelowTabs = this.showNavigation() && ConfigScreen.getSelectedTab().getPageCount() > 1 && this.pageButtonY >= TAB_Y + ConfigTabButton.HEIGHT;
-        return buttonsBelowTabs ? Math.max(this.height / 4, this.pageButtonY + 50) : this.height / 4;
+        // Make room for the page buttons
+        boolean hasPageButtons = this.showNavigation() && ConfigScreen.getSelectedTab().getPageCount() > 1;
+        return hasPageButtons ? Math.max(this.height / 4, PAGE_HEADER_Y + 50) : this.height / 4;
     }
 
     /**
@@ -738,13 +740,13 @@ public abstract class AbstractConfigPage extends Screen
             })).getWidth() + TAB_SPACING;
         }
 
-        // Page buttons
-        this.pageButtonY = (this.width + tabsWidth) / 2 <= this.width - 74 ? TAB_Y + (ConfigTabButton.HEIGHT - 20) / 2 : TAB_Y + ConfigTabButton.HEIGHT + 2;
+        // Page buttons, at the right edge of the page's content
+        this.pageButtonRight = this.getColumnX(Side.LEFT) + this.getColumnWidth();
         if (currentTab.getCurrentPage() < currentTab.getPageCount() - 1)
-        {   this.addRenderableWidget(new ImageButton(this.width - 24, this.pageButtonY, 20, 20, NEXT_PAGE_SPRITES, button -> this.changePage(1)));
+        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, NEXT_PAGE_SPRITES, button -> this.changePage(1)));
         }
         if (currentTab.getCurrentPage() > 0)
-        {   this.addRenderableWidget(new ImageButton(this.width - 68, this.pageButtonY, 20, 20, PREV_PAGE_SPRITES, button -> this.changePage(-1)));
+        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, PREV_PAGE_SPRITES, button -> this.changePage(-1)));
         }
     }
 
@@ -770,7 +772,7 @@ public abstract class AbstractConfigPage extends Screen
             // Page Number
             ConfigTab tab = ConfigScreen.getSelectedTab();
             if (tab.getPageCount() > 1)
-            {   graphics.drawCenteredString(this.font, (tab.getCurrentPage() + 1) + "/" + tab.getPageCount(), this.width - 36, this.pageButtonY + 6, 0xFFFFFF);
+            {   graphics.drawCenteredString(this.font, (tab.getCurrentPage() + 1) + "/" + tab.getPageCount(), pageButtonRight - 32, PAGE_HEADER_Y + 6, 0xFFFFFF);
             }
         }
         else graphics.drawCenteredString(this.font, this.title, this.width / 2, TITLE_Y, 0xFFFFFF);
