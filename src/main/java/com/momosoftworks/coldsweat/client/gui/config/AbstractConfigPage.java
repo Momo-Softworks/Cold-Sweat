@@ -59,8 +59,9 @@ public abstract class AbstractConfigPage extends Screen
         }
     }
 
-    private static final int COLUMN_WIDTH = 152;
-    private static final int TWO_COLUMNS_WIDTH = 387;
+    private static final int COLUMN_WIDTH = 172;
+    private static final int TWO_COLUMNS_WIDTH = 427;
+    private static final int FULL_WIDTH = 304;
     private static final int STACKED_SECTION_GAP = 32;
     private static final int SCROLL_SPEED = 12;
     private static final int TAB_SPACING = 2;
@@ -146,18 +147,28 @@ public abstract class AbstractConfigPage extends Screen
 
     protected int getColumnWidth()
     {
-        if (this.isFullWidth()) return Math.min(COLUMN_WIDTH * 2, this.width - 60);
+        if (this.isFullWidth()) return Math.min(FULL_WIDTH, this.width - 60);
         // Columns get wider if the gap is smaller
-        return Math.min((TWO_COLUMNS_WIDTH - this.getColumnGap()) / 2, this.width / 2 - 20);
+        int minGap = this.hasSectionTitles() ? 40 : 16;
+        return Math.min((TWO_COLUMNS_WIDTH - this.getColumnGap()) / 2, (this.width - this.getLeftMargin() - 14 - minGap) / 2);
+    }
+
+    private boolean hasSectionTitles()
+    {   return this.leftSectionTitle() != null || this.rightSectionTitle() != null;
+    }
+
+    // Titled sections need room for their section markers
+    private int getLeftMargin()
+    {   return this.hasSectionTitles() ? 28 : 10;
     }
 
     protected int getColumnX(Side side)
     {
         // Titled sections are shifted to make room for their section markers
-        int titleOffset = this.leftSectionTitle() != null || this.rightSectionTitle() != null ? 14 : 0;
+        int titleOffset = this.hasSectionTitles() ? 14 : 0;
         int columnsX = this.width / 2 - TWO_COLUMNS_WIDTH / 2 + titleOffset;
         return this.isFullWidth() ? (this.width - this.getColumnWidth()) / 2
-             : side == Side.LEFT ? Math.max(10, columnsX)
+             : side == Side.LEFT ? Math.max(this.getLeftMargin(), columnsX)
              : Math.min(this.width - this.getColumnWidth() - 14, columnsX + this.getColumnWidth() + this.getColumnGap());
     }
 
