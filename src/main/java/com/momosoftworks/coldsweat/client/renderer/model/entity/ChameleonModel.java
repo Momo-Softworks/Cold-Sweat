@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.client.renderer.model.entity;
 
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.client.renderer.ChameleonAnimations;
 
@@ -27,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import com.momosoftworks.coldsweat.client.renderer.entity.state.ChameleonRenderState;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.BabyModelTransform;
 import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import java.util.Set;
@@ -37,9 +38,21 @@ public class ChameleonModel extends EntityModel<ChameleonRenderState>
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "chameleon"), "main");
 	public static final ModelLayerLocation BABY_LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "chameleon"), "baby");
 	// Equivalent to the baby transforms of the old AgeableListModel
-	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(true, 4.75f, 0.75f, 1.8f, 1.6f, 14.0f, Set.of("Head"));
+	public static final MeshTransformer BABY_TRANSFORMER = ChameleonModel::transformBaby;
 
 	private static final Set<String> TONGUE_PARTS = Set.of("Tongue1", "Tongue2", "Tongue3");
+
+	private static MeshDefinition transformBaby(MeshDefinition mesh)
+	{
+		MeshDefinition babyMesh = new MeshDefinition();
+		for (Map.Entry<String, PartDefinition> entry : mesh.getRoot().getChildren())
+		{
+			babyMesh.getRoot().addOrReplaceChild(entry.getKey(), entry.getValue().transformed(entry.getKey().equals("Head")
+					? pose -> pose.translated(0, 4.75f, 0.75f).scaled(1.5f / 1.8f)
+					: pose -> pose.translated(0, 14, 0).scaled(1 / 1.6f)));
+		}
+		return babyMesh;
+	}
 
 	final Map<String, ModelPart> modelParts;
 	final ModelPart body;

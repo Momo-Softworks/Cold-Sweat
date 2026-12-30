@@ -47,7 +47,7 @@ public class MinecartInsulationItem extends Item
                 if (!player.isCreative())
                 {   player.getMainHandItem().shrink(1);
                 }
-                player.swing(InteractionHand.MAIN_HAND, true);
+                player.swing(InteractionHand.MAIN_HAND, player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), true);
                 WorldHelper.playEntitySound(SoundEvents.LLAMA_SWAG.value(), minecart, SoundSource.PLAYERS, 1f, (float) ((Math.random() / 5) + 0.9));
                 minecart.setCustomDisplayBlockState(Optional.of(ModBlocks.MINECART_INSULATION.value().defaultBlockState()));
                 minecart.setDisplayOffset(5);

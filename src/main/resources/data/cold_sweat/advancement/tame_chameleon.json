@@ -19,15 +19,13 @@
     "requirement": {
       "trigger": "minecraft:thrown_item_picked_up_by_entity",
       "conditions": {
-        "entity": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-              "minecraft:entity_type": "cold_sweat:chameleon"
-            }
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "cold_sweat:chameleon"
           }
-        ]
+        }
       }
     }
   }

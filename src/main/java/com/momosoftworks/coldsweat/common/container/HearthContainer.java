@@ -28,7 +28,7 @@ public class HearthContainer extends AbstractContainerMenu
         this.te = te;
 
         // Block entity slots
-        this.addSlot(new Slot(te, 0, 80, 48)
+        this.addSlot(new Slot(te, 0, 80, 48, Slot.Section.FUEL)
         {
             @Override
             public boolean mayPlace(ItemStack stack)
@@ -54,13 +54,13 @@ public class HearthContainer extends AbstractContainerMenu
         for (int row = 0; row < 3; row++)
         {
             for (int col = 0; col < 9; col++)
-            {   this.addSlot(new Slot(playerInv, col + (9 * row) + 9, 8 + col * 18, 166 - (4 - row) * 18 - 10));
+            {   this.addSlot(new Slot(playerInv, col + (9 * row) + 9, 8 + col * 18, 166 - (4 - row) * 18 - 10, Slot.Section.INVENTORY));
             }
         }
 
         // Player hotbar
         for (int col = 0; col < 9; col++)
-        {   this.addSlot(new Slot(playerInv, col, 8 + col * 18, 142));
+        {   this.addSlot(new Slot(playerInv, col, 8 + col * 18, 142, Slot.Section.HOTBAR));
         }
     }
 

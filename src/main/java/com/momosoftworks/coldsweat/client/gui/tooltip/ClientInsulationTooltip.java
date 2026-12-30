@@ -1,7 +1,7 @@
 package com.momosoftworks.coldsweat.client.gui.tooltip;
 
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2fStack;
 import com.momosoftworks.coldsweat.ColdSweat;
@@ -168,7 +168,7 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
 
     public static void renderCellTexture(GuiGraphicsExtractor graphics, Identifier texture, boolean full, float alpha)
     {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, getTexture(texture), 0, 0, full ? 0 : CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, CELL_WIDTH * 2, CELL_HEIGHT, ARGB.white(alpha));
+        graphics.blit(GuiPipeline.TEXTURED, getTexture(texture), 0, 0, full ? 0 : CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, CELL_WIDTH * 2, CELL_HEIGHT, ARGB.white(alpha));
     }
 
     private static final Map<Identifier, Identifier> TEXTURES = new ConcurrentHashMap<>();
@@ -223,7 +223,7 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
     static void renderCellBackground(GuiGraphicsExtractor graphics, int x, int y)
     {
         // Render background
-        graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x, y, 0, 0, CELL_WIDTH, CELL_HEIGHT, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+        graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x, y, 0, 0, CELL_WIDTH, CELL_HEIGHT, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
     }
 
     static void renderIcon(GuiGraphicsExtractor graphics, int x, int y, Insulation.Slot slot, BarType type)
@@ -232,14 +232,14 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
         switch (slot)
         {
             case ITEM ->  Icon.INSULATION.get().render(graphics, x, y, 0);
-            case ARMOR -> graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x, y, 18, 8, 8, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
-            case CURIO -> graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x, y, 18, 0, 8, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case ARMOR -> graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x, y, 18, 8, 8, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case CURIO -> graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x, y, 18, 0, 8, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
         }
         // positive/negative sign
         switch (type)
         {
-            case POSITIVE -> graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x + 3, y + 3, 6, 0, 5, 5, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
-            case NEGATIVE -> graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x + 3, y + 3, 11, 0, 5, 5, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case POSITIVE -> graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x + 3, y + 3, 6, 0, 5, 5, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case NEGATIVE -> graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x + 3, y + 3, 11, 0, 5, 5, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
         }
     }
 
@@ -390,9 +390,9 @@ public class ClientInsulationTooltip implements ClientTooltipComponent
                 renderCellBorder(graphics, x, y, BorderSegment.TAIL);
                 renderCellBorder(graphics, x, y, BorderSegment.BODY);
             }
-            case HEAD -> graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x - 1, y - 1, 0, vOffset, 7, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
-            case BODY -> graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x + 0, y - 1, 2, vOffset, 6, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
-            case TAIL -> graphics.blit(RenderPipelines.GUI_TEXTURED, INSULATION_TOOLTIP.get(), x + 0, y - 1, 3, vOffset, 7, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case HEAD -> graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x - 1, y - 1, 0, vOffset, 7, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case BODY -> graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x + 0, y - 1, 2, vOffset, 6, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
+            case TAIL -> graphics.blit(GuiPipeline.TEXTURED, INSULATION_TOOLTIP.get(), x + 0, y - 1, 3, vOffset, 7, 8, BAR_TEX_WIDTH, BAR_TEX_HEIGHT);
         }
     }
 

@@ -25,7 +25,7 @@ public class IceboxContainer extends AbstractContainerMenu
         this.te = te;
 
         // Fuel slot
-        this.addSlot(new Slot(te, 0, 80, 62)
+        this.addSlot(new Slot(te, 0, 80, 62, Slot.Section.FUEL)
         {
             @Override
             public boolean mayPlace(ItemStack stack)
@@ -36,7 +36,7 @@ public class IceboxContainer extends AbstractContainerMenu
         // Waterskins
         for (int in = 1; in < 10; in++)
         {
-            this.addSlot(new Slot(te, in, -10 + in * 18, 35)
+            this.addSlot(new Slot(te, in, -10 + in * 18, 35, Slot.Section.CONTAINER)
             {
                 @Override
                 public boolean mayPlace(ItemStack stack)
@@ -49,13 +49,13 @@ public class IceboxContainer extends AbstractContainerMenu
         for (int row = 0; row < 3; row++)
         {
             for (int col = 0; col < 9; col++)
-            {   this.addSlot(new Slot(playerInv, col + (9 * row) + 9, 8 + col * 18, 163 - (4 - row) * 18));
+            {   this.addSlot(new Slot(playerInv, col + (9 * row) + 9, 8 + col * 18, 163 - (4 - row) * 18, Slot.Section.INVENTORY));
             }
         }
 
         // Player Hotbar
         for (int col = 0; col < 9; col++)
-        {   this.addSlot(new Slot(playerInv, col, 8 + col * 18, 149));
+        {   this.addSlot(new Slot(playerInv, col, 8 + col * 18, 149, Slot.Section.HOTBAR));
         }
     }
 

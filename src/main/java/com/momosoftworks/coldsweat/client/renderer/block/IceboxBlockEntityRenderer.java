@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.renderer.block;
 
+import net.minecraft.client.renderer.rendertype.RenderType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.momosoftworks.coldsweat.ColdSweat;
@@ -111,11 +112,15 @@ public class IceboxBlockEntityRenderer implements BlockEntityRenderer<IceboxBloc
         poseStack.pushPose();
         float rotation = blockstate.getValue(HorizontalDirectionalBlock.FACING).toYRot();
         poseStack.translate(0.5F, 0.5F, 0.5F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-rotation));
-        poseStack.mulPose(Axis.XP.rotationDegrees(180));
+        poseStack.rotate(Axis.YP.rotationDegrees(-rotation));
+        poseStack.rotate(Axis.XP.rotationDegrees(180));
         poseStack.translate(0, -1, 0);
 
-        collector.submitModel(this.model, state, poseStack, RenderTypes.entityCutout(getTexture(blockstate)), state.lightCoords, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
+        RenderType renderType = RenderTypes.entityCutout(getTexture(blockstate));
+        collector.submitModel(this.model, state, poseStack, renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+        if (state.breakProgress != null)
+        {   collector.order(1).submitCrumblingOverlay(this.model, state, poseStack, renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, -1, state.breakProgress);
+        }
 
         // Render frost texture
         if (blockstate.getValue(IceboxBlock.FROSTED))

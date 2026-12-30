@@ -1,16 +1,13 @@
 package com.momosoftworks.coldsweat.common.item;
 
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import com.momosoftworks.coldsweat.common.block.SoulStalkBlock;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;
-import com.momosoftworks.coldsweat.core.init.ModItems;
 import com.momosoftworks.coldsweat.data.tag.ModBlockTags;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.Position;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -27,7 +24,6 @@ public class SoulSproutItem extends BlockItem
 {
     public SoulSproutItem(Block block, Properties properties)
     {   super(block, properties);
-        DispenserBlock.registerBehavior(this, DISPENSE_BEHAVIOR);
     }
 
     @Override
@@ -53,30 +49,35 @@ public class SoulSproutItem extends BlockItem
         return super.finishUsingItem(stack, level, entity);
     }
 
-    public static final DispenseItemBehavior DISPENSE_BEHAVIOR = new DefaultDispenseItemBehavior()
+    /**
+     * Plants the soul sprout in front of the dispenser
+     */
+    public static class PlantDispenseBehavior implements DispenseBehavior
     {
-        @Override
-        protected ItemStack execute(BlockSource source, ItemStack stack)
-        {
-            if (stack.is(ModItems.SOUL_SPROUT))
-            {
-                Level level = source.level();
-                Direction direction = source.state().getValue(DispenserBlock.FACING);
-                BlockPos frontPos = BlockPos.containing(DispenserBlock.getDispensePosition(source));
-                BlockState frontState = level.getBlockState(frontPos);
-                BlockState groundState = level.getBlockState(frontPos.below());
+        public static final PlantDispenseBehavior INSTANCE = new PlantDispenseBehavior();
+        public static final MapCodec<PlantDispenseBehavior> MAP_CODEC = MapCodec.unit(INSTANCE);
 
-                if (frontState.canBeReplaced() && frontState.getFluidState().isEmpty()
-                && groundState.is(ModBlockTags.SOUL_STALK_PLACEABLE_ON))
-                {
-                    level.setBlock(frontPos, ModBlocks.SOUL_STALK.value().defaultBlockState().setValue(SoulStalkBlock.SECTION, SoulStalkBlock.Section.BUD), 3);
-                    this.playAnimation(source, direction);
-                    this.playSound(source);
-                    stack.shrink(1);
-                    return stack;
-                }
+        @Override
+        public DispenseResult execute(BlockSource source, ItemStack stack)
+        {
+            Level level = source.level();
+            BlockPos frontPos = BlockPos.containing(DispenserBlock.getDispensePosition(source));
+            BlockState frontState = level.getBlockState(frontPos);
+            BlockState groundState = level.getBlockState(frontPos.below());
+
+            if (frontState.canBeReplaced() && frontState.getFluidState().isEmpty()
+            && groundState.is(ModBlockTags.SOUL_STALK_PLACEABLE_ON))
+            {
+                level.setBlock(frontPos, ModBlocks.SOUL_STALK.value().defaultBlockState().setValue(SoulStalkBlock.SECTION, SoulStalkBlock.Section.BUD), 3);
+                stack.shrink(1);
+                return DispenseResult.success(stack);
             }
-            return super.execute(source, stack);
+            return DispenseResult.failure();
         }
-    };
+
+        @Override
+        public MapCodec<PlantDispenseBehavior> codec()
+        {   return MAP_CODEC;
+        }
+    }
 }

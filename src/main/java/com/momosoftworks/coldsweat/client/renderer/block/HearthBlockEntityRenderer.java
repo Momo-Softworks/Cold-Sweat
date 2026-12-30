@@ -85,8 +85,8 @@ public class HearthBlockEntityRenderer implements BlockEntityRenderer<HearthBloc
         poseStack.pushPose();
         float f = blockstate.getValue(HorizontalDirectionalBlock.FACING).toYRot();
         poseStack.translate(0.5F, 0.5F, 0.5F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-f));
-        poseStack.mulPose(Axis.XP.rotationDegrees(180));
+        poseStack.rotate(Axis.YP.rotationDegrees(-f));
+        poseStack.rotate(Axis.XP.rotationDegrees(180));
         poseStack.translate(0, -1, 0);
 
         RenderType baseType = RenderTypes.entityCutout(getTexture(blockstate));

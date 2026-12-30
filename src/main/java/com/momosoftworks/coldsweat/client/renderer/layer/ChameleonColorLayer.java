@@ -63,6 +63,6 @@ public class ChameleonColorLayer extends RenderLayer<ChameleonRenderState, Chame
     {
         if (alpha <= 0) return;
         collector.submitModel(this.getParentModel(), state, poseStack, renderType, light, OverlayTexture.NO_OVERLAY,
-                              ARGB.white(alpha * state.opacity), null, state.outlineColor, null);
+                              ARGB.white(alpha * state.opacity), null, state.outlineColor);
     }
 }

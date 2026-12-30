@@ -1,5 +1,9 @@
 package com.momosoftworks.coldsweat.core.network.message;
 
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.core.UUIDUtil;
+import java.util.HashMap;
+import io.netty.buffer.ByteBuf;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.google.common.collect.Multimap;
 import com.mojang.datafixers.util.Pair;
@@ -32,6 +36,8 @@ import java.util.stream.Collectors;
 
 public class SyncItemPredicatesMessage implements CustomPacketPayload
 {
+    private static final StreamCodec<ByteBuf, Map<UUID, Boolean>> PREDICATE_MAP_CODEC = ByteBufCodecs.map(HashMap::new, UUIDUtil.STREAM_CODEC, ByteBufCodecs.BOOL);
+
     public static final Type<SyncItemPredicatesMessage> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "sync_item_predicates"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncItemPredicatesMessage> CODEC = CustomPacketPayload.codec(SyncItemPredicatesMessage::encode, SyncItemPredicatesMessage::decode);
 
@@ -79,7 +85,7 @@ public class SyncItemPredicatesMessage implements CustomPacketPayload
         buffer.writeInt(message.inventorySlot);
         buffer.writeOptional(Optional.ofNullable(message.equipmentSlot), FriendlyByteBuf::writeEnum);
         ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, message.stack.copyWithCount(1));
-        buffer.writeMap(message.predicateMap, (buf, uuid) -> buf.writeUUID(uuid), FriendlyByteBuf::writeBoolean);
+        PREDICATE_MAP_CODEC.encode(buffer, message.predicateMap);
     }
 
     public static SyncItemPredicatesMessage decode(RegistryFriendlyByteBuf buffer)
@@ -87,7 +93,7 @@ public class SyncItemPredicatesMessage implements CustomPacketPayload
         int inventorySlot = buffer.readInt();
         EquipmentSlot equipmentSlot = buffer.readOptional(buf -> buf.readEnum(EquipmentSlot.class)).orElse(null);
         ItemStack stack = ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer);
-        Map<UUID, Boolean> predicateMap = buffer.readMap(buf -> buf.readUUID(), FriendlyByteBuf::readBoolean);
+        Map<UUID, Boolean> predicateMap = PREDICATE_MAP_CODEC.decode(buffer);
         return new SyncItemPredicatesMessage(inventorySlot, equipmentSlot, stack, predicateMap);
     }
 

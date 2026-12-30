@@ -16,7 +16,7 @@
     "has_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:soulspring_lamp"
+        "recipes": "cold_sweat:soulspring_lamp"
       }
     }
   },

@@ -1,23 +1,21 @@
 package com.momosoftworks.coldsweat.core.init;
 
+import com.momosoftworks.coldsweat.ColdSweat;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import com.momosoftworks.coldsweat.client.gui.BoilerScreen;
 import com.momosoftworks.coldsweat.client.gui.HearthScreen;
 import com.momosoftworks.coldsweat.client.gui.IceboxScreen;
 import com.momosoftworks.coldsweat.client.gui.SewingScreen;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-@EventBusSubscriber(value = Dist.CLIENT)
 public class ModScreens
 {
-    @SubscribeEvent
-    public static void clientSetup(RegisterMenuScreensEvent event)
+    public static final DependentDeferredRegister.MenuScreen SCREENS = DependentDeferredRegister.createMenuScreens(ColdSweat.MOD_ID);
+
+    static
     {
-        event.register(ModMenus.BOILER_CONTAINER_TYPE.get(), BoilerScreen::new);
-        event.register(ModMenus.ICEBOX_CONTAINER_TYPE.get(), IceboxScreen::new);
-        event.register(ModMenus.SEWING_CONTAINER_TYPE.get(), SewingScreen::new);
-        event.register(ModMenus.HEARTH_CONTAINER_TYPE.get(), HearthScreen::new);
+        SCREENS.registerScreen(ModMenus.BOILER_CONTAINER_TYPE, BoilerScreen::new);
+        SCREENS.registerScreen(ModMenus.ICEBOX_CONTAINER_TYPE, IceboxScreen::new);
+        SCREENS.registerScreen(ModMenus.SEWING_CONTAINER_TYPE, SewingScreen::new);
+        SCREENS.registerScreen(ModMenus.HEARTH_CONTAINER_TYPE, HearthScreen::new);
     }
 }

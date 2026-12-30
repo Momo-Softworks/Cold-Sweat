@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:brewing",
+  "input": {
+    "item": "minecraft:potion",
+    "potion_contents": {
+      "potions": "minecraft:awkward"
+    }
+  },
+  "output": {
+    "components": {
+      "minecraft:potion_contents": {
+        "potion": "cold_sweat:ice_resistance"
+      }
+    },
+    "id": "minecraft:potion"
+  },
+  "reagent": {
+    "item": "cold_sweat:soul_sprout"
+  }
+}

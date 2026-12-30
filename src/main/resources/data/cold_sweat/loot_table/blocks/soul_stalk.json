@@ -7,34 +7,32 @@
         {
           "type": "minecraft:item",
           "name": "cold_sweat:soul_sprout",
-          "conditions": [
-            {
-              "condition": "minecraft:any_of",
-              "terms": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "cold_sweat:soul_stalk",
-                  "properties": {
-                    "section": "bud"
-                  }
-                },
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "cold_sweat:soul_stalk",
-                  "properties": {
-                    "section": "top"
-                  }
-                },
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "cold_sweat:soul_stalk",
-                  "properties": {
-                    "section": "middle_sprout"
-                  }
+          "condition": {
+            "type": "minecraft:any_of",
+            "terms": [
+              {
+                "type": "minecraft:match_block",
+                "blocks": "cold_sweat:soul_stalk",
+                "state": {
+                  "section": "bud"
                 }
-              ]
-            }
-          ]
+              },
+              {
+                "type": "minecraft:match_block",
+                "blocks": "cold_sweat:soul_stalk",
+                "state": {
+                  "section": "top"
+                }
+              },
+              {
+                "type": "minecraft:match_block",
+                "blocks": "cold_sweat:soul_stalk",
+                "state": {
+                  "section": "middle_sprout"
+                }
+              }
+            ]
+          }
         }
       ]
     }

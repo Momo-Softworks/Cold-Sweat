@@ -180,7 +180,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         int buttonWidth = ConfigScreen.BOTTOM_BUTTON_WIDTH / 2 - 2;
         this.bottomButton.setWidth(buttonWidth);
         this.bottomButton.setX(this.width / 2 - buttonWidth - 2);
-        this.addRenderableWidget(new Button.Builder(CommonComponents.GUI_CANCEL, button -> this.onClose())
+        this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> this.onClose())
             .pos(this.width / 2 + 2, this.bottomButton.getY())
             .size(buttonWidth, 20)
             .build());
@@ -240,7 +240,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         targets.stream().filter(Target::isTag).forEach(this::addTagInput);
         this.addEmptySpace(Side.RIGHT, 0.2);
 
-        Button addElementButton = new Button.Builder(Component.translatable("cold_sweat.config.editor.add_" + this.getElementName()),
+        Button addElementButton = Button.builder(Component.translatable("cold_sweat.config.editor.add_" + this.getElementName()),
                                                      button -> this.pickElement(element -> targets.add(new Target<>(Either.right(element), false)))).build();
         this.addElement("add_element", Side.RIGHT, addElementButton.getHeight(), true, List.of(addElementButton)).onResize(addElementButton::setWidth);
 
@@ -263,8 +263,8 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         ConfigLabel label = this.createScrollingLabel(name.withStyle(target.isExcluded() ? ChatFormatting.RED : ChatFormatting.WHITE), 7, 8);
         Button editButton = this.createEditButton(() -> this.pickElement(element -> target.element = element));
         Button removeButton = this.createRemoveButton(() -> targets.remove(target));
-        editButton.visible = canEditElements;
-        removeButton.visible = canEditElements;
+        editButton.setVisible(canEditElements);
+        removeButton.setVisible(canEditElements);
 
         this.addElement("element", Side.RIGHT, ConfigPanel.HEIGHT + 2, true, List.of(panel, editButton, removeButton, label), id).onResize(width ->
         {   panel.setWidth(width);
@@ -356,7 +356,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         return new ConfigLabel("", text, x, y)
         {
             @Override
-            protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+            protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
             {   graphics.textRenderer().acceptScrollingWithDefaultCenter(this.getMessage(), this.getX(), this.getX() + this.width, this.getY(), this.getY() + font.lineHeight);
             }
         };

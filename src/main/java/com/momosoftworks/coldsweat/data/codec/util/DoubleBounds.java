@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.data.codec.util;
 
+import net.minecraft.nbt.NbtAccounter;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -22,7 +23,7 @@ public record DoubleBounds(double min, double max)
             bounds -> bounds.max == bounds.min ? Either.right(bounds.min) : Either.left(bounds)
     );
 
-    public static final StreamCodec<ByteBuf, DoubleBounds> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
+    public static final StreamCodec<ByteBuf, DoubleBounds> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC, NbtAccounter::defaultQuota);
 
     public static DoubleBounds NONE = new DoubleBounds(-Integer.MAX_VALUE, Integer.MAX_VALUE);
 

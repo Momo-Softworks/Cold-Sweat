@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.util.item;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStackTemplate;
 import com.mojang.serialization.DynamicOps;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
@@ -37,7 +38,7 @@ public class ItemStackHelper
 {
     public static void playBucketEmptySound(ItemStack stack, @Nullable Player pPlayer, LevelAccessor pLevel, BlockPos pPos)
     {
-        Method playEmptySound = ObfuscationReflectionHelper.findMethod(BucketItem.class, "playEmptySound", Player.class, LevelAccessor.class, BlockPos.class);
+        Method playEmptySound = ObfuscationReflectionHelper.findMethod(BucketItem.class, "playEmptySound", LivingEntity.class, LevelAccessor.class, BlockPos.class);
         playEmptySound.setAccessible(true);
         try
         {   playEmptySound.invoke(stack.getItem(), pPlayer, pLevel, pPos);
@@ -110,11 +111,6 @@ public class ItemStackHelper
 
     public static EquipmentSlot getEquipmentSlot(ItemStack stack)
     {
-        final EquipmentSlot slot = stack.getEquipmentSlot();
-        // Item overrides getEquipmentSlot()
-        if (slot != null)
-        {   return slot;
-        }
         // Item is equippable
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
         if (equippable != null)

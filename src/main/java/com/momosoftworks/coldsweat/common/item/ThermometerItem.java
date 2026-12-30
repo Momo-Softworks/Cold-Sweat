@@ -30,7 +30,7 @@ public class ThermometerItem extends Item
             int temperature = (int) Temperature.convert(WorldHelper.getTemperatureAt(player.level(), player.blockPosition()), Temperature.Units.MC, units, true);
             // Display the temperature to the player
             player.sendOverlayMessage(Component.literal(temperature + " " + units.getFormattedName().getString()));
-            player.swing(hand, true);
+            player.swing(hand, player.getItemInHand(hand).getInteractAnimation(), true);
         }
         return super.use(level, player, hand);
     }

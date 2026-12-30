@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.tooltip;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -16,6 +16,6 @@ public record Icon(Identifier location, int width, int height, int u, int v, int
     public static Supplier<Icon> INSULATION = () -> ConfigSettings.HIGH_CONTRAST.get() ? INSULATION_CONTRAST : INSULATION_NORMAL;
 
     public void render(GuiGraphicsExtractor graphics, int x, int y, int z)
-    {   graphics.blit(RenderPipelines.GUI_TEXTURED, location, x, y, u, v, width, height, texWidth, texHeight);
+    {   graphics.blit(GuiPipeline.TEXTURED, location, x, y, u, v, width, height, texWidth, texHeight);
     }
 }

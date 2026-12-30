@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.narration.NarrationTrigger;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -28,8 +29,8 @@ public class ConfigImageWidget extends AbstractWidget implements GuiEventListene
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
-    {   graphics.blit(RenderPipelines.GUI_TEXTURED, texture, this.x, this.y, u, v, width, height, width, height);
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
+    {   graphics.blit(GuiPipeline.TEXTURED, texture, this.x, this.y, u, v, width, height, width, height);
     }
 
     @Override
@@ -38,12 +39,12 @@ public class ConfigImageWidget extends AbstractWidget implements GuiEventListene
     }
 
     @Override
-    public NarrationPriority narrationPriority()
+    public NarrationPriority narrationPriority(NarrationTrigger trigger)
     {   return NarrationPriority.HOVERED;
     }
 
     @Override
-    public void updateWidgetNarration(NarrationElementOutput narration)
+    protected void updateWidgetNarration(NarrationElementOutput narration)
     {   narration.add(NarratedElementType.HINT, "image");
     }
 }

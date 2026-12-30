@@ -1,16 +1,13 @@
 {
   "replace": false,
-  "conditions": [
-    {
-      "condition": "neoforge:loot_table_id",
-      "loot_table_id": "minecraft:gameplay/piglin_bartering"
-    }
-  ],
+  "condition": {
+    "type": "neoforge:loot_table_id",
+    "loot_table_id": "minecraft:gameplay/piglin_bartering"
+  },
   "additions": [
     {
       "item": "cold_sweat:soul_sprout",
-      "count":
-      {
+      "count": {
         "min": 2,
         "max": 5
       },
@@ -18,8 +15,7 @@
     },
     {
       "item": "cold_sweat:hoglin_hide",
-      "count":
-      {
+      "count": {
         "min": 1,
         "max": 2
       },

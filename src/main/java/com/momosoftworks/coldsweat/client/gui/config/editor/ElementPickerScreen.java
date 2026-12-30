@@ -62,7 +62,7 @@ public class ElementPickerScreen<E> extends Screen
         this.addRenderableWidget(searchBox);
         this.setInitialFocus(searchBox);
 
-        this.addRenderableWidget(new Button.Builder(CommonComponents.GUI_CANCEL, button -> this.onClose())
+        this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> this.onClose())
             .pos((this.width - ConfigScreen.BOTTOM_BUTTON_WIDTH) / 2, this.height - ConfigScreen.BOTTOM_BUTTON_Y_OFFSET)
             .size(ConfigScreen.BOTTOM_BUTTON_WIDTH, 20)
             .build());
@@ -108,9 +108,11 @@ public class ElementPickerScreen<E> extends Screen
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    public void extractRenderState(GuiGraphicsExtractor graphics)
     {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractRenderState(graphics);
         graphics.centeredText(font, this.title, this.width / 2, ConfigScreen.TITLE_Y, ClientOnlyHelper.legacyTextColor(0xFFFFFF));
 
         int columns = this.getColumns();

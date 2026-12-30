@@ -977,7 +977,7 @@ public class WorldSettingsConfig
         }
         catch (Exception ignored) {}
 
-        modContainer.registerConfig(ModConfig.Type.COMMON, SPEC, "coldsweat/world.toml");
+        modContainer.registerConfig(ModConfig.Type.LOCAL, SPEC, "coldsweat/world.toml");
     }
 
     public static void save()

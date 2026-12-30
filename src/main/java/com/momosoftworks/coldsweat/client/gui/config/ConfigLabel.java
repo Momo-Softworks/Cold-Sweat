@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.client.Minecraft;
@@ -25,20 +26,20 @@ public class ConfigLabel extends AbstractWidget implements GuiEventListener, Nar
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int pmousex, int mouseY, float partialTick)
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
     {
         int color = CSMath.getIfNotNull(this.getMessage().getStyle().getColor(), TextColor::getValue, 0xFFFFFF);
         graphics.text(Minecraft.getInstance().font, this.getMessage(), this.getX(), this.getY(), ClientOnlyHelper.legacyTextColor(color), true);
     }
 
     @Override
-    public NarrationPriority narrationPriority()
+    public NarrationPriority narrationPriority(NarrationTrigger trigger)
     {
         return NarrationPriority.HOVERED;
     }
 
     @Override
-    public void updateWidgetNarration(NarrationElementOutput narration)
+    protected void updateWidgetNarration(NarrationElementOutput narration)
     {
         narration.add(NarratedElementType.HINT, this.getMessage());
     }

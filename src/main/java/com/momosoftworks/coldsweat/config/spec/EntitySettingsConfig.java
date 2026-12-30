@@ -279,7 +279,7 @@ public class EntitySettingsConfig
         }
         catch (Exception ignored) {}
 
-        modContainer.registerConfig(ModConfig.Type.COMMON, SPEC, "coldsweat/entity.toml");
+        modContainer.registerConfig(ModConfig.Type.LOCAL, SPEC, "coldsweat/entity.toml");
     }
 
     public static void save()

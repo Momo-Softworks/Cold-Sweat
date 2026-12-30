@@ -60,10 +60,9 @@ public class RegisterClientExtensions
     @SubscribeEvent
     public static void registerFluidModels(RegisterFluidModelsEvent event)
     {
-        event.register(new FluidModel.Unbaked(new Material(ColdSweat.createKey("block/slush_still"), true),
+        event.register(ModFluids.SLUSH, new FluidModel.Unbaked(new Material(ColdSweat.createKey("block/slush_still"), true),
                                               new Material(ColdSweat.createKey("block/slush_flow"), true),
-                                              null, SLUSH_TINT),
-                       ModFluids.SLUSH, ModFluids.FLOWING_SLUSH);
+                                              null, SLUSH_TINT));
     }
 
     @SubscribeEvent

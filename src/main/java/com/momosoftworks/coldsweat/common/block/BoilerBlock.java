@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.block;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -52,7 +53,7 @@ public class BoilerBlock extends Block implements EntityBlock
     {
         return Properties
                 .of()
-                .sound(SoundType.STONE)
+                .sound(BlockSoundSets.STONE)
                 .destroyTime(2f)
                 .explosionResistance(10f)
                 .lightLevel(state -> state.getValue(LIT) ? 13 : 0)
@@ -120,7 +121,7 @@ public class BoilerBlock extends Block implements EntityBlock
                     level.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, 1.0F, 0.9f + new Random().nextFloat() * 0.2F);
                 }
                 else
-                {   player.openMenu(blockEntity, pos);
+                {   player.openMenu(blockEntity);
                 }
             }
         }
@@ -207,7 +208,7 @@ public class BoilerBlock extends Block implements EntityBlock
     }
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
+    public boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
     {
         return direction != null
             && direction.getAxis() != Direction.Axis.Y

@@ -79,10 +79,11 @@ public class MixinSoulLampRendering
     {
         lampArmPose = null;
         SoulLampPose pose = SoulLampPose.of(state);
-        if (pose == null || state.attackTime <= 0 || !pose.isPlayer()) return;
+        if (pose == null || state.currentSwing == null || state.swingAnimation <= 0 || !pose.isPlayer()) return;
 
-        if (pose.holdingLamp(state.attackArm))
-        {   lampArmPose = model.getArm(state.attackArm).storePose();
+        HumanoidArm swingArm = state.currentSwing.hand().asArm(state.mainArm);
+        if (pose.holdingLamp(swingArm))
+        {   lampArmPose = model.getArm(swingArm).storePose();
         }
     }
 
@@ -91,9 +92,10 @@ public class MixinSoulLampRendering
     {
         if (lampArmPose == null) return;
 
+        HumanoidArm swingArm = state.currentSwing.hand().asArm(state.mainArm);
         // Discard vanilla's swing, but keep the arm's position
-        model.getArm(state.attackArm).setRotation(lampArmPose.xRot(), lampArmPose.yRot(), lampArmPose.zRot());
-        RenderLampHand.swingArm(model, state.attackArm, state.attackTime);
+        model.getArm(swingArm).setRotation(lampArmPose.xRot(), lampArmPose.yRot(), lampArmPose.zRot());
+        RenderLampHand.swingArm(model, swingArm, state.swingAnimation);
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))

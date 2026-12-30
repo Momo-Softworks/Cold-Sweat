@@ -61,7 +61,7 @@ public class ExpandedTextScreen extends Screen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    public void extractBackground(GuiGraphicsExtractor graphics)
     {
         graphics.fill(0, 0, this.width, this.height, 0x80000000);
         ConfigPanel.render(graphics, (this.width - this.getPanelWidth()) / 2, source.getY() - 3, this.getPanelWidth(), ConfigPanel.HEIGHT);

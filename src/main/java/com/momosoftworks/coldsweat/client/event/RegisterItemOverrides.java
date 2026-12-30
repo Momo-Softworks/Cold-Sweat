@@ -1,5 +1,8 @@
 package com.momosoftworks.coldsweat.client.event;
 
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.client.core.registries.ClientRegistries;
 import com.mojang.serialization.MapCodec;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.util.Temperature;
@@ -17,12 +20,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 
 import javax.annotation.Nullable;
 
@@ -30,25 +27,21 @@ import javax.annotation.Nullable;
  * Item model properties used by Cold Sweat's item model definitions ({@code assets/cold_sweat/items/*.json}).<br>
  * These replace the item property overrides used before 1.21.4.
  */
-@EventBusSubscriber(value = Dist.CLIENT)
 public class RegisterItemOverrides
 {
-    @SubscribeEvent
-    public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyEvent event)
+    public static final DeferredRegister<MapCodec<? extends RangeSelectItemModelProperty>> RANGE_PROPERTIES = DeferredRegister.create(ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, ColdSweat.MOD_ID);
+    public static final DeferredRegister<MapCodec<? extends ConditionalItemModelProperty>> CONDITIONAL_PROPERTIES = DeferredRegister.create(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, ColdSweat.MOD_ID);
+    public static final DeferredRegister<MapCodec<? extends SpecialModelRenderer.Unbaked<?>>> SPECIAL_RENDERERS = DeferredRegister.create(ClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, ColdSweat.MOD_ID);
+
+    static
     {
-        event.register(ColdSweat.createKey("soulspring_state"), SoulspringLampState.MAP_CODEC);
-        event.register(ColdSweat.createKey("water_temperature"), WaterTemperature.MAP_CODEC);
-        event.register(ColdSweat.createKey("temperature"), ThermometerTemperature.MAP_CODEC);
-    }
+        RANGE_PROPERTIES.register("soulspring_state", () -> SoulspringLampState.MAP_CODEC);
+        RANGE_PROPERTIES.register("water_temperature", () -> WaterTemperature.MAP_CODEC);
+        RANGE_PROPERTIES.register("temperature", () -> ThermometerTemperature.MAP_CODEC);
 
-    @SubscribeEvent
-    public static void registerConditionalProperties(RegisterConditionalItemModelPropertyEvent event)
-    {   event.register(ColdSweat.createKey("animated_soulspring_lamp"), AnimatedSoulspringLamp.MAP_CODEC);
-    }
+        CONDITIONAL_PROPERTIES.register("animated_soulspring_lamp", () -> AnimatedSoulspringLamp.MAP_CODEC);
 
-    @SubscribeEvent
-    public static void registerSpecialRenderers(RegisterSpecialModelRendererEvent event)
-    {   event.register(ColdSweat.createKey("soulspring_lamp"), SoulSpringLampRenderer.Unbaked.MAP_CODEC);
+        SPECIAL_RENDERERS.register("soulspring_lamp", () -> SoulSpringLampRenderer.Unbaked.MAP_CODEC);
     }
 
     /**

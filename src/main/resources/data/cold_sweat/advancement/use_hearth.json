@@ -5,10 +5,10 @@
       "id": "cold_sweat:hearth"
     },
     "title": {
-        "translate": "advancements.cold_sweat.place_hearth.title"
+      "translate": "advancements.cold_sweat.place_hearth.title"
     },
     "description": {
-        "translate": "advancements.cold_sweat.place_hearth.description"
+      "translate": "advancements.cold_sweat.place_hearth.description"
     },
     "frame": "task",
     "show_toast": true,
@@ -35,17 +35,20 @@
     "placed_hearth": {
       "trigger": "minecraft:placed_block",
       "conditions": {
-        "location": [
-          {
-            "block": "cold_sweat:hearth_bottom",
-            "condition": "minecraft:block_state_property"
-          }
-        ]
+        "location": {
+          "type": "minecraft:match_block",
+          "blocks": "cold_sweat:hearth_bottom"
+        }
       }
     }
   },
   "requirements": [
-    [ "placed_hearth" ],
-    [ "has_warmth", "has_frigidness" ]
+    [
+      "placed_hearth"
+    ],
+    [
+      "has_warmth",
+      "has_frigidness"
+    ]
   ]
 }

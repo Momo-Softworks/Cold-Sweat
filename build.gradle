@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.152'
 }
 
 version = mod_version
@@ -17,7 +17,7 @@ java {
     withSourcesJar()
 }
 
-// Compat integrations whose target mods have no 26.2 release yet.
+// Compat integrations whose target mods have no 26.4 release yet.
 // Remove an entry once the mod is updated and its code has been ported.
 def compatExcluded = [
         'com/momosoftworks/coldsweat/compat/create/**',
@@ -50,8 +50,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
         configureEach {
-            // Keep 26.2 dev worlds/configs separate from the 1.21 ones in run/
-            gameDirectory = project.file('run-26.2')
+            // Keep 26.4 dev worlds/configs separate from the 1.21 ones in run/
+            gameDirectory = project.file('run-26.4')
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
         }

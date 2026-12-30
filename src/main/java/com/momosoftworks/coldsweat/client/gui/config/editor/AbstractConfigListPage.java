@@ -128,7 +128,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
     protected void init()
     {
         super.init();
-        this.addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> graphics.text(font, this.title, this.getColumnX(Side.LEFT), PAGE_NAME_Y, ClientOnlyHelper.legacyTextColor(0xFFFFFF)));
+        this.renderables.add(graphics -> graphics.text(font, this.title, this.getColumnX(Side.LEFT), PAGE_NAME_Y, ClientOnlyHelper.legacyTextColor(0xFFFFFF)));
         if (this.minecraft.player == null)
         {   this.addMessage("no_world", Component.translatable("cold_sweat.config.entries.no_world"));
             return;
@@ -152,7 +152,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         });
         this.addRenderableWidget(searchBox);
 
-        Button addButton = new Button.Builder(Component.translatable("cold_sweat.config.entries.add"), button ->
+        Button addButton = Button.builder(Component.translatable("cold_sweat.config.entries.add"), button ->
         {   if (!waiting) this.minecraft.gui.setScreen(this.createEditor(null));
         }).pos(left + width - ADD_BUTTON_WIDTH, HEADER_Y).size(ADD_BUTTON_WIDTH, 20).build();
         addButton.active = hasPermission(true);
@@ -331,8 +331,10 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
         {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
             // Skip rows that are scrolled out of view
             if (this.getY() + this.height < getViewTop() || this.getY() > getViewBottom()) return;
             State state = row.entry.state();

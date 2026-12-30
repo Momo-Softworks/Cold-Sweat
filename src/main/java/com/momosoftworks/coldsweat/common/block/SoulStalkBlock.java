@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.common.block;
 
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.world.level.ScheduledTickAccess;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;
@@ -12,8 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Position;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -34,7 +34,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -44,15 +44,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Random;
 
-@EventBusSubscriber
 public class SoulStalkBlock extends Block
 {
     public static final IntegerProperty AGE = BlockStateProperties.AGE_15;
@@ -72,7 +68,7 @@ public class SoulStalkBlock extends Block
     {
         return Properties
                 .of()
-                .sound(SoundType.BIG_DRIPLEAF)
+                .sound(BlockSoundSets.BIG_DRIPLEAF)
                 .strength(0f, 0.5f)
                 .randomTicks()
                 .lightLevel(state -> state.getValue(SECTION).hasFruit() ? 4 : 0)
@@ -83,14 +79,6 @@ public class SoulStalkBlock extends Block
     public static Item.Properties getItemProperties()
     {
         return new Item.Properties();
-    }
-
-    @SubscribeEvent
-    public static void registerDispenserBehaviors(ServerStartedEvent event)
-    {
-        for (Holder<Item> item : BuiltInRegistries.ITEM.get(ModItemTags.GROWS_SOUL_STALK).get())
-        {   DispenserBlock.registerBehavior(item.value(), GROWABLE_DISPENSE_BEHAVIOR);
-        }
     }
 
     public static Section getRandomMidsection()
@@ -171,14 +159,14 @@ public class SoulStalkBlock extends Block
             }
             // Spawn particles
             Vec3 centerPos = CSMath.getCenterPos(pos);
-            player.swing(hand, true);
+            player.swing(hand, player.getItemInHand(hand).getInteractAnimation(), true);
             if (grew)
             {
                 WorldHelper.spawnParticleBatch(level, ParticleTypes.SOUL, centerPos.x, centerPos.y, centerPos.z, 0.75, 0.75, 0.75, 5, 0.01);
-                level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundSource.BLOCKS, 1f, 0.8f);
+                level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 1f, 0.8f);
             }
             else
-            {   level.playSound(null, pos, SoundEvents.WEEPING_VINES_PLACE, SoundSource.BLOCKS, 0.6f, 1.5f);
+            {   level.playSound(null, pos, SoundEvents.WEEPING_VINES.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.6f, 1.5f);
             }
             return InteractionResult.CONSUME;
         }
@@ -342,10 +330,17 @@ public class SoulStalkBlock extends Block
         }
     }
 
-    public static final DispenseItemBehavior GROWABLE_DISPENSE_BEHAVIOR = new DefaultDispenseItemBehavior()
+    /**
+     * Grows the soul stalk in front of the dispenser.<br>
+     * Applied to all items in {@link ModItemTags#GROWS_SOUL_STALK}, before the item's own dispense behaviors
+     */
+    public static class GrowDispenseBehavior implements DispenseBehavior
     {
+        public static final GrowDispenseBehavior INSTANCE = new GrowDispenseBehavior();
+        public static final MapCodec<GrowDispenseBehavior> MAP_CODEC = MapCodec.unit(INSTANCE);
+
         @Override
-        protected ItemStack execute(BlockSource source, ItemStack stack)
+        public DispenseResult execute(BlockSource source, ItemStack stack)
         {
             Level level = source.level();
             Position position = DispenserBlock.getDispensePosition(source);
@@ -355,9 +350,14 @@ public class SoulStalkBlock extends Block
             {
                 stack.shrink(1);
                 applyGrowingItem(level, pos);
-                return stack;
+                return DispenseResult.success(stack);
             }
-            return super.execute(source, stack);
+            return DispenseResult.failure();
         }
-    };
+
+        @Override
+        public MapCodec<GrowDispenseBehavior> codec()
+        {   return MAP_CODEC;
+        }
+    }
 }

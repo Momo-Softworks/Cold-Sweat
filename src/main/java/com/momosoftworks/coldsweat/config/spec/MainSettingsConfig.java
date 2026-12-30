@@ -236,7 +236,7 @@ public class MainSettingsConfig
         }
         catch (Exception ignored) {}
 
-        modContainer.registerConfig(ModConfig.Type.COMMON, SPEC, "coldsweat/main.toml");
+        modContainer.registerConfig(ModConfig.Type.LOCAL, SPEC, "coldsweat/main.toml");
     }
 
     public static void save()

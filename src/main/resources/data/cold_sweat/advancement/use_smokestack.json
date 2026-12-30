@@ -19,30 +19,27 @@
     "placed_smokestack": {
       "trigger": "minecraft:placed_block",
       "conditions": {
-        "location": [
-          {
-            "condition": "minecraft:all_of",
-            "terms": [
-              {
-                "condition": "minecraft:block_state_property",
-                "block": "cold_sweat:smokestack",
-                "properties": {}
-              },
-              {
-                "condition": "minecraft:location_check",
-                "offsetY": -1,
-                "predicate": {
-                  "block": {
-                    "blocks": [
-                      "cold_sweat:boiler",
-                      "cold_sweat:icebox"
-                    ]
-                  }
+        "location": {
+          "type": "minecraft:all_of",
+          "terms": [
+            {
+              "type": "minecraft:match_block",
+              "blocks": "cold_sweat:smokestack"
+            },
+            {
+              "type": "minecraft:location_check",
+              "offsetY": -1,
+              "predicate": {
+                "block": {
+                  "blocks": [
+                    "cold_sweat:boiler",
+                    "cold_sweat:icebox"
+                  ]
                 }
               }
-            ]
-          }
-        ]
+            }
+          ]
+        }
       }
     },
     "has_warmth": {
@@ -63,7 +60,12 @@
     }
   },
   "requirements": [
-    [ "placed_smokestack" ],
-    [ "has_warmth", "has_frigidness" ]
+    [
+      "placed_smokestack"
+    ],
+    [
+      "has_warmth",
+      "has_frigidness"
+    ]
   ]
 }

@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.data.codec.util;
 
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.util.valueproviders.ConstantInt;
 import com.google.common.collect.MapMaker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +26,7 @@ public final class FunctionalSpawnerData
 
     public static MobSpawnSettings.SpawnerData create(EntityType<?> entityType, int min, int max, @Nullable SpawnFunction spawnFunction)
     {
-        MobSpawnSettings.SpawnerData spawnerData = new MobSpawnSettings.SpawnerData(entityType, min, max);
+        MobSpawnSettings.SpawnerData spawnerData = new MobSpawnSettings.SpawnerData(entityType, min == max ? new ConstantInt(min) : new UniformInt(min, max));
         if (spawnFunction != null)
         {   SPAWN_FUNCTIONS.put(spawnerData, spawnFunction);
         }

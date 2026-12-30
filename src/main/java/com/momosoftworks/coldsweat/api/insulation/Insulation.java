@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.api.insulation;
 
+import net.minecraft.nbt.NbtAccounter;
 import com.mojang.serialization.Codec;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulationTypeData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
@@ -160,7 +161,7 @@ public class Insulation
         }
 
         public static final Codec<Slot> CODEC = ExtraCodecs.enumIgnoreCase(values());
-        public static final StreamCodec<ByteBuf, Slot> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
+        public static final StreamCodec<ByteBuf, Slot> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC, NbtAccounter::defaultQuota);
 
         @Override
         public String getSerializedName()

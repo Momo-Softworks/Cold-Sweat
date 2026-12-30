@@ -60,7 +60,7 @@ public class DryingItemData extends ConfigData implements RequirementHolder
             NegatableList.codec(ItemRequirement.CODEC).fieldOf("item").forGetter(data -> data.item),
             ItemStackTemplate.CODEC.optionalFieldOf("result").forGetter(data -> data.result),
             NegatableList.codec(EntityRequirement.getCodec()).optionalFieldOf("entity", new NegatableList<>()).forGetter(data -> data.entity),
-            SOUND_CODEC.optionalFieldOf("sound", SoundEvents.WET_GRASS_STEP).forGetter(data -> data.sound)
+            SOUND_CODEC.optionalFieldOf("sound", SoundEvents.WET_GRASS.stepSound().orElseThrow().value()).forGetter(data -> data.sound)
     ).apply(builder, DryingItemData::new)));
 
     /**
@@ -69,7 +69,7 @@ public class DryingItemData extends ConfigData implements RequirementHolder
     public static final Codec<DryingItemData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
             TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
             TomlCodec.element(BuiltInRegistries.ITEM.byNameCodec(), "turns_into").forGetter(data -> data.result().getItem()),
-            TomlCodec.optionalElement(BuiltInRegistries.SOUND_EVENT.byNameCodec(), "sound", SoundEvents.WET_GRASS_STEP).forGetter(DryingItemData::sound)
+            TomlCodec.optionalElement(BuiltInRegistries.SOUND_EVENT.byNameCodec(), "sound", SoundEvents.WET_GRASS.stepSound().orElseThrow().value()).forGetter(DryingItemData::sound)
     ).apply(instance, (items, result, sound) -> new DryingItemData(new NegatableList<>(new ItemRequirement(items, ItemComponentsRequirement.NONE)), new ItemStack(result), new NegatableList<>(), sound)));
 
     public NegatableList<ItemRequirement> item()

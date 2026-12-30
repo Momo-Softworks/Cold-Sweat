@@ -58,7 +58,7 @@ public class ModItems
     public static final DeferredItem<BlockItem> HEARTH = blockItem("hearth", ModBlocks.HEARTH_BOTTOM, HearthBottomBlock::getItemProperties);
     public static final DeferredItem<BlockItem> THERMOLITH = blockItem("thermolith", ModBlocks.THERMOLITH, ThermolithBlock::getItemProperties);
     public static final DeferredItem<BlockItem> SOUL_SPROUT = ITEMS.registerItem("soul_sprout", props -> new SoulSproutItem(ModBlocks.SOUL_STALK.get(), props), () ->
-            SoulStalkBlock.getItemProperties().useItemDescriptionPrefix().food(new FoodProperties.Builder()
+            SoulStalkBlock.getItemProperties().dispensed(ModDispenseBehaviors.SOUL_SPROUT).useItemDescriptionPrefix().food(new FoodProperties.Builder()
                                                             .nutrition(3)
                                                             .saturationModifier(0.5f)
                                                             .alwaysEdible()
@@ -68,7 +68,7 @@ public class ModItems
 
     // Spawn Eggs
     public static final DeferredItem<Item> CHAMELEON_SPAWN_EGG = ITEMS.registerItem("chameleon_spawn_egg", SpawnEggItem::new, () ->
-            new Item.Properties().spawnEgg(ModEntities.CHAMELEON.get()));
+            new Item.Properties().spawns(ModEntities.CHAMELEON.get()));
 
     private static DeferredItem<Item> armor(String name, Function<Item.Properties, ? extends Item> factory, ArmorMaterial material, ArmorType type)
     {   return ITEMS.registerItem(name, factory, () -> new Item.Properties().humanoidArmor(material, type));

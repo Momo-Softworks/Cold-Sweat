@@ -1,15 +1,12 @@
 {
-  "conditions": [
-    {
-      "condition": "neoforge:loot_table_id",
-      "loot_table_id": "minecraft:entities/goat"
-    }
-  ],
+  "condition": {
+    "type": "neoforge:loot_table_id",
+    "loot_table_id": "minecraft:entities/goat"
+  },
   "additions": [
     {
       "item": "cold_sweat:goat_fur",
-      "count":
-      {
+      "count": {
         "min": 1,
         "max": 1
       },

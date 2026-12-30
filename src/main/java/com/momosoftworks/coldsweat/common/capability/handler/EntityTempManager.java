@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.capability.handler;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityTypes;
@@ -338,12 +339,12 @@ public class EntityTempManager
                     public void slotChanged(AbstractContainerMenu menu, int slotIndex, ItemStack stack)
                     {
                         Slot slot = menu.getSlot(slotIndex);
-                        if (!(slot instanceof ResultSlot))
+                        if (!(slot instanceof ResultSlot) && player instanceof ServerPlayer serverPlayer)
                         {
                             if (slot.container == player.getInventory()
                             && (ConfigSettings.INSULATION_ITEMS.get().containsKey(stack.getItem())))
                             {
-                                player.awardRecipesByKey(List.of(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "sewing_table"))));
+                                serverPlayer.awardRecipesByKey(List.of(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "sewing_table"))));
                             }
                         }
                     }
@@ -896,7 +897,7 @@ public class EntityTempManager
         if (attribute.is(ModAttributes.HEAT_INSULATION))       return Trait.HEAT_INSULATION;
         if (attribute.is(ModAttributes.COLD_INSULATION))       return Trait.COLD_INSULATION;
 
-        throw ColdSweat.LOGGER.throwing(new IllegalArgumentException("\"" + attribute.getKey() + "\" is not a valid temperature attribute!"));
+        throw ColdSweat.LOGGER.throwing(new IllegalArgumentException("\"" + attribute.key() + "\" is not a valid temperature attribute!"));
     }
 
     public static Collection<AttributeModifier> getAllAttributeModifiers(LivingEntity entity, AttributeInstance attribute, @Nullable AttributeModifier.Operation operation)
@@ -936,7 +937,7 @@ public class EntityTempManager
 
     public static boolean isTemperatureAttribute(Holder<Attribute> attribute)
     {
-        return attribute.getKey().identifier().getNamespace().equals(ColdSweat.MOD_ID);
+        return attribute.key().identifier().getNamespace().equals(ColdSweat.MOD_ID);
     }
 
     public static List<AttributeInstance> getAllTemperatureAttributes(LivingEntity entity)

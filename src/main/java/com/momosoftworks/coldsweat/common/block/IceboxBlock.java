@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.block;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.redstone.Orientation;
 import com.momosoftworks.coldsweat.util.item.ItemStackHelper;
@@ -51,7 +52,7 @@ public class IceboxBlock extends Block implements EntityBlock
     {
         return Properties
                 .of()
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .strength(2f, 5f)
                 .isRedstoneConductor(IceboxBlock::conductsRedstone)
                 .noOcclusion();
@@ -135,7 +136,7 @@ public class IceboxBlock extends Block implements EntityBlock
                 level.playSound(null, pos, ModSounds.BUCKET_EMPTY_SLUSH.value(), SoundSource.BLOCKS, 1.0F, 0.9f + new Random().nextFloat() * 0.2F);
             }
             else if (!level.isClientSide() && !ChestBlock.isChestBlockedAt(level, pos))
-            {   player.openMenu(icebox, pos);
+            {   player.openMenu(icebox);
             }
         }
         return InteractionResult.SUCCESS;
@@ -230,7 +231,7 @@ public class IceboxBlock extends Block implements EntityBlock
     }
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
+    public boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
     {
         return direction != null
             && direction.getAxis() != Direction.Axis.Y

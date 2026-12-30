@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.client.event;
 
+import com.momosoftworks.coldsweat.ColdSweat;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import com.momosoftworks.coldsweat.client.renderer.block.HearthBlockEntityRenderer;
 import com.momosoftworks.coldsweat.client.renderer.block.IceboxBlockEntityRenderer;
 import com.momosoftworks.coldsweat.client.renderer.entity.ChameleonEntityRenderer;
@@ -28,6 +30,12 @@ import javax.annotation.Nullable;
 @EventBusSubscriber(value = Dist.CLIENT)
 public class RegisterModels
 {
+    public static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS = DependentDeferredRegister.createEntityRenderers(ColdSweat.MOD_ID);
+
+    static
+    {   ENTITY_RENDERERS.registerRenderer(ModEntities.CHAMELEON, ChameleonEntityRenderer::new);
+    }
+
     public static HoglinHelmetModel HOGLIN_HELMET_MODEL = null;
     public static HoglinChestplateModel HOGLIN_CHESTPLATE_MODEL = null;
     public static HoglinLeggingsModel HOGLIN_LEGGINGS_MODEL = null;
@@ -131,12 +139,6 @@ public class RegisterModels
         event.registerLayerDefinition(IceboxBlockEntityRenderer.LAYER_LOCATION, IceboxBlockEntityRenderer::createBodyLayer);
         event.registerLayerDefinition(HearthBlockEntityRenderer.LAYER_LOCATION, HearthBlockEntityRenderer::createBodyLayer);
         event.registerLayerDefinition(SoulSpringLampRenderer.LAYER_LOCATION, SoulSpringLampRenderer::createBodyLayer);
-    }
-
-    @SubscribeEvent
-    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event)
-    {
-        event.registerEntityRenderer(ModEntities.CHAMELEON.get(), ChameleonEntityRenderer::new);
     }
 
     @SubscribeEvent

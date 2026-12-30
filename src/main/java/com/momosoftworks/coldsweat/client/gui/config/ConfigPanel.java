@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.momosoftworks.coldsweat.ColdSweat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -30,11 +30,11 @@ public class ConfigPanel extends AbstractWidget
     }
 
     public static void render(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float alpha)
-    {   graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE, x, y, width, height, alpha);
+    {   graphics.blitSprite(GuiPipeline.TEXTURED, SPRITE, x, y, width, height, alpha);
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
     {   render(graphics, this.getX(), this.getY(), this.width, this.height);
     }
 

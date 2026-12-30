@@ -90,11 +90,11 @@ public class ChameleonEntityRenderer extends AgeableMobRenderer<Chameleon, Chame
         ps.pushPose();
         if (state.ridingPlayer)
         {
-            ps.mulPose(CSMath.toQuaternion(0, -CSMath.toRadians(state.ridingYaw), 0));
+            ps.rotate(CSMath.toQuaternion(0, -CSMath.toRadians(state.ridingYaw), 0));
             ps.translate(0, -0.4, 0);
-            ps.mulPose(CSMath.toQuaternion(CSMath.toRadians(state.ridingPitch), 0, 0));
+            ps.rotate(CSMath.toQuaternion(CSMath.toRadians(state.ridingPitch), 0, 0));
             ps.translate(0, state.ridingOffset, 0);
-            ps.mulPose(CSMath.toQuaternion(0, CSMath.toRadians(state.ridingYaw), 0));
+            ps.rotate(CSMath.toQuaternion(0, CSMath.toRadians(state.ridingYaw), 0));
         }
         super.submit(state, ps, collector, camera);
         ps.popPose();

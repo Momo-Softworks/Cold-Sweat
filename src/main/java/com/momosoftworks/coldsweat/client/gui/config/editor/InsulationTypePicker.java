@@ -49,8 +49,8 @@ public class InsulationTypePicker extends Screen
         this.rows = CSMath.ceil((double) types.size() / columns);
 
         Minecraft minecraft = Minecraft.getInstance();
-        this.left = (int) (minecraft.mouseHandler.xpos() / minecraft.getWindow().getGuiScale()) + 8;
-        this.top = (int) (minecraft.mouseHandler.ypos() / minecraft.getWindow().getGuiScale()) - 8;
+        this.left = (int) minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) + 8;
+        this.top = (int) minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) - 8;
     }
 
     @Override
@@ -71,11 +71,13 @@ public class InsulationTypePicker extends Screen
 
     // The background can only be blurred by the screen below
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {}
+    public void extractBackground(GuiGraphicsExtractor graphics) {}
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    public void extractRenderState(GuiGraphicsExtractor graphics)
     {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         TooltipRenderUtil.extractTooltipBackground(graphics, left, top, columns * SLOT_SIZE, rows * SLOT_SIZE, null);
         ConfiguredInsulation hovered = this.getTypeAt(mouseX, mouseY);
         for (int i = 0; i < types.size(); i++)

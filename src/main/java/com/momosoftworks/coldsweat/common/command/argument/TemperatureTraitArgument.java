@@ -1,6 +1,9 @@
 package com.momosoftworks.coldsweat.common.command.argument;
 
-import com.google.gson.JsonObject;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import com.mojang.serialization.Codec;
+import net.minecraft.network.codec.ByteBufCodecs;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -8,18 +11,18 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
-public class TemperatureTraitArgument implements ArgumentType<Temperature.Trait>
+public class TemperatureTraitArgument implements SerializableArgument.ContextFree<Temperature.Trait>
 {
+    public static final SerializableArgument.Type<TemperatureTraitArgument> TYPE = new SerializableArgument.Type<>(
+            Codec.BOOL.fieldOf("include_body").xmap(TemperatureTraitArgument::new, arg -> arg.includeBody),
+            ByteBufCodecs.BOOL.map(TemperatureTraitArgument::new, arg -> arg.includeBody));
+
     private final boolean includeBody;
 
     private TemperatureTraitArgument(boolean includeBody)
@@ -27,12 +30,12 @@ public class TemperatureTraitArgument implements ArgumentType<Temperature.Trait>
         this.includeBody = includeBody;
     }
 
-    public static TemperatureTraitArgument temperatureGet()
-    {   return new TemperatureTraitArgument(true);
+    public static ArgumentType<Temperature.Trait> temperatureGet()
+    {   return new TemperatureTraitArgument(true).toBrigadier();
     }
 
-    public static TemperatureTraitArgument temperatureSet()
-    {   return new TemperatureTraitArgument(false);
+    public static ArgumentType<Temperature.Trait> temperatureSet()
+    {   return new TemperatureTraitArgument(false).toBrigadier();
     }
 
     public static Temperature.Trait getTemperature(CommandContext<CommandSourceStack> context, String argument)
@@ -60,9 +63,9 @@ public class TemperatureTraitArgument implements ArgumentType<Temperature.Trait>
     }
 
     @Override
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> pContext, SuggestionsBuilder pBuilder)
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> pContext, SuggestionsBuilder pBuilder)
     {
-        return SharedSuggestionProvider.suggest(this.getTraits().stream()
+        return SuggestionContext.suggest(this.getTraits().stream()
                     .map(Temperature.Trait::getSerializedName)
                     .collect(Collectors.toList()), pBuilder);
     }
@@ -73,46 +76,8 @@ public class TemperatureTraitArgument implements ArgumentType<Temperature.Trait>
         return this.getTraits().stream().map(Temperature.Trait::getSerializedName).limit(2L).collect(Collectors.toList());
     }
 
-    public static class Info implements ArgumentTypeInfo<TemperatureTraitArgument, Info.Template>
-    {
-        @Override
-        public void serializeToNetwork(Template template, FriendlyByteBuf buffer)
-        {   buffer.writeByte(template.includeBody ? 1 : 0);
-        }
-
-        @Override
-        public Template deserializeFromNetwork(FriendlyByteBuf buffer)
-        {   boolean includeBody = buffer.readByte() == 1;
-            return new Template(includeBody);
-        }
-
-        @Override
-        public void serializeToJson(Template template, JsonObject json)
-        {   json.addProperty("include_body", template.includeBody);
-        }
-
-        @Override
-        public Template unpack(TemperatureTraitArgument argument)
-        {   return new Template(argument.includeBody);
-        }
-
-        public final class Template implements ArgumentTypeInfo.Template<TemperatureTraitArgument>
-        {
-            private final boolean includeBody;
-
-            public Template(boolean includeBody)
-            {   this.includeBody = includeBody;
-            }
-
-            @Override
-            public TemperatureTraitArgument instantiate(CommandBuildContext context)
-            {   return new TemperatureTraitArgument(includeBody);
-            }
-
-            @Override
-            public ArgumentTypeInfo<TemperatureTraitArgument, ?> type()
-            {   return Info.this;
-            }
-        }
+    @Override
+    public SerializableArgument.Type<TemperatureTraitArgument> type()
+    {   return TYPE;
     }
 }

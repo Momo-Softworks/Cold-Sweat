@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.momosoftworks.coldsweat.common.blockentity.HearthBlockEntity;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.util.math.CSMath;
@@ -29,10 +29,12 @@ public class BoilerScreen extends AbstractHearthScreen<BoilerContainer>
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractBackground(GuiGraphicsExtractor graphics)
     {
-        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BOILER_GUI, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, BOILER_GUI, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 
         // Draw fuel gauge
         this.renderFuelGauge(HearthBlockEntity.FuelType.HOT, graphics, leftPos + 100,  topPos + 63, this.menu.getFuel(), this.menu.te.getMaxFuel());

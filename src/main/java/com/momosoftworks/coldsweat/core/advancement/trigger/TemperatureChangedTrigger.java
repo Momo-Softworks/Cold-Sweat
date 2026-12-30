@@ -1,9 +1,10 @@
 package com.momosoftworks.coldsweat.core.advancement.trigger;
 
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.api.util.Temperature;
-import net.minecraft.advancements.predicates.ContextAwarePredicate;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -22,10 +23,10 @@ public class TemperatureChangedTrigger extends SimpleCriterionTrigger<Temperatur
     {   this.trigger(player, triggerInstance -> triggerInstance.matches(temps));
     }
 
-    public record Instance(Optional<ContextAwarePredicate> player, List<TriggerHelper.TempCondition> conditions) implements SimpleInstance
+    public record Instance(Optional<Holder<LootItemCondition>> player, List<TriggerHelper.TempCondition> conditions) implements SimpleInstance
     {
         public static Codec<Instance> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ContextAwarePredicate.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+                LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
                 Codec.list(TriggerHelper.TempCondition.CODEC).fieldOf("temperature").forGetter(Instance::conditions)
         ).apply(instance, Instance::new));
 

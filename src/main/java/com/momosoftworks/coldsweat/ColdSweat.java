@@ -50,7 +50,6 @@ public class ColdSweat
 
         // Register stuff
         ModBlocks.BLOCKS.register(MOD_BUS);
-        ModFluids.FLUID_TYPES.register(MOD_BUS);
         ModFluids.FLUIDS.register(MOD_BUS);
         ModItems.ITEMS.register(MOD_BUS);
         ModEntities.ENTITY_TYPES.register(MOD_BUS);
@@ -60,13 +59,15 @@ public class ColdSweat
         ModParticleTypes.PARTICLES.register(MOD_BUS);
         ModPotions.POTIONS.register(MOD_BUS);
         ModSounds.SOUNDS.register(MOD_BUS);
-        ModFeatures.FEATURES.register(MOD_BUS);
+        ModFeatures.FEATURE_TYPES.register(MOD_BUS);
         ModBiomeModifiers.BIOME_MODIFIER_SERIALIZERS.register(MOD_BUS);
         ModCreativeTabs.ITEM_GROUPS.register(MOD_BUS);
         ModAttributes.ATTRIBUTES.register(MOD_BUS);
         ModCommands.ARGUMENTS.register(MOD_BUS);
+        ModDispenseBehaviors.DISPENSE_BEHAVIORS.register(MOD_BUS);
         ModAdvancementTriggers.TRIGGERS.register(MOD_BUS);
         ModItemComponents.DATA_COMPONENTS.register(MOD_BUS);
+        MOD_BUS.addListener(ModTempEffects::createRegistry);
         ModTempEffects.TEMP_EFFECTS.register(MOD_BUS);
         ModDataAttachments.DATA_ATTACHMENTS.register(MOD_BUS);
         ModEntityDataSerializers.ENTITY_DATA_SERIALIZERS.register(MOD_BUS);

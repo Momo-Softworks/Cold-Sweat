@@ -58,7 +58,7 @@ public class SlushLiquidBlock extends LiquidBlock
      */
     private boolean shouldFreeze(Level level, BlockPos pos, BlockState state)
     {
-        if (this.fluid.is(ModFluidTags.SLUSH))
+        if (this.fluid.defaultFluidState().is(ModFluidTags.SLUSH))
         {
             FluidState slushState = level.getFluidState(pos);
 

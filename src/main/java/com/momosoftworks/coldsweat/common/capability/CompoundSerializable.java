@@ -25,6 +25,6 @@ public interface CompoundSerializable extends ValueIOSerializable
 
     @Override
     default void deserialize(ValueInput input)
-    {   this.deserializeNBT(input.lookup(), input.read(NBTHelper.COMPOUND_MAP_CODEC).orElseGet(CompoundTag::new));
+    {   this.deserializeNBT(RegistryHelper.getRegistryAccess(), input.read(NBTHelper.COMPOUND_MAP_CODEC).orElseGet(CompoundTag::new));
     }
 }

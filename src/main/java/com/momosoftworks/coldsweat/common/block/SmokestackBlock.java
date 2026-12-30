@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.block;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -57,7 +58,7 @@ public class SmokestackBlock extends Block implements SimpleWaterloggedBlock
     {
         return Properties
                 .of()
-                .sound(SoundType.STONE)
+                .sound(BlockSoundSets.STONE)
                 .strength(2f)
                 .explosionResistance(10f)
                 .requiresCorrectToolForDrops();
@@ -77,8 +78,9 @@ public class SmokestackBlock extends Block implements SimpleWaterloggedBlock
                 if (!state.getValue(ENCASED) && state.getValue(FACING) != Facing.BEND)
                 {
                     level.setBlock(pos, state.setValue(ENCASED, true).setValue(END, false).setValue(BASE, false), 3);
-                    player.swing(hand, true);
-                    level.playSound(null, pos, this.getSoundType(state, level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 1f, 0.8f);
+                    player.swing(hand, player.getItemInHand(hand).getInteractAnimation(), true);
+                    state.getSounds(level, pos, player).placeSound()
+                    .ifPresent(sound -> level.playSound(null, pos, sound.value(), SoundSource.BLOCKS, 1f, 0.8f));
                     if (!player.isCreative())
                     {   stack.shrink(1);
                     }
@@ -223,7 +225,7 @@ public class SmokestackBlock extends Block implements SimpleWaterloggedBlock
     public FluidState getFluidState(BlockState state)
     {
         return state.getValue(WATERLOGGED)
-               ? Fluids.WATER.getSource(false)
+               ? Fluids.WATER.getSource()
                : super.getFluidState(state);
     }
 
@@ -247,7 +249,8 @@ public class SmokestackBlock extends Block implements SimpleWaterloggedBlock
             // Replace with normal smokestack
             level.setBlock(pos, calculateConnections(state, pos, level).setValue(ENCASED, false), 3);
             level.addDestroyBlockEffect(pos, state);
-            level.playSound(null, pos, this.getSoundType(state, level, pos, player).getBreakSound(), SoundSource.BLOCKS, 1f, 0.8f);
+            state.getSounds(level, pos, player).breakSound()
+                    .ifPresent(sound -> level.playSound(null, pos, sound.value(), SoundSource.BLOCKS, 1f, 0.8f));
             return false;
         }
         else return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);

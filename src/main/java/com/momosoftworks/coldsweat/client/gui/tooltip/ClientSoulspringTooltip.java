@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.tooltip;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
@@ -43,11 +43,11 @@ public class ClientSoulspringTooltip implements ClientTooltipComponent
     @Override
     public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor graphics)
     {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TOOLTIP_LOCATION.get(), x, y, 0, 0, 30, 8, 30, 34);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TOOLTIP_LOCATION.get(), x, y, 0, 16, (int) (fuel / 2.1333), 8, 30, 34);
+        graphics.blit(GuiPipeline.TEXTURED, TOOLTIP_LOCATION.get(), x, y, 0, 0, 30, 8, 30, 34);
+        graphics.blit(GuiPipeline.TEXTURED, TOOLTIP_LOCATION.get(), x, y, 0, 16, (int) (fuel / 2.1333), 8, 30, 34);
         if (TooltipHandler.isShiftDown())
         {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, TOOLTIP_LOCATION.get(), x + 34, y, 0, 24, 16, 10, 30, 34);
+            graphics.blit(GuiPipeline.TEXTURED, TOOLTIP_LOCATION.get(), x + 34, y, 0, 24, 16, 10, 30, 34);
 
             int i = 0;
             for (Item item : ConfigSettings.SOULSPRING_LAMP_FUEL.get().keySet())

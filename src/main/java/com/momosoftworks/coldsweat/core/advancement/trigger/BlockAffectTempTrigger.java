@@ -1,10 +1,11 @@
 package com.momosoftworks.coldsweat.core.advancement.trigger;
 
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import net.minecraft.advancements.predicates.BlockPredicate;
-import net.minecraft.advancements.predicates.ContextAwarePredicate;
 import net.minecraft.advancements.predicates.MinMaxBounds;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.core.BlockPos;
@@ -25,10 +26,10 @@ public class BlockAffectTempTrigger extends SimpleCriterionTrigger<BlockAffectTe
     {   this.trigger(player, triggerInstance -> triggerInstance.matches(player, pos, distance, totalEffect));
     }
 
-    public record Instance(Optional<ContextAwarePredicate> player, Optional<BlockPredicate> block, MinMaxBounds.Doubles distance, MinMaxBounds.Doubles totalEffect, List<TriggerHelper.TempCondition> conditions) implements SimpleInstance
+    public record Instance(Optional<Holder<LootItemCondition>> player, Optional<BlockPredicate> block, MinMaxBounds.Doubles distance, MinMaxBounds.Doubles totalEffect, List<TriggerHelper.TempCondition> conditions) implements SimpleInstance
     {
         public static final Codec<Instance> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ContextAwarePredicate.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+                LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
                 BlockPredicate.CODEC.optionalFieldOf("block").forGetter(Instance::block),
                 MinMaxBounds.Doubles.CODEC.optionalFieldOf("distance", MinMaxBounds.Doubles.ANY).forGetter(Instance::distance),
                 MinMaxBounds.Doubles.CODEC.optionalFieldOf("total_effect", MinMaxBounds.Doubles.ANY).forGetter(Instance::totalEffect),

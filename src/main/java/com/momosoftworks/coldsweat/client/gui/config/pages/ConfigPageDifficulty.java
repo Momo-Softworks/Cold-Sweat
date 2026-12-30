@@ -1,7 +1,8 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
+import net.minecraft.sounds.SoundEvents;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import com.momosoftworks.coldsweat.ColdSweat;
@@ -21,9 +22,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import javax.annotation.Nullable;
 import java.text.DecimalFormat;
@@ -174,13 +174,13 @@ public class ConfigPageDifficulty extends AbstractConfigPage
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
         {
-            boolean highlighted = this.active && this.isHoveredOrFocused();
+            boolean highlighted = this.active && this.isHighlighted();
             // Bar
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + 2, this.getY() + 5, 12, highlighted ? 134 : 128, 152, 6, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + 2, this.getY() + 5, 12, highlighted ? 134 : 128, 152, 6, 256, 256);
             // Head
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + difficulty.ordinal() * 37, this.getY(), highlighted ? 0 : 6, 128, 6, 16, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + difficulty.ordinal() * 37, this.getY(), highlighted ? 0 : 6, 128, 6, 16, 256, 256);
         }
 
         @Override
@@ -196,8 +196,8 @@ public class ConfigPageDifficulty extends AbstractConfigPage
         @Override
         public boolean keyPressed(KeyEvent event)
         {
-            if (event.key() != GLFW.GLFW_KEY_LEFT && event.key() != GLFW.GLFW_KEY_RIGHT) return false;
-            this.setDifficulty(CSMath.clamp(difficulty.ordinal() + (event.key() == GLFW.GLFW_KEY_LEFT ? -1 : 1), 0, 4));
+            if (event.key() != InputConstants.KEY_LEFT && event.key() != InputConstants.KEY_RIGHT) return false;
+            this.setDifficulty(CSMath.clamp(difficulty.ordinal() + (event.key() == InputConstants.KEY_LEFT ? -1 : 1), 0, 4));
             return true;
         }
 
@@ -205,7 +205,7 @@ public class ConfigPageDifficulty extends AbstractConfigPage
         {
             ConfigSettings.Difficulty newDifficulty = ConfigSettings.Difficulty.values()[index];
             if (newDifficulty != difficulty)
-            {   Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createFixedRangeEvent(Identifier.parse("minecraft:block.note_block.hat"), 1.8f), 0.5f));
+            {   Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT, 0.5f, 0.25f));
             }
             difficulty = newDifficulty;
         }

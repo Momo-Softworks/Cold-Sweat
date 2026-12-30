@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.container;
 
+import net.minecraft.util.Prediction;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.world.item.equipment.Equippable;
 import com.momosoftworks.coldsweat.api.event.common.insulation.InsulateItemEvent;
@@ -19,7 +20,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -151,8 +151,7 @@ public class SewingContainer extends ItemCombinerMenu
         // Get equip sound for the armor item
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
         if (equippable != null)
-        {   SoundEvent equipSound = equippable.equipSound().value();
-            WorldHelper.playEntitySound(equipSound, player, SoundSource.BLOCKS, 1f, 1f);
+        {   equippable.equipSound().ifPresent(equipSound -> WorldHelper.playEntitySound(equipSound.value(), player, SoundSource.BLOCKS, 1f, 1f));
         }
         this.createResult();
     }
@@ -305,9 +304,9 @@ public class SewingContainer extends ItemCombinerMenu
                 if (!itemStack.isEmpty())
                 {
                     if (player.isAlive() && !serverPlayer.hasDisconnected())
-                    {   player.getInventory().placeItemBackInInventory(itemStack);
+                    {   player.getInventory().placeItemBackInInventory(itemStack, Prediction.SERVER_ONLY);
                     }
-                    else player.drop(itemStack, true);
+                    else player.drop(itemStack, true, Prediction.SERVER_ONLY);
                 }
             }
         }

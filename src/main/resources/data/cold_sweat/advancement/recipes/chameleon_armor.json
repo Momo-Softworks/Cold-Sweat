@@ -16,25 +16,25 @@
     "has_helm_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:chameleon_helmet"
+        "recipes": "cold_sweat:chameleon_helmet"
       }
     },
     "has_chest_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:chameleon_chestplate"
+        "recipes": "cold_sweat:chameleon_chestplate"
       }
     },
     "has_legs_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:chameleon_leggings"
+        "recipes": "cold_sweat:chameleon_leggings"
       }
     },
     "has_boots_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:chameleon_boots"
+        "recipes": "cold_sweat:chameleon_boots"
       }
     }
   },

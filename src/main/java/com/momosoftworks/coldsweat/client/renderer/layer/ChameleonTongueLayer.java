@@ -32,6 +32,6 @@ public class ChameleonTongueLayer extends RenderLayer<ChameleonRenderState, Cham
         if (!state.tongueVisible) return;
         ChameleonModel model = state.isBaby ? this.babyTongue : this.adultTongue;
         collector.submitModel(model, state, poseStack, RenderTypes.entityCutout(ChameleonEntityRenderer.CHAMELEON_GREEN), light,
-                              LivingEntityRenderer.getOverlayCoords(state, 0), ARGB.white(state.opacity), null, state.outlineColor, null);
+                              LivingEntityRenderer.getOverlayCoords(state, 0), ARGB.white(state.opacity), null, state.outlineColor);
     }
 }

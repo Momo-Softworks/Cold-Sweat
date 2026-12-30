@@ -21,7 +21,7 @@ public abstract class MixinEntityMove
 
     Entity self = (Entity) (Object) this;
 
-    @Inject(method = "moveRelative", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"),
+    @Inject(method = "moveRelative", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;addDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"),
             locals = LocalCapture.CAPTURE_FAILHARD, cancellable = true)
     private void getInputVector(float speed, Vec3 direction, CallbackInfo ci,
                                 // locals
@@ -33,7 +33,7 @@ public abstract class MixinEntityMove
         {
             ci.cancel();
             Vec3 motion = getInputVector(event.getDirection(), event.getSpeed(), self.getYRot());
-            self.setDeltaMovement(self.getDeltaMovement().add(motion));
+            self.addDeltaMovement(motion);
         }
     }
 }

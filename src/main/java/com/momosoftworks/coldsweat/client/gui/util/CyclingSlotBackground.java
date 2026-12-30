@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.util;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.ARGB;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
@@ -49,7 +49,7 @@ public class CyclingSlotBackground
 
     private void renderIcon(Slot slot, Identifier icon, float alpha, GuiGraphicsExtractor graphics, int x, int y)
     {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x + slot.x, y + slot.y, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.white(alpha));
+        graphics.blit(GuiPipeline.TEXTURED, icon, x + slot.x, y + slot.y, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ARGB.white(alpha));
     }
 
     private float getIconTransitionTransparency(float partialTick)

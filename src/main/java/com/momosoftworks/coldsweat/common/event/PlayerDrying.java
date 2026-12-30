@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.event;
 
+import net.minecraft.util.Prediction;
 import com.momosoftworks.coldsweat.api.temperature.modifier.WaterTempModifier;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
@@ -37,11 +38,11 @@ public class PlayerDrying
                 stack.shrink(1);
                 // Add result item to player's inventory
                 if (!player.getInventory().add(newStack))
-                {   player.drop(newStack, false);
+                {   player.drop(newStack, false, Prediction.PREDICTED);
                 }
             }
             // Effects
-            player.swing(event.getHand(), true);
+            player.swing(event.getHand(), player.getItemInHand(event.getHand()).getInteractAnimation(), true);
             WorldHelper.playEntitySound(dryingResult.sound(), player, SoundSource.PLAYERS, 1.0F, 1.0F);
             // Remove water temperature modifier
             Temperature.removeModifiers(player, Temperature.Trait.WORLD, mod -> mod instanceof WaterTempModifier);break;

@@ -1,5 +1,9 @@
 package com.momosoftworks.coldsweat.common.item;
 
+import com.momosoftworks.coldsweat.core.init.ModDispenseBehaviors;
+import net.minecraft.core.dispenser.BlockSource;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import com.momosoftworks.coldsweat.api.event.common.item.WaterskinEvent;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import com.momosoftworks.coldsweat.util.entity.EntityHelper;
@@ -35,7 +39,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -71,15 +74,13 @@ public class FilledWaterskinItem extends Item
 
     public static Properties getDefaultProperties()
     {
-        return new Properties().stacksTo(1).craftRemainder(ModItems.WATERSKIN.get())
+        return new Properties().stacksTo(1).dispensed(ModDispenseBehaviors.FILLED_WATERSKIN).craftRemainder(ModItems.WATERSKIN.get())
                               .component(ModItemComponents.WATER_TEMPERATURE, 0d);
     }
 
     public FilledWaterskinItem(Properties properties)
     {
         super(properties);
-
-        DispenserBlock.registerBehavior(this, DISPENSE_BEHAVIOR);
     }
 
     public static ItemStack getDisplayStack()
@@ -142,7 +143,7 @@ public class FilledWaterskinItem extends Item
 
         consumeWaterskin(stack, player, hand);
         NeoForge.EVENT_BUS.post(new LivingEntityUseItemEvent.Finish(player, stack, 1, ItemStackHelper.getCraftingRemainder(stack)));
-        player.swing(hand, true);
+        player.swing(hand, player.getItemInHand(hand).getInteractAnimation(), true);
 
         // spawn falling water particles
         Random rand = new Random();
@@ -362,93 +363,115 @@ public class FilledWaterskinItem extends Item
     {   return Component.translatable("item.cold_sweat.waterskin");
     }
 
-    private static final DispenseItemBehavior DISPENSE_BEHAVIOR = (source, stack) ->
+    /**
+     * Pours the waterskin's contents out of the dispenser, affecting players below
+     */
+    public static class PourDispenseBehavior implements DispenseBehavior
     {
-        BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-        Level level = source.level();
-        ChunkAccess chunk = WorldHelper.getChunk(level, pos);
-        double itemTemp = stack.getOrDefault(ModItemComponents.WATER_TEMPERATURE, 0d);
+        public static final PourDispenseBehavior INSTANCE = new PourDispenseBehavior();
+        public static final MapCodec<PourDispenseBehavior> MAP_CODEC = MapCodec.unit(INSTANCE);
 
-        if (chunk == null) return stack;
-
-        // Play sound
-        level.playSound(null, pos.getX(), pos.getY(), pos.getZ(), ModSounds.WATERSKIN_POUR,
-                SoundSource.BLOCKS, 1, (float) ((Math.random() / 5) + 0.9));
-
-        // Spawn particles
-        Random rand = new Random();
-        for (int i = 0; i < 6; i++)
+        @Override
+        public DispenseResult execute(BlockSource source, ItemStack stack)
         {
-            TaskScheduler.scheduleServer(() ->
+            BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+            Level level = source.level();
+            ChunkAccess chunk = WorldHelper.getChunk(level, pos);
+            double itemTemp = stack.getOrDefault(ModItemComponents.WATER_TEMPERATURE, 0d);
+
+            if (chunk == null) return DispenseResult.stoppingFailure();
+
+            // Play sound
+            level.playSound(null, pos.getX(), pos.getY(), pos.getZ(), ModSounds.WATERSKIN_POUR,
+                    SoundSource.BLOCKS, 1, (float) ((Math.random() / 5) + 0.9));
+
+            // Spawn particles
+            Random rand = new Random();
+            for (int i = 0; i < 6; i++)
             {
-                ParticleBatchMessage particles = new ParticleBatchMessage(2);
-                for (int p = 0; p < rand.nextInt(5) + 5; p++)
+                TaskScheduler.scheduleServer(() ->
                 {
-                    particles.addParticle(ParticleTypes.FALLING_WATER,
-                            new ParticleBatchMessage.ParticlePlacement(pos.getX() + rand.nextDouble(),
-                                                                       pos.getY() + rand.nextDouble(),
-                                                                       pos.getZ() + rand.nextDouble(), 0, 0, 0));
+                    ParticleBatchMessage particles = new ParticleBatchMessage(2);
+                    for (int p = 0; p < rand.nextInt(5) + 5; p++)
+                    {
+                        particles.addParticle(ParticleTypes.FALLING_WATER,
+                                new ParticleBatchMessage.ParticlePlacement(pos.getX() + rand.nextDouble(),
+                                                                           pos.getY() + rand.nextDouble(),
+                                                                           pos.getZ() + rand.nextDouble(), 0, 0, 0));
+                    }
+                    particles.sendWorld(level);
+                }, i);
+            }
+
+            // Spawn a hitbox that falls at the same rate as the particles and gives players below the waterskin effect
+            new Object()
+            {
+                double acceleration = 0;
+                int tick = 0;
+                AABB aabb = new AABB(pos).inflate(0.5);
+                // Track affected players to prevent duplicate effects
+                Set<Player> affectedPlayers = new HashSet<>();
+
+                void start()
+                {   NeoForge.EVENT_BUS.register(this);
                 }
-                particles.sendWorld(level);
-            }, i);
+
+                @SubscribeEvent
+                public void onTick(LevelTickEvent.Pre event)
+                {
+                    if (event.getLevel().isClientSide() == level.isClientSide())
+                    {
+                        // Temperature of waterskin weakens over time
+                        double waterTemp = CSMath.blend(itemTemp, itemTemp / 5, tick, 20, 100);
+                        double effectAmount = waterTemp * (ConfigSettings.WATERSKIN_CONSUME_STRENGTH.get() / 50d);
+                        double wetnessTemp = 0.05 * CSMath.sign(waterTemp+0.01);
+
+                        // Move the box down at the speed of gravity
+                        aabb = aabb.move(0, -acceleration, 0);
+
+                        // If there's ground, stop
+                        BlockPos pos = BlockPos.containing(aabb.minX, aabb.minY, aabb.minZ);
+                        if (WorldHelper.isFullSide(chunk.getBlockState(pos).getShape(level, pos), Direction.UP))
+                        {   NeoForge.EVENT_BUS.unregister(this);
+                            return;
+                        }
+
+                        // Apply the waterskin modifier to all entities in the box
+                        WorldHelper.getEntitiesOfClass(Player.class, level, aabb, e -> true).forEach(player ->
+                        {
+                            if (!affectedPlayers.contains(player))
+                            {   // Apply the effect and store the player
+                                Temperature.addModifier(player, new WaterskinTempModifier(effectAmount).expires(0), Temperature.Trait.CORE, Placement.LAST);
+                                Temperature.replaceOrAddModifier(player, new WaterTempModifier(wetnessTemp).tickRate(5), Temperature.Trait.WORLD, Matcher.SAME_CLASS);
+                                affectedPlayers.add(player);
+                            }
+                        });
+
+                        // Increase the speed of the box
+                        acceleration += 0.0052;
+                        tick++;
+
+                        // Expire after 5 seconds
+                        if (tick > 100)
+                        {   NeoForge.EVENT_BUS.unregister(this);
+                        }
+                    }
+                }
+            }.start();
+
+            return DispenseResult.success(ItemStackHelper.getCraftingRemainder(stack));
         }
 
-        // Spawn a hitbox that falls at the same rate as the particles and gives players below the waterskin effect
-        new Object()
-        {
-            double acceleration = 0;
-            int tick = 0;
-            AABB aabb = new AABB(pos).inflate(0.5);
-            // Track affected players to prevent duplicate effects
-            Set<Player> affectedPlayers = new HashSet<>();
+        // The pouring sound & particles replace the default dispenser effects
+        @Override
+        public void playSuccessSound(BlockSource source) {}
 
-            void start()
-            {   NeoForge.EVENT_BUS.register(this);
-            }
+        @Override
+        public void playAnimation(BlockSource source, Direction direction) {}
 
-            @SubscribeEvent
-            public void onTick(LevelTickEvent.Pre event)
-            {
-                if (event.getLevel().isClientSide() == level.isClientSide())
-                {
-                    // Temperature of waterskin weakens over time
-                    double waterTemp = CSMath.blend(itemTemp, itemTemp / 5, tick, 20, 100);
-                    double effectAmount = waterTemp * (ConfigSettings.WATERSKIN_CONSUME_STRENGTH.get() / 50d);
-                    double wetnessTemp = 0.05 * CSMath.sign(waterTemp+0.01);
-
-                    // Move the box down at the speed of gravity
-                    aabb = aabb.move(0, -acceleration, 0);
-
-                    // If there's ground, stop
-                    BlockPos pos = BlockPos.containing(aabb.minX, aabb.minY, aabb.minZ);
-                    if (WorldHelper.isFullSide(chunk.getBlockState(pos).getShape(level, pos), Direction.UP))
-                    {   NeoForge.EVENT_BUS.unregister(this);
-                        return;
-                    }
-
-                    // Apply the waterskin modifier to all entities in the box
-                    WorldHelper.getEntitiesOfClass(Player.class, level, aabb, e -> true).forEach(player ->
-                    {
-                        if (!affectedPlayers.contains(player))
-                        {   // Apply the effect and store the player
-                            Temperature.addModifier(player, new WaterskinTempModifier(effectAmount).expires(0), Temperature.Trait.CORE, Placement.LAST);
-                            Temperature.replaceOrAddModifier(player, new WaterTempModifier(wetnessTemp).tickRate(5), Temperature.Trait.WORLD, Matcher.SAME_CLASS);
-                            affectedPlayers.add(player);
-                        }
-                    });
-
-                    // Increase the speed of the box
-                    acceleration += 0.0052;
-                    tick++;
-
-                    // Expire after 5 seconds
-                    if (tick > 100)
-                    {   NeoForge.EVENT_BUS.unregister(this);
-                    }
-                }
-            }
-        }.start();
-
-        return ItemStackHelper.getCraftingRemainder(stack);
-    };
+        @Override
+        public MapCodec<PourDispenseBehavior> codec()
+        {   return MAP_CODEC;
+        }
+    }
 }

@@ -1,7 +1,8 @@
 package com.momosoftworks.coldsweat.client.gui;
 
+import net.minecraft.core.Holder;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.common.blockentity.HearthBlockEntity;
@@ -80,7 +81,7 @@ public abstract class AbstractHearthScreen<T extends AbstractContainerMenu> exte
                 {
                     if (this.active && this.visible && this.isValidClickButton(event.buttonInfo()) && this.isMouseOver(event.x(), event.y()))
                     {
-                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_BUTTON_CLICK_ON, !hideParticles ? 1.5f : 1.9f, 0.75f));
+                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.STONE_BUTTON_CLICK_ON), !hideParticles ? 1.5f : 1.9f, 0.75f));
                         this.onClick(event, doubleClick);
                         this.setFocused(false);
                         return true;
@@ -89,10 +90,10 @@ public abstract class AbstractHearthScreen<T extends AbstractContainerMenu> exte
                 }
 
                 @Override
-                public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick)
+                public void extractContents(GuiGraphicsExtractor guiGraphics)
                 {
-                    Identifier resourcelocation = this.sprites.get(!hideParticles, this.isHoveredOrFocused());
-                    guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourcelocation, this.getX(), this.getY(), this.width, this.height);
+                    Identifier resourcelocation = this.sprites.get(!hideParticles, this.isHighlighted());
+                    guiGraphics.blitSprite(GuiPipeline.TEXTURED, resourcelocation, this.getX(), this.getY(), this.width, this.height);
                 }
             });
             particleButton.setTooltip(Tooltip.create(Component.translatable("cold_sweat.screen.hearth.show_particles")));
@@ -100,9 +101,9 @@ public abstract class AbstractHearthScreen<T extends AbstractContainerMenu> exte
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
-    {   this.effects.extractRenderState(graphics, mouseX, mouseY);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+    public void extractRenderState(GuiGraphicsExtractor graphics)
+    {   this.effects.extractRenderState(graphics);
+        super.extractRenderState(graphics);
         this.children().forEach(child -> child.setFocused(false));
     }
 
@@ -127,13 +128,13 @@ public abstract class AbstractHearthScreen<T extends AbstractContainerMenu> exte
         int maxGaugeHeight = 14;
         int gaugeHeight  = fuel <= 0 ? 0 : Math.round(CSMath.blend(2, 14, fuel, 0, maxFuel));
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, emptyTexture, x, y, 0, 0, 14, 14, 14, 14);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, fullTexture, x, y + (maxGaugeHeight-gaugeHeight), 0, maxGaugeHeight - gaugeHeight, 14, gaugeHeight, 14, 14);
+        graphics.blit(GuiPipeline.TEXTURED, emptyTexture, x, y, 0, 0, 14, 14, 14, 14);
+        graphics.blit(GuiPipeline.TEXTURED, fullTexture, x, y + (maxGaugeHeight-gaugeHeight), 0, maxGaugeHeight - gaugeHeight, 14, gaugeHeight, 14, 14);
     }
 
     protected void renderPowerIndicator(GuiGraphicsExtractor graphics, int x, int y, boolean powered)
     {
         Identifier sprite = POWER_INDICATOR_SPRITES.get(true, powered);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 13, 4);
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 13, 4);
     }
 }

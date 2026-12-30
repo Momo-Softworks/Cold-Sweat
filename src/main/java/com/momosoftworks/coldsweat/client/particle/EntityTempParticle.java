@@ -5,7 +5,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.Mth;
 
 public class EntityTempParticle extends SingleQuadParticle
 {
@@ -29,7 +28,7 @@ public class EntityTempParticle extends SingleQuadParticle
 
     @Override
     public float getQuadSize(float scale)
-    {   return this.quadSize * Mth.clamp((this.age + scale) / this.lifetime * 32.0F, 0.0F, 1.0F);
+    {   return this.quadSize * Math.clamp((this.age + scale) / this.lifetime * 32.0F, 0.0F, 1.0F);
     }
 
     public record Factory(SpriteSet sprite) implements ParticleProvider<SimpleParticleType>

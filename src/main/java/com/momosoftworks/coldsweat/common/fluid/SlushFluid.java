@@ -1,8 +1,8 @@
 package com.momosoftworks.coldsweat.common.fluid;
 
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.server.level.ServerLevel;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;
-import com.momosoftworks.coldsweat.core.init.ModFluids;
 import com.momosoftworks.coldsweat.core.init.ModItems;
 import com.momosoftworks.coldsweat.core.init.ModSounds;
 import com.momosoftworks.coldsweat.util.registries.ModGameRules;
@@ -18,25 +18,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.SoundType;
+
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.FluidType;
 
-public abstract class SlushFluid extends BaseFlowingFluid implements IClientFluidTypeExtensions
+public class SlushFluid extends BaseFlowingFluid
 {
-    protected SlushFluid(Properties properties)
-    {   super(properties);
+    public SlushFluid(Fluid.Properties properties)
+    {   super(properties, ModBlocks.SLUSH);
     }
 
     public static BlockBehaviour.Properties getBlockProperties()
@@ -47,34 +44,47 @@ public abstract class SlushFluid extends BaseFlowingFluid implements IClientFlui
                 .noCollision()
                 .randomTicks()
                 .strength(100.0F)
-                .pushReaction(PushReaction.DESTROY)
+                .pushReaction(PushReaction.POPPED)
                 .noLootTable()
                 .liquid()
-                .sound(SoundType.EMPTY);
+                .noSound();
     }
 
-    public static FluidType.Properties getFluidProperties()
+    public static Fluid.Properties getFluidProperties()
     {
-        return FluidType.Properties.create()
+        return Fluid.Properties.of()
+                .bucketItem(ModItems.SLUSH_BUCKET.key())
+                .soundEvent(ModSounds.BUCKET_FILL_SLUSH.value())
+                .explosionResistance(100)
+                .drag(0.8f)
+                .fallDistanceMultiplier(0.2f)
+                .pathfindable()
                 .descriptionId("block.cold_sweat.slush")
-                .canSwim(false)
-                .fallDistanceModifier(0.2f)
-                .sound(SoundActions.BUCKET_FILL, ModSounds.BUCKET_FILL_SLUSH.value())
                 .sound(SoundActions.BUCKET_EMPTY, ModSounds.BUCKET_EMPTY_SLUSH.value())
+                .itemMovementMultiplier(0.95f)
                 .supportsBoating(true)
                 .canExtinguish(true)
                 .canHydrate(true);
     }
 
-    public static BaseFlowingFluid.Properties getForgeProperties()
-    {
-        return new BaseFlowingFluid.Properties(ModFluids.SLUSH_TYPE, ModFluids.SLUSH, ModFluids.FLOWING_SLUSH)
-                .slopeFindDistance(2)
-                .levelDecreasePerBlock(2)
-                .tickRate(30)
-                .explosionResistance(100)
-                .bucket(ModItems.SLUSH_BUCKET)
-                .block(ModBlocks.SLUSH);
+    @Override
+    protected int getSlopeFindDistance(LevelReader level)
+    {   return 2;
+    }
+
+    @Override
+    protected int getDropOff(LevelReader level)
+    {   return 2;
+    }
+
+    @Override
+    public int getTickDelay(LevelReader level)
+    {   return 30;
+    }
+
+    @Override
+    public double getFlowScale(Level level)
+    {   return 0.00235;
     }
 
     @Override
@@ -107,43 +117,7 @@ public abstract class SlushFluid extends BaseFlowingFluid implements IClientFlui
             Vec3 centerPos = Vec3.atCenterOf(pos);
             BlockParticleOption particleData = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
             WorldHelper.spawnParticleBatch(level, particleData, centerPos.x, centerPos.y, centerPos.z, 0.6, 0.6, 0.6, 15, 0.1);
-            level.playSound(null, pos, SoundEvents.SNOW_BREAK, SoundSource.BLOCKS);
-        }
-    }
-
-    public static class Flowing extends SlushFluid
-    {
-        public Flowing(Properties properties)
-        {   super(properties);
-            registerDefaultState(getStateDefinition().any().setValue(LEVEL, 7));
-        }
-
-        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder)
-        {   super.createFluidStateDefinition(builder);
-            builder.add(LEVEL);
-        }
-
-        public int getAmount(FluidState state)
-        {   return state.getValue(LEVEL);
-        }
-
-        public boolean isSource(FluidState state)
-        {   return false;
-        }
-    }
-
-    public static class Source extends SlushFluid
-    {
-        public Source(Properties properties)
-        {   super(properties);
-        }
-
-        public int getAmount(FluidState state)
-        {   return 8;
-        }
-
-        public boolean isSource(FluidState state)
-        {   return true;
+            level.playSound(null, pos, SoundEvents.SNOW.breakSound().orElseThrow().value(), SoundSource.BLOCKS);
         }
     }
 }

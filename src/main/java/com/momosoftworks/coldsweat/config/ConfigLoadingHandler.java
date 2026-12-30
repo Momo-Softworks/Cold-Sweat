@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.config;
 
+import java.lang.reflect.Constructor;
+import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
 import com.google.common.collect.Multimap;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.MissingMappingsEvent;
@@ -35,7 +37,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -159,17 +160,22 @@ public class ConfigLoadingHandler
                 }
             }
 
-            // Add registries via dummy NewRegistry event
-            DataPackRegistryEvent.NewRegistry dummyEvent = new DataPackRegistryEvent.NewRegistry();
-            for (RegistryHolder holder : ModRegistries.getRegistries().values())
-            {   dummyEvent.dataPackRegistry(holder.key(), holder.codec(), holder.streamCodec());
-            }
+            // Add registries via dummy NewDatapackRegistryEvent
             try
-            {   Method process = DataPackRegistryEvent.NewRegistry.class.getDeclaredMethod("process");
+            {
+                Constructor<NewDatapackRegistryEvent> constructor = NewDatapackRegistryEvent.class.getDeclaredConstructor();
+                constructor.setAccessible(true);
+                NewDatapackRegistryEvent dummyEvent = constructor.newInstance();
+                for (RegistryHolder holder : ModRegistries.getRegistries().values())
+                {   dummyEvent.worldRegistry(holder.key(), holder.codec(), holder.streamCodec());
+                }
+                Method process = NewDatapackRegistryEvent.class.getDeclaredMethod("process");
                 process.setAccessible(true);
                 process.invoke(dummyEvent);
             }
-            catch (Exception ignored) {}
+            catch (Exception e)
+            {   ColdSweat.LOGGER.error("Failed to register Cold Sweat datapack registries", e);
+            }
 
             MissingMappingsEvent missingMappingsEvent = new MissingMappingsEvent();
             NeoForge.EVENT_BUS.post(missingMappingsEvent);

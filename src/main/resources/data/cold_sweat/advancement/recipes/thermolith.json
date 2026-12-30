@@ -16,7 +16,7 @@
     "has_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:thermolith"
+        "recipes": "cold_sweat:thermolith"
       }
     }
   },

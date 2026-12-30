@@ -1089,7 +1089,7 @@ public class CSConfigSpec implements IConfigSpec
     public enum RestartType {
         NONE(),
         WORLD(),
-        GAME(ModConfig.Type.SERVER);
+        GAME(ModConfig.Type.SYNCED);
 
         private final Set<ModConfig.Type> invalidTypes = EnumSet.noneOf(ModConfig.Type.class);
 

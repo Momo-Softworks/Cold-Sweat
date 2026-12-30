@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.client.event;
 
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.momosoftworks.coldsweat.client.renderer.SoulLampPose;
@@ -93,38 +95,38 @@ public class RenderLampHand
         float handSwingY = 0.1F * Mth.sin(sqrtSwing * (float) Math.PI * 2);
         float handSwingZ = -0.0167F * Mth.sin(swingProgress * (float) Math.PI);
         ms.translate(handX * (handSwingX + 0.64F), handSwingY + 0.2F - equipProgress * 0.6F, handSwingZ - 0.32F);
-        ms.mulPose(Axis.YP.rotationDegrees(handX * 45));
+        ms.rotate(Axis.YP.rotationDegrees(handX * 45));
 
         // Swing animation
         float handFlailX = Mth.sin(sqrtSwing * (float) Math.PI);
         float handFlailZ = Mth.sin(swingProgress * swingProgress * (float) Math.PI);
-        ms.mulPose(Axis.YP.rotationDegrees(handX * handFlailX));
-        ms.mulPose(Axis.XP.rotationDegrees(handFlailX * -10));
-        ms.mulPose(Axis.ZP.rotationDegrees(handX * handFlailZ * 20));
+        ms.rotate(Axis.YP.rotationDegrees(handX * handFlailX));
+        ms.rotate(Axis.XP.rotationDegrees(handFlailX * -10));
+        ms.rotate(Axis.ZP.rotationDegrees(handX * handFlailZ * 20));
 
         // Hold the lamp out in front, palm down
-        ms.mulPose(Axis.XP.rotationDegrees(90));
-        ms.mulPose(Axis.ZP.rotationDegrees(handX * -130));
+        ms.rotate(Axis.XP.rotationDegrees(90));
+        ms.rotate(Axis.ZP.rotationDegrees(handX * -130));
         ms.scale(0.5f, 0.5f, 0.5f);
         ms.translate(handX * 0.5, -0.1, 0.5);
 
         // Render arm
         ms.pushPose();
         ms.scale(1, 1.2f, 1);
-        ms.mulPose(Axis.XP.rotationDegrees(-25));
+        ms.rotate(Axis.XP.rotationDegrees(-25));
         ms.translate(handX * -0.365, -0.4, 0.175);
-        ms.mulPose(Axis.YP.rotationDegrees(handX * -90));
-        ms.mulPose(Axis.ZP.rotationDegrees(handX * -90));
+        ms.rotate(Axis.YP.rotationDegrees(handX * -90));
+        ms.rotate(Axis.ZP.rotationDegrees(handX * -90));
         AvatarRenderer<AbstractClientPlayer> playerRenderer = (AvatarRenderer<AbstractClientPlayer>) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
-        renderArm(ms, event.getSubmitNodeCollector(), event.getPackedLight(), player, isRightHand, playerRenderer);
+        renderArm(ms, event.getSubmitNodeCollector(), event.getPackedLight(), player, event.getPlayerState(), isRightHand, playerRenderer);
         ms.popPose();
 
         // Render lamp item
         ms.pushPose();
-        ms.mulPose(Axis.XP.rotationDegrees(-90));
+        ms.rotate(Axis.XP.rotationDegrees(-90));
         ms.translate(handX * -0.35, 0.1, 0.625);
         ms.scale(1, 1, 0.8f);
-        ms.mulPose(Axis.ZP.rotationDegrees(90));
+        ms.rotate(Axis.ZP.rotationDegrees(90));
         ms.translate(-0.1, 0.125, 0);
         renderLamp(ms, event.getSubmitNodeCollector(), event.getPackedLight(), player, event.getItemStack());
         ms.popPose();
@@ -133,10 +135,10 @@ public class RenderLampHand
     }
 
     /**
-     * Renders the player's arm with a fixed pose, instead of going through {@link AvatarRenderer#renderRightHand},
+     * Renders the player's arm with a fixed pose, instead of going through {@link AvatarRenderer#submitRightHand},
      * which resets the arm to vanilla's first-person pose.
      */
-    private static void renderArm(PoseStack ms, SubmitNodeCollector collector, int light, LocalPlayer player, boolean isRightHand,
+    private static void renderArm(PoseStack ms, SubmitNodeCollector collector, int light, LocalPlayer player, PlayerRenderState playerState, boolean isRightHand,
                                   AvatarRenderer<AbstractClientPlayer> playerRenderer)
     {
         HumanoidArm side = isRightHand ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
@@ -154,7 +156,7 @@ public class RenderLampHand
 
         Identifier skin = player.getSkin().body().texturePath();
         // Allow other mods to render the arm (i.e. first-person armor)
-        if (ClientHooks.renderSpecificFirstPersonArm(ms, collector, light, skin, hasSleeve, player, side, arm)) return;
+        if (ClientHooks.renderSpecificFirstPersonArm(ms, collector, light, skin, hasSleeve, playerState, side, arm)) return;
 
         collector.submitModelPart(arm, ms, RenderTypes.entityTranslucent(skin), light, OverlayTexture.NO_OVERLAY, null);
     }
@@ -162,7 +164,10 @@ public class RenderLampHand
     private static void renderLamp(PoseStack ms, SubmitNodeCollector collector, int light, LocalPlayer player, ItemStack itemStack)
     {
         // Left-hand contexts mirror the model, which flips the lamp upside-down. The pose stack already accounts for the side
-        Minecraft.getInstance().gameRenderer.itemInHandRenderer.renderItem(player, itemStack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ms, collector, light);
+        ItemDisplayContext context = ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        ItemStackRenderState itemState = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(itemState, itemStack, context, player.level(), player, player.getId() + context.ordinal());
+        itemState.submit(ms, collector, light, OverlayTexture.NO_OVERLAY, 0);
     }
 
     /* Third-person */

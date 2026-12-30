@@ -15,7 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -26,7 +26,7 @@ public class SewingTableBlock extends Block implements MenuProvider
     {
         return Properties
                 .of()
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .strength(2f, 5f);
     }
 
@@ -49,7 +49,7 @@ public class SewingTableBlock extends Block implements MenuProvider
         {   return InteractionResult.SUCCESS;
         }
         else
-        {   player.openMenu(this, pos);
+        {   player.openMenu(this);
             return InteractionResult.CONSUME;
         }
     }

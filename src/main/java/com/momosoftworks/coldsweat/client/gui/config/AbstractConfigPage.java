@@ -2,7 +2,7 @@ package com.momosoftworks.coldsweat.client.gui.config;
 
 import net.minecraft.server.permissions.Permissions;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
@@ -298,7 +298,7 @@ public abstract class AbstractConfigPage extends Screen
         for (Component component : tooltip)
         {   // wrap lines at 300 px
             for (FormattedText line : font.getSplitter().splitLines(component, 300, component.getStyle()))
-            {   wrappedTooltip.add(Component.literal(line.getString()).withStyle(component.getStyle()));
+            {   wrappedTooltip.add(Component.literal(ClientOnlyHelper.getString(line)).withStyle(component.getStyle()));
             }
         }
         ConfigGuiElement element = new ConfigGuiElement(id, side, height, enabled, widgets, wrappedTooltip);
@@ -315,8 +315,12 @@ public abstract class AbstractConfigPage extends Screen
         AbstractWidget widget = new AbstractWidget(0, 0, 0, height, CommonComponents.EMPTY)
         {
             @Override
-            protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
-            {   renderer.render(graphics, this.getX(), this.getY(), this.width, this.height, mouseX, mouseY, partialTick);
+            protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
+            {
+                int mouseX = graphics.mouseX();
+                int mouseY = graphics.mouseY();
+                float partialTick = graphics.partialTicks();
+                renderer.render(graphics, this.getX(), this.getY(), this.width, this.height, mouseX, mouseY, partialTick);
             }
 
             @Override
@@ -542,7 +546,7 @@ public abstract class AbstractConfigPage extends Screen
     {
         ConfigTextBox textBox = this.createTextBox(label, value, inputWidth, onEdited);
         Button expandButton = this.createExpandButton(textBox, 0);
-        expandButton.visible = expandable;
+        expandButton.setVisible(expandable);
         ConfigLabel configLabel = new ConfigLabel(id, label, 4, 6);
         this.addOption(id, side, ConfigScreen.OPTION_SIZE, true, false, List.of(textBox, configLabel, expandButton), tooltip).onResize(width ->
         {   textBox.setX(width - inputWidth - (expandable ? EXPAND_BUTTON_WIDTH + 3 : 1));
@@ -712,7 +716,7 @@ public abstract class AbstractConfigPage extends Screen
         this.draggedScrollbar = null;
         this.elements.values().forEach(List::clear);
 
-        this.bottomButton = this.addRenderableWidget(new Button.Builder(this.getBottomButtonText(), button -> this.onDonePressed())
+        this.bottomButton = this.addRenderableWidget(Button.builder(this.getBottomButtonText(), button -> this.onDonePressed())
             .pos(this.width / 2 - BOTTOM_BUTTON_WIDTH / 2, this.height - BOTTOM_BUTTON_Y_OFFSET)
             .size(BOTTOM_BUTTON_WIDTH, 20)
             .build()
@@ -755,7 +759,7 @@ public abstract class AbstractConfigPage extends Screen
     }
 
     private void addTabLine(int left, int right)
-    {   this.addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> ConfigTabButton.renderUnderline(graphics, left, right, TAB_Y + ConfigTabButton.HEIGHT));
+    {   this.renderables.add(graphics -> ConfigTabButton.renderUnderline(graphics, left, right, TAB_Y + ConfigTabButton.HEIGHT));
     }
 
     private void changePage(int amount)
@@ -766,9 +770,11 @@ public abstract class AbstractConfigPage extends Screen
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractRenderState(GuiGraphicsExtractor graphics)
     {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractRenderState(graphics);
         this.layoutElements();
 
         if (this.showNavigation())
@@ -786,15 +792,9 @@ public abstract class AbstractConfigPage extends Screen
 
         // Hide the mouse from elements that are scrolled out of view
         boolean mouseInView = this.isInView(mouseY);
-        int elementMouseX = mouseInView ? mouseX : -1;
-        int elementMouseY = mouseInView ? mouseY : -1;
         graphics.enableScissor(0, this.getViewTop(), this.width, this.getViewBottom());
-        for (Side side : Side.values())
-        {
-            for (ConfigGuiElement element : List.copyOf(this.elements.get(side)))
-            {   element.widgets().forEach(widget -> widget.extractRenderState(graphics, elementMouseX, elementMouseY, partialTicks));
-            }
-        }
+        if (mouseInView) this.renderElements(graphics);
+        else graphics.extractWithoutMouse(() -> this.renderElements(graphics));
         graphics.disableScissor();
 
         // Render tooltip
@@ -814,6 +814,16 @@ public abstract class AbstractConfigPage extends Screen
         });
     }
 
+    private void renderElements(GuiGraphicsExtractor graphics)
+    {
+        for (Side side : Side.values())
+        {
+            for (ConfigGuiElement element : List.copyOf(this.elements.get(side)))
+            {   element.widgets().forEach(widget -> widget.extractRenderState(graphics));
+            }
+        }
+    }
+
     private void renderSection(GuiGraphicsExtractor graphics, Side side, @Nullable Component title)
     {
         if (!this.hasSection(side)) return;
@@ -828,7 +838,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             graphics.enableScissor(0, this.isStacked() ? viewTop : 0, this.width, this.getViewBottom());
             graphics.text(this.font, title, columnX - 25, contentTop - 20 - stackedScroll, ClientOnlyHelper.legacyTextColor(0xFFFFFF), true);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, DIVIDER_TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 0, 0, 1, 154, 1, 154);
+            graphics.blit(GuiPipeline.TEXTURED, DIVIDER_TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 0, 0, 1, 154, 1, 154);
             graphics.disableScissor();
         }
 

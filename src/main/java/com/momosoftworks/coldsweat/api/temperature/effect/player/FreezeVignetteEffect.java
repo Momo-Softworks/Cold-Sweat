@@ -6,7 +6,7 @@ import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
 import org.joml.Vector4f;
 
 public class FreezeVignetteEffect extends AbstractVignetteEffect
@@ -29,12 +29,12 @@ public class FreezeVignetteEffect extends AbstractVignetteEffect
 
     @SubscribeEvent
     @Override
-    public void vignette(RenderGuiLayerEvent.Pre event)
+    public void vignette(RenderHudLayerEvent.Pre event)
     {   super.vignette(event);
     }
 
     @Override
-    protected void render(float opacity, float tickTime, RenderGuiLayerEvent.Pre event)
+    protected void render(float opacity, float tickTime, RenderHudLayerEvent.Pre event)
     {
         opacity *= ConfigSettings.FREEZING_OVERLAY_OPACITY.get();
         super.render(opacity, tickTime, event);

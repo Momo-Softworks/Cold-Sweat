@@ -1,10 +1,11 @@
 package com.momosoftworks.coldsweat.client.event;
 
+import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import net.minecraft.util.ARGB;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import org.joml.Matrix3x2fStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.api.util.Temperature;
@@ -111,7 +112,7 @@ public class TooltipHandler
         {
             for (tooltipStartIndex = 0; tooltipStartIndex < tooltip.size(); tooltipStartIndex++)
             {
-                if (tooltip.get(tooltipStartIndex).left().map(FormattedText::getString).map(String::strip).orElse("").equals(hoverName))
+                if (tooltip.get(tooltipStartIndex).left().map(ClientOnlyHelper::getString).map(String::strip).orElse("").equals(hoverName))
                 {
                     tooltipStartIndex++;
                     break findTitle;
@@ -131,7 +132,7 @@ public class TooltipHandler
             for (--tooltipEndIndex; tooltipEndIndex > 0; tooltipEndIndex--)
             {
                 String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-                if (tooltip.get(tooltipEndIndex).left().map(text -> text.getString().equals(itemId)).orElse(false))
+                if (tooltip.get(tooltipEndIndex).left().map(text -> ClientOnlyHelper.getString(text).equals(itemId)).orElse(false))
                 {   break;
                 }
             }
@@ -308,7 +309,7 @@ public class TooltipHandler
             findSlots:
             if (Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> menu)
             {
-                Slot hoveredSlot = menu.getSlotUnderMouse();
+                Slot hoveredSlot = menu.getRawHoveredSlot();
                 if (hoveredSlot == null) break findSlots;
 
                 slotIndex = hoveredSlot.getSlotIndex();
@@ -405,7 +406,7 @@ public class TooltipHandler
          */
         {
             // Check if Diet has their own tooltip already
-            int dietTooltipSectionIndex = CSMath.getIndexOf(elements, line -> line.left().map(text -> text.getString().equalsIgnoreCase(Component.translatable("tooltip.diet.eaten").getString())).orElse(false));
+            int dietTooltipSectionIndex = CSMath.getIndexOf(elements, line -> line.left().map(text -> ClientOnlyHelper.getString(text).equalsIgnoreCase(Component.translatable("tooltip.diet.eaten").getString())).orElse(false));
             int index = dietTooltipSectionIndex != -1
                         ? dietTooltipSectionIndex + 1
                         : tooltipEndIndex;
@@ -542,7 +543,7 @@ public class TooltipHandler
                     {
                         if (!hasAttributes)
                         {   hasAttributes = true;
-                            unmetLabelIndex = i > 0 && elements.get(i - 1).left().map(text -> text.getString().isBlank()).orElse(false) ? i - 1 : i;
+                            unmetLabelIndex = i > 0 && elements.get(i - 1).left().map(text -> ClientOnlyHelper.getString(text).isBlank()).orElse(false) ? i - 1 : i;
                         }
                         foundUnmetAttribute = false;
                     }
@@ -724,9 +725,9 @@ public class TooltipHandler
     {
         if (event.getScreen() instanceof AbstractContainerScreen<?> screen)
         {
-            if (screen.getSlotUnderMouse() != null && screen.getSlotUnderMouse().getItem().getItem() == ModItems.SOULSPRING_LAMP.value())
+            if (screen.getRawHoveredSlot() != null && screen.getRawHoveredSlot().getItem().getItem() == ModItems.SOULSPRING_LAMP.value())
             {
-                double fuel = SoulspringLampItem.getFuel(screen.getSlotUnderMouse().getItem());
+                double fuel = SoulspringLampItem.getFuel(screen.getRawHoveredSlot().getItem());
                 ItemStack carriedStack = screen.getMenu().getCarried();
 
                 FuelData itemFuel = ConfigHelper.getFirstOrNull(ConfigSettings.SOULSPRING_LAMP_FUEL, carriedStack.getItem(), data -> data.test(carriedStack));
@@ -734,15 +735,15 @@ public class TooltipHandler
                 && itemFuel != null)
                 {
                     double fuelValue = screen.getMenu().getCarried().getCount() * itemFuel.fuel(carriedStack);
-                    int slotX = screen.getSlotUnderMouse().x + screen.getGuiLeft();
-                    int slotY = screen.getSlotUnderMouse().y + screen.getGuiTop();
+                    int slotX = screen.getRawHoveredSlot().x + screen.getLeftPos();
+                    int slotY = screen.getRawHoveredSlot().y + screen.getTopPos();
 
                     GuiGraphicsExtractor graphics = event.getGuiGraphics();
                     Matrix3x2fStack ps = graphics.pose();
                     // Draw above slot contents
                     graphics.nextStratum();
                     ps.pushMatrix();
-                    if (event.getMouseY() < slotY + 8)
+                    if (graphics.mouseY() < slotY + 8)
                     {   ps.translate(0, 32);
                     }
 
@@ -750,14 +751,14 @@ public class TooltipHandler
                     TooltipRenderUtil.extractTooltipBackground(graphics, slotX - 6, slotY - 11, 28, 8, null);
 
                     // Render background
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, ClientSoulspringTooltip.TOOLTIP_LOCATION.get(), slotX - 7, slotY - 11, 0, 0, 30, 8, 30, 34);
+                    graphics.blit(GuiPipeline.TEXTURED, ClientSoulspringTooltip.TOOLTIP_LOCATION.get(), slotX - 7, slotY - 11, 0, 0, 30, 8, 30, 34);
 
                     // Render ghost overlay
                     float ghostAlpha = 0.15f + (float) ((Math.sin(FUEL_FADE_TIMER / 5f) + 1f) / 2f) * 0.4f;
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, ClientSoulspringTooltip.TOOLTIP_LOCATION.get(), slotX - 7, slotY - 11, 0, 8, Math.min(30, (int) ((fuel + fuelValue) / 2.1333f)), 8, 30, 34, ARGB.white(ghostAlpha));
+                    graphics.blit(GuiPipeline.TEXTURED, ClientSoulspringTooltip.TOOLTIP_LOCATION.get(), slotX - 7, slotY - 11, 0, 8, Math.min(30, (int) ((fuel + fuelValue) / 2.1333f)), 8, 30, 34, ARGB.white(ghostAlpha));
 
                     // Render fuel
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, ClientSoulspringTooltip.TOOLTIP_LOCATION.get(), slotX - 7, slotY - 11, 0, 16, (int) (fuel / 2.1333f), 8, 30, 34);
+                    graphics.blit(GuiPipeline.TEXTURED, ClientSoulspringTooltip.TOOLTIP_LOCATION.get(), slotX - 7, slotY - 11, 0, 16, (int) (fuel / 2.1333f), 8, 30, 34);
                     ps.popMatrix();
                 }
             }

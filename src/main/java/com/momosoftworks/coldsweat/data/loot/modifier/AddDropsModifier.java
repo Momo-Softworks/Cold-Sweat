@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.data.loot.modifier;
 
+import java.util.Optional;
+import net.minecraft.core.Holder;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.data.codec.LootEntry;
@@ -19,7 +21,7 @@ import java.util.List;
 public class AddDropsModifier extends LootModifier
 {
     public static MapCodec<AddDropsModifier> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-            IGlobalLootModifier.LOOT_CONDITIONS_CODEC.fieldOf("conditions").forGetter(modifier -> modifier.conditions),
+            LootItemCondition.CODEC.optionalFieldOf("condition").forGetter(modifier -> modifier.condition),
             LootEntry.CODEC.listOf().fieldOf("additions").forGetter(modifier -> modifier.additions),
             BuiltInRegistries.ITEM.byNameCodec().listOf().optionalFieldOf("removals", List.of()).forGetter(modifier -> modifier.removals)
     ).apply(inst, AddDropsModifier::new));
@@ -27,9 +29,9 @@ public class AddDropsModifier extends LootModifier
     private final List<LootEntry> additions;
     private final List<Item> removals;
 
-    protected AddDropsModifier(LootItemCondition[] conditionsIn, List<LootEntry> additions, List<Item> removals)
+    protected AddDropsModifier(Optional<Holder<LootItemCondition>> condition, List<LootEntry> additions, List<Item> removals)
     {
-        super(conditionsIn, IGlobalLootModifier.DEFAULT_PRIORITY);
+        super(condition, IGlobalLootModifier.DEFAULT_PRIORITY);
         this.additions = additions;
         this.removals = removals;
     }
@@ -39,7 +41,7 @@ public class AddDropsModifier extends LootModifier
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context)
     {
         int lootLevel = context.hasParameter(LootContextParams.ENCHANTMENT_LEVEL)
-                        ? context.getParameter(LootContextParams.ENCHANTMENT_LEVEL)
+                        ? context.getOptional(LootContextParams.ENCHANTMENT_LEVEL)
                         : 1;
         for (LootEntry entry : additions)
         {

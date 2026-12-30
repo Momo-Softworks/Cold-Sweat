@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.entity;
 
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.UUIDUtil;
 import com.momosoftworks.coldsweat.util.serialization.NBTHelper;
@@ -205,12 +206,12 @@ public class Chameleon extends Animal
                 {
                     ItemStack dropStack = stack.copy();
                     dropStack.setCount(1);
-                    ItemEntity dropped = player.drop(dropStack, true);
+                    ItemEntity dropped = player.drop(dropStack, true, Prediction.SERVER_ONLY);
                     if (dropped != null)
                     {   dropped.getPersistentData().store("Recipient", UUIDUtil.CODEC, this.getUUID());
                     }
                     player.stopUsingItem();
-                    player.swing(hand, true);
+                    player.swing(hand, player.getItemInHand(hand).getInteractAnimation(), true);
                     this.usePlayerItem(player, hand, stack);
 
                     return InteractionResult.SUCCESS;

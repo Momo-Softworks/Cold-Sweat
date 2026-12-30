@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.common.blockentity;
 
+import net.minecraft.core.HolderGetter;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import java.util.Optional;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -1197,6 +1199,11 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
     }
 
     @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer)
+    {   buffer.writeBlockPos(this.getBlockPos());
+    }
+
+    @Override
     protected AbstractContainerMenu createMenu(int id, Inventory playerInv)
     {   return new HearthContainer(id, playerInv, this);
     }
@@ -1249,7 +1256,7 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries)
     {
         TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         output.putInt("HotFuel",  this.getHotFuel());
@@ -1438,7 +1445,7 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
         public static boolean isValidFluid(Fluid fluid)
         {
             for (FuelType fuelType : values())
-            {   if (fluid.is(fuelType.getValidFluidTag())) return true;
+            {   if (fluid.defaultFluidState().is(fuelType.getValidFluidTag())) return true;
             }
             return false;
         }
@@ -1475,7 +1482,7 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
         public boolean isValid(int index, FluidResource resource)
         {
             FuelType fuelType = FuelType.byIndex(index);
-            return fuelType != null && !resource.isEmpty() && resource.getFluid().is(fuelType.getValidFluidTag());
+            return fuelType != null && !resource.isEmpty() && resource.getFluid().defaultFluidState().is(fuelType.getValidFluidTag());
         }
 
         @Override

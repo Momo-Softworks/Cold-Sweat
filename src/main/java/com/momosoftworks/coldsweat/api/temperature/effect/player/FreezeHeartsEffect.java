@@ -2,7 +2,7 @@ package com.momosoftworks.coldsweat.api.temperature.effect.player;
 
 import net.minecraft.world.level.Level;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.vanilla.RenderHeartEvent;
@@ -71,7 +71,7 @@ public class FreezeHeartsEffect extends TempEffect
             {   u = isHardcore ? 7 : 0;
                 v = partialFrozen ? halfHeart ? 21 : 14 : halfHeart ? 7 : 0;
             }
-            event.getGuiGraphics().blit(RenderPipelines.GUI_TEXTURED, HEART_TEXTURE, x + 1, y + 1, u, v, 7, 7, 21, 28);
+            event.getGuiGraphics().blit(GuiPipeline.TEXTURED, HEART_TEXTURE, x + 1, y + 1, u, v, 7, 7, 21, 28);
         }
     }
 

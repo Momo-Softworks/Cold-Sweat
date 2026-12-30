@@ -60,7 +60,7 @@ public class ModDimensionTags
         event.fillTag(NATURAL, ModDimensionTags::isNatural);
         event.fillTag(UNNATURAL, dim -> !isNatural(dim));
         event.fillTag(ULTRAWARM, ModDimensionTags::isUltraWarm);
-        event.fillTag(BED_WORKS, dim -> !attribute(dim, EnvironmentAttributes.BED_RULE).explodes());
+        event.fillTag(BED_WORKS, dim -> !attribute(dim, EnvironmentAttributes.BED_RULE).destroyOnUse());
         event.fillTag(RESPAWN_ANCHOR_WORKS, dim -> attribute(dim, EnvironmentAttributes.RESPAWN_ANCHOR_WORKS));
         event.fillTag(PIGLIN_SAFE, dim -> !attribute(dim, EnvironmentAttributes.PIGLINS_ZOMBIFY));
         event.fillTag(HAS_SKYLIGHT, DimensionType::hasSkyLight);

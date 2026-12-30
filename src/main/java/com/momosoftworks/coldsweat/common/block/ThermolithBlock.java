@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.block;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.server.level.ServerLevel;
 import com.momosoftworks.coldsweat.common.blockentity.ThermolithBlockEntity;
 import com.momosoftworks.coldsweat.core.init.ModBlockEntities;
@@ -52,7 +53,7 @@ public class ThermolithBlock extends Block implements EntityBlock
     {
         return Properties
                 .of()
-                .sound(SoundType.GILDED_BLACKSTONE)
+                .sound(BlockSoundSets.GILDED_BLACKSTONE)
                 .strength(2f)
                 .explosionResistance(10f)
                 .noOcclusion()
@@ -129,7 +130,7 @@ public class ThermolithBlock extends Block implements EntityBlock
     }
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
+    public boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
     {
         return direction == state.getValue(FACING).getOpposite();
     }

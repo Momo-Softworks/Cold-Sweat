@@ -1,5 +1,9 @@
 package com.momosoftworks.coldsweat.data.biome_modifier;
 
+import java.util.List;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.core.RegistryAccess;
 import com.mojang.serialization.MapCodec;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.ModBiomeModifiers;
@@ -19,7 +23,7 @@ import java.util.Collection;
 public record AddSpawnsBiomeModifier(boolean useConfigs) implements BiomeModifier
 {
     @Override
-    public void modify(Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder)
+    public void modify(RegistryAccess registries, Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder)
     {
         if (phase == Phase.ADD && useConfigs)
         {
@@ -34,8 +38,11 @@ public record AddSpawnsBiomeModifier(boolean useConfigs) implements BiomeModifie
                                                                                  {
                                                                                      return spawn.location().test(req -> req.test(level, pos));
                                                                                  });
-                    builder.getMobSpawnSettings().getSpawner(spawn.category()).removeIf(oldData -> oldData.value().type() == entityType);
-                    builder.getMobSpawnSettings().addSpawn(spawn.category(), spawn.weight(), spawnerData);
+                    WeightedList.Builder<MobSpawnSettings.SpawnerData> spawner = builder.getMobSpawnSettings().getSpawner(spawn.category());
+                    if (spawner != null)
+                    {   spawner.removeIf(oldData -> oldData.value().type() == entityType);
+                    }
+                    builder.getMobSpawnSettings().addAllSpawns(spawn.category(), WeightedList.of(List.of(new Weighted<>(spawnerData, spawn.weight()))));
                 });
             }
         }

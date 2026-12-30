@@ -100,8 +100,8 @@ public record LocationRequirement(IntegerBounds x, IntegerBounds y, IntegerBound
                                                       key -> level.dimension().equals(key))))
         {   return false;
         }
-        if (!this.biome.test(either -> either.map(tag -> level.getBiomeManager().getNoiseBiomeAtPosition(pos).is(tag),
-                                                 key -> level.getBiomeManager().getNoiseBiomeAtPosition(pos).is(key))))
+        if (!this.biome.test(either -> either.map(tag -> level.getBiome(pos).is(tag),
+                                                 key -> level.getBiome(pos).is(key))))
         {   return false;
         }
         if (!this.structure.isEmpty())
@@ -110,8 +110,8 @@ public record LocationRequirement(IntegerBounds x, IntegerBounds y, IntegerBound
             if (!this.structure.test(either ->
             {
                 StructureStart structureStart = either.map(tag -> structureManager.getStructureWithPieceAt(pos, tag),
-                                                           key -> structureManager.getStructureWithPieceAt(pos, level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(key)));
-                return structureStart != null && structureStart != StructureStart.INVALID_START;
+                                                           key -> structureManager.getStructureWithPieceAt(pos.getX(), pos.getY(), pos.getZ(), level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(key)));
+                return structureStart != null;
             }))
             {   return false;
             }

@@ -106,7 +106,7 @@ public class SoulSpringLampRenderer implements SpecialModelRenderer<SoulSpringLa
 
         // Translate lamp correctly
         poseStack.translate(0.5, 1.5, 0.5);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(180));
+        poseStack.rotate(Axis.ZP.rotationDegrees(180));
 
         // Render frame
         collector.submitModelPart(this.base, poseStack, RenderTypes.entityTranslucent(TEXTURE_FRAME), light, overlay, null);
@@ -117,15 +117,15 @@ public class SoulSpringLampRenderer implements SpecialModelRenderer<SoulSpringLa
         float heartScale = isFirstPerson ? 0.925f : 0.9f;
         poseStack.translate(0, heartYOffset, 0);
         poseStack.scale(heartScale, heartScale, heartScale);
-        collector.submitModelPart(heart, poseStack, RenderTypes.entityTranslucent(texture), light, overlay, null, ARGB.colorFromFloat(1 - emission, 1, 1, 1), null);
+        collector.submitModelPart(heart, poseStack, RenderTypes.entityTranslucent(texture), light, overlay, null, ARGB.colorFromFloat(1 - emission, 1, 1, 1));
         // Emission
-        collector.submitModelPart(heart, poseStack, RenderTypes.entityTranslucentEmissive(texture), light, overlay, null, ARGB.colorFromFloat(emission, 1, 1, 1), null);
+        collector.submitModelPart(heart, poseStack, RenderTypes.entityTranslucentEmissive(texture), light, overlay, null, ARGB.colorFromFloat(emission, 1, 1, 1));
         poseStack.popPose();
 
         // Render glass
-        collector.submitModelPart(this.base, poseStack, RenderTypes.entityTranslucent(texture), light, overlay, null, ARGB.colorFromFloat(1 - emission, 1, 1, 1), null);
+        collector.submitModelPart(this.base, poseStack, RenderTypes.entityTranslucent(texture), light, overlay, null, ARGB.colorFromFloat(1 - emission, 1, 1, 1));
         // Emission
-        collector.submitModelPart(this.base, poseStack, RenderTypes.entityTranslucentEmissive(texture), light, overlay, null, ARGB.colorFromFloat(emission, 1, 1, 1), null);
+        collector.submitModelPart(this.base, poseStack, RenderTypes.entityTranslucentEmissive(texture), light, overlay, null, ARGB.colorFromFloat(emission, 1, 1, 1));
         poseStack.popPose();
     }
 
@@ -134,7 +134,7 @@ public class SoulSpringLampRenderer implements SpecialModelRenderer<SoulSpringLa
     {
         PoseStack poseStack = new PoseStack();
         poseStack.translate(0.5, 1.5, 0.5);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(180));
+        poseStack.rotate(Axis.ZP.rotationDegrees(180));
         this.base.getExtentsForGui(poseStack, output);
     }
 

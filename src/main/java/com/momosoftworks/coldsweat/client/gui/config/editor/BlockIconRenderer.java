@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
+import net.minecraft.client.resources.model.geometry.ItemQuads;
 import java.util.function.Consumer;
 import java.util.function.BiPredicate;
 import java.util.Map;
@@ -27,7 +28,7 @@ import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
@@ -229,16 +230,18 @@ public class BlockIconRenderer
         layer.setLocalTransform(new Matrix4f().translation(0, offset, 0));
         layer.tintLayers().addAll(model.tintLayers());
 
+        List<BakedQuad> layerQuads = new ArrayList<>();
         for (BakedQuad quad : quads)
         {
             BakedQuad.MaterialInfo material = quad.materialInfo();
             // Translucent blocks that give off light, like portals, aren't shaded
             boolean glows = material.layer().translucent() && state.getLightEmission() > 0;
-            layer.prepareQuadList().add(material.shade() && !glows ? quad : unshade(quad));
+            layerQuads.add(material.shadeDirectionOverride() == null && !glows ? quad : unshade(quad));
             if (material.sprite().contents().isAnimated())
             {   icon.setAnimated();
             }
         }
+        layer.setQuads(ItemQuads.split(layerQuads));
     }
 
     // For parts drawn in code, like signs
@@ -369,9 +372,10 @@ public class BlockIconRenderer
         FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(state);
         TextureAtlasSprite sprite = model.stillMaterial().sprite();
         int color = ARGB.opaque(model.fluidTintSource() != null ? model.fluidTintSource().color(state) : -1);
-        boolean glows = state.getFluidType().getLightLevel() > 0;
+        boolean glows = state.getType().getExtendedProperties().getLightEmission() > 0;
 
         ItemStackRenderState.LayerRenderState layer = newLayer(icon, DEFAULT_SCALE, 225, 0, 0);
+        List<BakedQuad> quads = new ArrayList<>();
         for (int face = 0; face < FACES.length; face++)
         {
             // Glowing fluids are only shaded a little
@@ -389,10 +393,11 @@ public class BlockIconRenderer
                 float v = face == 0 ? corner[2] : 1 - corner[1] * FLUID_HEIGHT;
                 uvs[i] = UVPair.pack(sprite.getU(u), sprite.getV(v));
             }
-            layer.prepareQuadList().add(new BakedQuad(corners[0], corners[1], corners[2], corners[3], uvs[0], uvs[1], uvs[2], uvs[3],
+            quads.add(new BakedQuad(corners[0], corners[1], corners[2], corners[3], uvs[0], uvs[1], uvs[2], uvs[3],
                                                       glows ? Direction.UP : FACE_DIRECTIONS[face],
-                                                      BakedQuad.MaterialInfo.of(model.stillMaterial(), Transparency.TRANSLUCENT, face, true, 0, false)));
+                                                      BakedQuad.MaterialInfo.of(model.stillMaterial(), Transparency.TRANSLUCENT, face, null, 0, false)));
         }
+        layer.setQuads(ItemQuads.split(quads));
         if (sprite.contents().isAnimated())
         {   icon.setAnimated();
         }
@@ -404,6 +409,6 @@ public class BlockIconRenderer
         if (!stack.is(Items.AIR))
         {   graphics.item(stack, x, y);
         }
-        else graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite(), x, y, 16, 16);
+        else graphics.blitSprite(GuiPipeline.TEXTURED, Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite(), x, y, 16, 16);
     }
 }

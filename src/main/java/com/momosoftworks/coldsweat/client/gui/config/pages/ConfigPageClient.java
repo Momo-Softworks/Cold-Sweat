@@ -64,7 +64,7 @@ public class ConfigPageClient extends AbstractConfigPage
                        button ->
                        {
                            DrawConfigButton.EDIT_MODE = true;
-                           this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options, this.minecraft.level != null));
+                           this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options));
                        },
                        false, false, true, Component.translatable("cold_sweat.config.config_button_pos.desc"));
 

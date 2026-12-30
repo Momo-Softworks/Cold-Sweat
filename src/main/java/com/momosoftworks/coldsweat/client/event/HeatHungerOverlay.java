@@ -8,14 +8,14 @@ import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
 import com.momosoftworks.coldsweat.core.init.ModTempEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,17 +36,17 @@ public class HeatHungerOverlay
     }
 
     @SubscribeEvent
-    public static void resetShanks(RenderGuiLayerEvent.Pre event)
+    public static void resetShanks(RenderHudLayerEvent.Pre event)
     {
-        if (event.getName().equals(VanillaGuiLayers.FOOD_LEVEL))
+        if (event.getName().equals(VanillaHudLayers.FOOD_LEVEL))
         {   SHANKS.clear();
         }
     }
 
     @SubscribeEvent
-    public static void onRenderHunger(RenderGuiLayerEvent.Post event)
+    public static void onRenderHunger(RenderHudLayerEvent.Post event)
     {
-        if (!event.getName().equals(VanillaGuiLayers.FOOD_LEVEL)) return;
+        if (!event.getName().equals(VanillaHudLayers.FOOD_LEVEL)) return;
 
         Player player = Minecraft.getInstance().player;
         TempEffect effect = EntityTempManager.getTemperatureCap(player).map(cap -> cap.getTempEffects().get(ModTempEffects.HEAT_HUNGER.get())).orElse(null);
@@ -58,9 +58,9 @@ public class HeatHungerOverlay
         {
             int x = SHANKS.get(i)[0];
             int y = SHANKS.get(i)[1];
-            graphics.blit(RenderPipelines.GUI_TEXTURED, EMPTY_TEXTURE, x, y, 0, 0, 9, 9, 9, 9);
+            graphics.blit(GuiPipeline.TEXTURED, EMPTY_TEXTURE, x, y, 0, 0, 9, 9, 9, 9);
             if (food > i * 2)
-            {   graphics.blit(RenderPipelines.GUI_TEXTURED, food > i * 2 + 1 ? FULL_TEXTURE : HALF_TEXTURE, x, y, 0, 0, 9, 9, 9, 9);
+            {   graphics.blit(GuiPipeline.TEXTURED, food > i * 2 + 1 ? FULL_TEXTURE : HALF_TEXTURE, x, y, 0, 0, 9, 9, 9, 9);
             }
         }
     }

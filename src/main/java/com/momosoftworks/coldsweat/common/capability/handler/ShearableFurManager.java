@@ -72,7 +72,7 @@ public class ShearableFurManager
             }
 
             // Use shears
-            player.swing(event.getHand(), true);
+            player.swing(event.getHand(), player.getItemInHand(event.getHand()).getInteractAnimation(), true);
             shear(living, player);
             if (!player.getAbilities().instabuild)
             {   stack.hurtAndBreak(1, ((ServerLevel) player.level()), player, (item) -> {});
@@ -149,7 +149,7 @@ public class ShearableFurManager
             && cap.furGrowthCooldown() == 0
             && entity.getRandom().nextDouble() < furConfig.chance())
             {
-                WorldHelper.playEntitySound(SoundEvents.WOOL_HIT, entity, entity.getSoundSource(), 0.5f, 0.6f);
+                WorldHelper.playEntitySound(SoundEvents.WOOL.hitSound().orElseThrow().value(), entity, entity.getSoundSource(), 0.5f, 0.6f);
                 WorldHelper.playEntitySound(SoundEvents.LLAMA_SWAG.value(), entity, entity.getSoundSource(), 0.5f, 0.8f);
 
                 // Spawn particles

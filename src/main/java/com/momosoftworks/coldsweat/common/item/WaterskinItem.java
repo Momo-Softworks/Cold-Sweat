@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.item;
 
+import net.minecraft.util.Prediction;
 import com.momosoftworks.coldsweat.api.event.common.item.WaterskinEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -92,7 +93,7 @@ public class WaterskinItem extends Item
                     for (int i = 0; i < cap.size(); i++)
                     {
                         FluidResource resource = cap.getResource(i);
-                        if (!resource.isEmpty() && resource.getFluid().is(FluidTags.WATER) && cap.getAmountAsLong(i) >= FLUID_VALUE_MB)
+                        if (!resource.isEmpty() && resource.getFluid().defaultFluidState().is(FluidTags.WATER) && cap.getAmountAsLong(i) >= FLUID_VALUE_MB)
                         {
                             try (Transaction transaction = Transaction.openRoot())
                             {
@@ -125,7 +126,7 @@ public class WaterskinItem extends Item
         }
         else
         {
-            if (lookingAt.getFluidState().isSource() && lookingAt.getFluidState().getType().isSame(Fluids.WATER))
+            if (lookingAt.getFluidState().isSource() && lookingAt.getFluidState().is(Fluids.WATER))
             {
                 WaterskinItem.handleFillWaterskin(player, itemstack, hand, hitPos);
                 WorldHelper.spawnParticleBatch(level, ParticleTypes.SPLASH, hitPos.getX() + 0.5, hitPos.getY() + 1, hitPos.getZ() + 0.5, 0.5, 0.5, 0.5, 10, 0);
@@ -167,7 +168,7 @@ public class WaterskinItem extends Item
         {
             if (!player.addItem(filledWaterskin))
             {
-                ItemEntity itementity = player.drop(filledWaterskin, false);
+                ItemEntity itementity = player.drop(filledWaterskin, false, Prediction.PREDICTED);
                 if (itementity != null)
                 {   itementity.setNoPickUpDelay();
                     itementity.setThrower(player);
@@ -178,7 +179,7 @@ public class WaterskinItem extends Item
         else
         {   player.setItemInHand(usedHand, filledWaterskin);
         }
-        player.swing(usedHand);
+        player.swing(usedHand, player.getItemInHand(usedHand).getInteractAnimation(), false);
         player.getCooldowns().addCooldown(ModItems.FILLED_WATERSKIN.toStack(), 10);
         player.awardStat(Stats.ITEM_USED.get(thisStack.getItem()));
         WorldHelper.playEntitySound(ModSounds.WATERSKIN_FILL.value(), player, SoundSource.PLAYERS, 2f, (float) Math.random() / 5 + 0.9f);

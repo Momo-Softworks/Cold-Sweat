@@ -446,7 +446,7 @@ public class ItemSettingsConfig
         }
         catch (Exception ignored) {}
 
-        modContainer.registerConfig(ModConfig.Type.COMMON, SPEC, "coldsweat/item.toml");
+        modContainer.registerConfig(ModConfig.Type.LOCAL, SPEC, "coldsweat/item.toml");
     }
 
     public static void save()

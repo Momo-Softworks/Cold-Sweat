@@ -375,8 +375,8 @@ public abstract class WorldHelper
         for (Map.Entry<Structure, LongSet> entry : structureManager.getAllStructuresAt(pos).entrySet())
         {
             Structure structure = entry.getKey();
-            StructureStart start = structureManager.getStructureWithPieceAt(pos, structure);
-            if (start.isValid())
+            StructureStart start = structureManager.getStructureWithPieceAt(pos.getX(), pos.getY(), pos.getZ(), structure);
+            if (start != null)
             {
                 return registry.get(registry.getResourceKey(structure).orElseThrow()).map(holder -> holder);
             }
@@ -416,7 +416,7 @@ public abstract class WorldHelper
     public static boolean isRainingAt(Level level, BlockPos pos)
     {
         pos = sublevelToWorld(level, pos);
-        return (level.isRaining() && level.getBiomeManager().getBiome(pos).value().getPrecipitationAt(pos, level.getSeaLevel()) == Biome.Precipitation.RAIN || CompatManager.Weather2.isRainstormAt(level, pos))
+        return (level.isRaining() && level.getBiome(pos).value().getPrecipitationAt(pos, level.getSeaLevel()) == Biome.Precipitation.RAIN || CompatManager.Weather2.isRainstormAt(level, pos))
             && canSeeSky(level, pos.above(), (level.getMaxY() + 1))
             && !CompatManager.SereneSeasons.isColdEnoughToSnow(level, pos);
     }
@@ -996,10 +996,10 @@ public abstract class WorldHelper
     public static boolean surroundedByFluid(LevelAccessor level, BlockPos pos, Fluid fluid)
     {
         BlockPos.MutableBlockPos pos2 = pos.mutable();
-        return level.getBlockState(pos2.setWithOffset(pos, Direction.NORTH)).getFluidState().getType().isSame(fluid)
-            && level.getBlockState(pos2.setWithOffset(pos, Direction.SOUTH)).getFluidState().getType().isSame(fluid)
-            && level.getBlockState(pos2.setWithOffset(pos, Direction.EAST)).getFluidState().getType().isSame(fluid)
-            && level.getBlockState(pos2.setWithOffset(pos, Direction.WEST)).getFluidState().getType().isSame(fluid);
+        return level.getBlockState(pos2.setWithOffset(pos, Direction.NORTH)).getFluidState().is(fluid)
+            && level.getBlockState(pos2.setWithOffset(pos, Direction.SOUTH)).getFluidState().is(fluid)
+            && level.getBlockState(pos2.setWithOffset(pos, Direction.EAST)).getFluidState().is(fluid)
+            && level.getBlockState(pos2.setWithOffset(pos, Direction.WEST)).getFluidState().is(fluid);
     }
 
     public static boolean nextToSoulFire(LevelAccessor level, BlockPos pos)

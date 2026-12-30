@@ -7,17 +7,15 @@
         {
           "type": "minecraft:item",
           "name": "cold_sweat:chameleon_molt",
-          "conditions": [
-            {
-              "condition": "minecraft:entity_properties",
-              "entity": "this",
-              "predicate": {
-                "minecraft:flags": {
-                  "is_baby": false
-                }
+          "condition": {
+            "type": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:flags": {
+                "is_baby": false
               }
             }
-          ]
+          }
         }
       ]
     }

@@ -1,22 +1,21 @@
 package com.momosoftworks.coldsweat.client.renderer;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
+import net.minecraft.client.player.LocalPlayer;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.momosoftworks.coldsweat.ColdSweat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.system.MemoryStack;
 
-import javax.annotation.Nullable;
 import java.util.function.Consumer;
 
 /**
- * Drives Cold Sweat's screen post-effects through the vanilla post-effect slot.<br>
+ * Drives Cold Sweat's screen post-effects through the player's list of active post-effects.<br>
  * Since 1.21.5, post-effect uniforms are baked into immutable GPU buffers when the chain loads.
  * {@link #setUniforms} swaps a pass's uniform buffer for a writable one so it can be updated at runtime.
  */
@@ -35,25 +34,27 @@ public class PostProcessShaderManager
      */
     public void setEffect(Identifier effect)
     {
-        GameRenderer renderer = Minecraft.getInstance().gameRenderer;
-        if (!effect.equals(renderer.currentPostEffect()))
-        {   renderer.setPostEffect(effect);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && !player.getActivePostEffects().contains(effect))
+        {   player.getActivePostEffects().add(effect);
         }
     }
 
     /**
-     * Clears the active post-effect, if it belongs to Cold Sweat
+     * Clears any active post-effects that belong to Cold Sweat
      */
     public void clearEffect()
     {
-        GameRenderer renderer = Minecraft.getInstance().gameRenderer;
-        if (isColdSweatEffect(renderer.currentPostEffect()))
-        {   renderer.clearPostEffect();
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null)
+        {   player.getActivePostEffects().removeIf(PostProcessShaderManager::isColdSweatEffect);
         }
     }
 
     public boolean hasEffect()
-    {   return isColdSweatEffect(Minecraft.getInstance().gameRenderer.currentPostEffect());
+    {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && player.getActivePostEffects().stream().anyMatch(PostProcessShaderManager::isColdSweatEffect);
     }
 
     /**
@@ -90,7 +91,7 @@ public class PostProcessShaderManager
         }
     }
 
-    private static boolean isColdSweatEffect(@Nullable Identifier effect)
-    {   return effect != null && effect.getNamespace().equals(ColdSweat.MOD_ID);
+    private static boolean isColdSweatEffect(Identifier effect)
+    {   return effect.getNamespace().equals(ColdSweat.MOD_ID);
     }
 }

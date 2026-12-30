@@ -13,7 +13,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 
@@ -26,7 +26,7 @@ public class MinecartInsulationBlock extends Block
     {
         return Properties
                 .of()
-                .sound(SoundType.WOOL)
+                .sound(BlockSoundSets.WOOL)
                 .strength(0f, 0f);
     }
 

@@ -61,7 +61,7 @@ public class BiomeTempModifier extends TempModifier
         for (BlockPos blockPos : dimension.hasCeiling() ? WorldHelper.getPositionCube(entPos, (int) Math.sqrt(samples), 10) : WorldHelper.getPositionGrid(entPos, samples, 10))
         {
             // Get the holder for the biome
-            Holder<Biome> holder = level.getBiomeManager().getBiome(blockPos);
+            Holder<Biome> holder = level.getBiome(blockPos);
             if (holder.is(Tags.Biomes.IS_UNDERGROUND)) continue;
             if (holder.unwrapKey().isEmpty()) continue;
 

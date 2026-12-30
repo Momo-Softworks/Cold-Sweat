@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.block;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.redstone.Orientation;
 import com.momosoftworks.coldsweat.common.blockentity.HearthBlockEntity;
@@ -57,7 +58,7 @@ public class HearthBottomBlock extends Block implements EntityBlock
     {
         return Properties
                 .of()
-                .sound(SoundType.STONE)
+                .sound(BlockSoundSets.STONE)
                 .destroyTime(2.0F)
                 .explosionResistance(10.0F)
                 .requiresCorrectToolForDrops()
@@ -101,7 +102,7 @@ public class HearthBottomBlock extends Block implements EntityBlock
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult rayTraceResult)
     {
         if (level.getBlockEntity(pos) instanceof HearthBlockEntity te)
-        {   player.openMenu(te, pos);
+        {   player.openMenu(te);
         }
         return super.useWithoutItem(state, level, pos, player, rayTraceResult);
     }
@@ -139,7 +140,7 @@ public class HearthBottomBlock extends Block implements EntityBlock
                                              : ModSounds.BUCKET_EMPTY_SLUSH.value(),
                                   SoundSource.BLOCKS, 1.0F, 0.9f + new Random().nextFloat() * 0.2F);
             }
-            else player.openMenu(te, pos);
+            else player.openMenu(te);
         }
         return InteractionResult.SUCCESS;
     }
@@ -209,7 +210,7 @@ public class HearthBottomBlock extends Block implements EntityBlock
     }
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
+    public boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction)
     {
         return direction != null
             && direction.getAxis() != Direction.Axis.Y

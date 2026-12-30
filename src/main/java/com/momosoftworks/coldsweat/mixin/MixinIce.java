@@ -1,5 +1,8 @@
 package com.momosoftworks.coldsweat.mixin;
 
+import net.minecraft.world.level.block.IceBlock;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import com.momosoftworks.coldsweat.common.event.IceBreakingEvents;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.loot.ModLootTables;
@@ -8,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -29,9 +31,9 @@ public class MixinIce
     public static class NoWaterOnBreak
     {
         @Inject(method = "playerDestroy",
-                at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"),
+                at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"),
                 cancellable = true)
-        private void noWater(Level level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity, ItemStack item, CallbackInfo ci)
+        private void noWater(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, BlockEntity blockEntity, ItemStack item, CallbackInfo ci)
         {
             if (ConfigSettings.USE_CUSTOM_ICE_DROPS.get())
             {   ci.cancel();

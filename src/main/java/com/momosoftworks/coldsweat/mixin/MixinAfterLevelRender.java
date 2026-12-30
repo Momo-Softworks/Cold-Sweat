@@ -1,7 +1,7 @@
 package com.momosoftworks.coldsweat.mixin;
 
 import com.momosoftworks.coldsweat.api.event.vanilla.RenderLevelEvent;
-import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.neoforged.neoforge.common.NeoForge;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinAfterLevelRender
 {
     @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void beforeLevelRender(DeltaTracker deltaTracker, CallbackInfo ci)
-    {   NeoForge.EVENT_BUS.post(new RenderLevelEvent.Pre(deltaTracker));
+    private void beforeLevelRender(CallbackInfo ci)
+    {   NeoForge.EVENT_BUS.post(new RenderLevelEvent.Pre(Minecraft.getInstance().getDeltaTracker()));
     }
 
     @Inject(method = "renderLevel", at = @At("TAIL"))
-    private void afterLevelRender(DeltaTracker deltaTracker, CallbackInfo ci)
-    {   NeoForge.EVENT_BUS.post(new RenderLevelEvent.Post(deltaTracker));
+    private void afterLevelRender(CallbackInfo ci)
+    {   NeoForge.EVENT_BUS.post(new RenderLevelEvent.Post(Minecraft.getInstance().getDeltaTracker()));
     }
 }

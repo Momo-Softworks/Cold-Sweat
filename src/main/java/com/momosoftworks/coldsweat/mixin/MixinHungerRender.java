@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.mixin;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import com.momosoftworks.coldsweat.api.event.vanilla.RenderHungerShankEvent;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.resources.Identifier;
@@ -14,8 +14,8 @@ public class MixinHungerRender
 {
     // The first blit of each shank is its background, which has its final (jittered) position
     @ModifyArg(method = "extractFood", index = 3,
-               at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 0))
-    private int captureShank(RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height)
+               at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 0))
+    private int captureShank(GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height)
     {
         NeoForge.EVENT_BUS.post(new RenderHungerShankEvent(x, y));
         return y;

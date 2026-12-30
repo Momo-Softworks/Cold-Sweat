@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.data.loot.modifier;
 
+import java.util.Optional;
+import net.minecraft.core.Holder;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -33,14 +35,14 @@ import java.util.function.Consumer;
 public class AddPiglinBartersModifier extends LootModifier
 {
     public static MapCodec<AddPiglinBartersModifier> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-                    IGlobalLootModifier.LOOT_CONDITIONS_CODEC.fieldOf("conditions").forGetter(modifier -> modifier.conditions),
+                    LootItemCondition.CODEC.optionalFieldOf("condition").forGetter(modifier -> modifier.condition),
                     LootEntry.CODEC.listOf().fieldOf("additions").forGetter(modifier -> modifier.additions))
     .apply(inst, AddPiglinBartersModifier::new));
 
     private final List<LootEntry> additions;
 
-    protected AddPiglinBartersModifier(LootItemCondition[] conditions, List<LootEntry> additions)
-    {   super(conditions, IGlobalLootModifier.DEFAULT_PRIORITY);
+    protected AddPiglinBartersModifier(Optional<Holder<LootItemCondition>> condition, List<LootEntry> additions)
+    {   super(condition, IGlobalLootModifier.DEFAULT_PRIORITY);
         this.additions = additions;
     }
 

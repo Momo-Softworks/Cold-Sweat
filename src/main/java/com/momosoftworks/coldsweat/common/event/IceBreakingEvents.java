@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.common.event;
 
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import com.momosoftworks.coldsweat.data.tag.ModDimensionTags;
@@ -40,12 +41,12 @@ public class IceBreakingEvents
         BlockPos pos = event.getPos();
         BlockState belowState = ilevel.getBlockState(pos.below());
 
-        if (state.is(Blocks.ICE) && !event.getPlayer().getMainHandItem().isCorrectToolForDrops(state)
+        if (state.getBlock() instanceof IceBlock iceBlock && state.is(Blocks.ICE) && !event.getPlayer().getMainHandItem().isCorrectToolForDrops(state)
         && !EnchantmentHelper.hasTag(stack, EnchantmentTags.PREVENTS_ICE_MELTING)
         && !player.getAbilities().instabuild
-        && (belowState.blocksMotion() || belowState.liquid())
+        && (belowState.is(BlockTags.BLOCKS_MOTION) || belowState.liquid())
         && !ModDimensionTags.isUltraWarm(ilevel.dimensionType()))
-        {   ilevel.setBlock(pos, IceBlock.meltsInto(), 3);
+        {   ilevel.setBlock(pos, iceBlock.meltsInto(), 3);
         }
     }
 

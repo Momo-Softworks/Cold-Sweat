@@ -1,5 +1,13 @@
 package com.momosoftworks.coldsweat.common.world.feature;
 
+import java.util.List;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+import net.minecraft.world.level.block.Blocks;
+import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.Codec;
 import com.momosoftworks.coldsweat.common.block.SoulStalkBlock;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;
@@ -10,16 +18,32 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedStateProvider;
 
 import java.util.Random;
 
-public class SoulStalkFeature extends Feature<SoulStalkFeatureConfig>
+public record SoulStalkFeature(int tries, int minCount, int maxCount, int spreadXZ, int spreadY, int diskWidth, int diskHeight, double diskDecay, RuleBasedStateProvider diskStateProvider, BlockPredicate replaceBlocks) implements Feature
 {
-    public SoulStalkFeature(Codec<SoulStalkFeatureConfig> config)
-    {
-        super(config);
+    public static final MapCodec<SoulStalkFeature> CODEC = RecordCodecBuilder.mapCodec((instance) -> {
+        return instance.group(
+                // Required fields
+                Codec.INT.fieldOf("tries").orElse(1).forGetter(config -> config.tries),
+                Codec.INT.fieldOf("min_count").orElse(0).forGetter(config -> config.minCount),
+                Codec.INT.fieldOf("max_count").orElse(1).forGetter(config -> config.maxCount),
+                Codec.INT.fieldOf("spread_xz").orElse(1).forGetter(config -> config.spreadXZ),
+                Codec.INT.fieldOf("spread_y").orElse(1).forGetter(config -> config.spreadY),
+                // Optional fields
+                Codec.INT.fieldOf("disk_width").orElse(0).forGetter(config -> config.diskWidth),
+                Codec.INT.fieldOf("disk_height").orElse(0).forGetter(config -> config.diskHeight),
+                ExtraCodecs.DOUBLE.fieldOf("disk_decay").orElse(0.0).forGetter(config -> config.diskDecay),
+                RuleBasedStateProvider.CODEC.codec().fieldOf("disk_state_provider").orElse(new RuleBasedStateProvider(BlockStateProvider.holderOf(Blocks.AIR), List.of())).forGetter(config -> config.diskStateProvider),
+                BlockPredicate.CODEC.fieldOf("disk_replace_target").orElse(BlockPredicate.not(BlockPredicate.alwaysTrue())).forGetter(config -> config.replaceBlocks)
+        ).apply(instance, SoulStalkFeature::new);
+    });
+
+    @Override
+    public MapCodec<SoulStalkFeature> codec()
+    {   return CODEC;
     }
 
     public boolean isAirOrLeaves(WorldGenLevel level, BlockPos pos)
@@ -27,17 +51,15 @@ public class SoulStalkFeature extends Feature<SoulStalkFeatureConfig>
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<SoulStalkFeatureConfig> context)
+    public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin)
     {
-        SoulStalkFeatureConfig config = context.config();
-        WorldGenLevel level = context.level();
-        BlockPos.MutableBlockPos pos = context.origin().mutable();
+        BlockPos.MutableBlockPos pos = origin.mutable();
 
         int successes = 0;
-        for (int t = 0; t < config.tries(); t++)
-        {   pos.set(context.origin()).move(context.random().nextInt(config.spreadXZ()) - config.spreadXZ() / 2,
-                                           context.random().nextInt(config.spreadY())  - config.spreadY() / 2,
-                                           context.random().nextInt(config.spreadXZ()) - config.spreadXZ() / 2);
+        for (int t = 0; t < this.tries; t++)
+        {   pos.set(origin).move(random.nextInt(this.spreadXZ) - this.spreadXZ / 2,
+                                           random.nextInt(this.spreadY)  - this.spreadY / 2,
+                                           random.nextInt(this.spreadXZ) - this.spreadXZ / 2);
             // Get ground level
             int startY = pos.getY();
             int minHeight = level.getMinY();
@@ -52,7 +74,7 @@ public class SoulStalkFeature extends Feature<SoulStalkFeatureConfig>
             }
             // Spawn a disk of soul sand under the soul stalk if needed
             if (!level.getBlockState(pos.below()).is(ModBlockTags.SOUL_STALK_PLACEABLE_ON))
-            {   placeDisk(level, pos, config);
+            {   placeDisk(level, pos);
             }
 
             // Place the soul stalk
@@ -67,10 +89,10 @@ public class SoulStalkFeature extends Feature<SoulStalkFeatureConfig>
                 level.setBlock(pos, ModBlocks.SOUL_STALK.value().defaultBlockState().setValue(SoulStalkBlock.SECTION, SoulStalkBlock.Section.TOP), 2);
 
                 successes++;
-                int minCount = config.minCount();
-                int maxCount = config.maxCount();
+                int minCount = this.minCount;
+                int maxCount = this.maxCount;
                 if (successes >= maxCount
-                || (successes >= minCount && context.random().nextInt(0, maxCount - minCount) == 0))
+                || (successes >= minCount && random.nextInt(0, maxCount - minCount) == 0))
                 {   break;
                 }
             }
@@ -78,13 +100,13 @@ public class SoulStalkFeature extends Feature<SoulStalkFeatureConfig>
         return successes > 0;
     }
 
-    private static void placeDisk(WorldGenLevel level, BlockPos pos, SoulStalkFeatureConfig config)
+    private void placeDisk(WorldGenLevel level, BlockPos pos)
     {
-        int diskWidth = config.diskWidth();
-        int diskHeight = config.diskHeight();
-        double diskDecay = config.diskDecay();
-        RuleBasedStateProvider diskProvider = config.diskStateProvider();
-        BlockPredicate diskReplacer = config.replaceBlocks();
+        int diskWidth = this.diskWidth;
+        int diskHeight = this.diskHeight;
+        double diskDecay = this.diskDecay;
+        RuleBasedStateProvider diskProvider = this.diskStateProvider;
+        BlockPredicate diskReplacer = this.replaceBlocks;
 
         if (diskWidth <= 0 || diskHeight <= 0 || diskProvider == null || diskReplacer == null)
         {   return;

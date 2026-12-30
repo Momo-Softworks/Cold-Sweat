@@ -16,25 +16,25 @@
     "has_helm_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:goat_fur_helmet"
+        "recipes": "cold_sweat:goat_fur_cap"
       }
     },
     "has_chest_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:goat_fur_chestplate"
+        "recipes": "cold_sweat:goat_fur_parka"
       }
     },
     "has_legs_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:goat_fur_leggings"
+        "recipes": "cold_sweat:goat_fur_pants"
       }
     },
     "has_boots_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:goat_fur_boots"
+        "recipes": "cold_sweat:goat_fur_boots"
       }
     }
   },
@@ -49,9 +49,9 @@
   ],
   "rewards": {
     "recipes": [
-      "cold_sweat:goat_fur_helmet",
-      "cold_sweat:goat_fur_chestplate",
-      "cold_sweat:goat_fur_leggings",
+      "cold_sweat:goat_fur_cap",
+      "cold_sweat:goat_fur_parka",
+      "cold_sweat:goat_fur_pants",
       "cold_sweat:goat_fur_boots"
     ]
   }

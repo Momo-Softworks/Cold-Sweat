@@ -67,7 +67,7 @@ public class ColdSweatCommand extends BaseCommand
                 loadConfig.invoke(null, config, FMLPaths.CONFIGDIR.get().resolve(config.getFileName()),
                                   (Function<ModConfig, ModConfigEvent>) ModConfigEvent.Loading::new);
             }
-            ConfigLoadingHandler.loadConfigs(context.getSource().registryAccess());
+            ConfigLoadingHandler.loadConfigs(context.getSource().getServer().registryAccess());
             context.getSource().sendSuccess(() -> Component.translatable("commands.cold_sweat.reload.success"), true);
         }
         catch (Exception e)
@@ -88,7 +88,7 @@ public class ColdSweatCommand extends BaseCommand
             if (dumpPath.toFile().exists())
             {   FileUtils.deleteDirectory(dumpPath.toFile());
             }
-            RegistryAccess registryAccess = context.getSource().registryAccess();
+            RegistryAccess registryAccess = context.getSource().getServer().registryAccess();
             File settingsFile = dumpPath.resolve("config_settings.txt").toFile();
 
             // Collect all non-object/array configs

@@ -2,7 +2,7 @@ package com.momosoftworks.coldsweat.client.gui;
 
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import org.joml.Matrix3x2fStack;
 import net.minecraft.util.ARGB;
 import com.momosoftworks.coldsweat.ColdSweat;
@@ -18,7 +18,7 @@ import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.neoforged.neoforge.client.gui.GuiLayer;
+import net.neoforged.neoforge.client.gui.HudLayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -33,8 +33,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import org.joml.Vector2i;
 
 import java.util.ArrayList;
@@ -82,7 +82,7 @@ public class Overlays
     static int PREV_BODY_ICON = 0;
     static double BODY_TEMP_SEVERITY = 0;
 
-    public static GuiLayer WORLD_TEMP_OVERLAY = (graphics, deltaTracker) ->
+    public static HudLayer WORLD_TEMP_OVERLAY = graphics ->
     {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
@@ -107,26 +107,26 @@ public class Overlays
                          : (width / 2) + 93;
 
             // Render frame
-            graphics.blit(RenderPipelines.GUI_TEXTURED, WORLD_TEMP_GAUGE_LOCATION.get(), gaugeX + ConfigSettings.WORLD_GAUGE_POS.get().x(), height - 19 + ConfigSettings.WORLD_GAUGE_POS.get().y(), 0, 64 - severity * 16, 25, 16, 25, 144);
+            graphics.blit(GuiPipeline.TEXTURED, WORLD_TEMP_GAUGE_LOCATION.get(), gaugeX + ConfigSettings.WORLD_GAUGE_POS.get().x(), height - 19 + ConfigSettings.WORLD_GAUGE_POS.get().y(), 0, 64 - severity * 16, 25, 16, 25, 144);
 
             // Sets the text bobbing offset (or none if disabled)
             int bob = ConfigSettings.ICON_BOBBING.get() && !CSMath.betweenInclusive(temp, PLAYER_MIN_TEMP, PLAYER_MAX_TEMP) && player.tickCount % 2 == 0 ? 1 : 0;
 
             // Render text
-            int blendedTemp = (int) CSMath.blend(PREV_WORLD_TEMP, WORLD_TEMP, deltaTracker.getGameTimeDeltaPartialTick(true), 0, 1);
+            int blendedTemp = (int) CSMath.blend(PREV_WORLD_TEMP, WORLD_TEMP, graphics.deltaTracker().getGameTimeDeltaPartialTick(true), 0, 1);
 
             graphics.text(font, (blendedTemp + ConfigSettings.TEMP_OFFSET.get())+"", /* X */ gaugeX + 13 + (Integer.toString(blendedTemp + ConfigSettings.TEMP_OFFSET.get()).length() * -3) + ConfigSettings.WORLD_GAUGE_POS.get().x(), /* Y */ height - 15 - bob + ConfigSettings.WORLD_GAUGE_POS.get().y(), ClientOnlyHelper.legacyTextColor(color), false);
         }
     };
 
-    public static GuiLayer BODY_TEMP_OVERLAY = (graphics, deltaTracker) ->
+    public static HudLayer BODY_TEMP_OVERLAY = graphics ->
     {
         Minecraft mc = Minecraft.getInstance();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
 
         // Blend body temperature (per frame)
-        BLEND_BODY_TEMP = CSMath.blend(PREV_BODY_TEMP, BODY_TEMP, deltaTracker.getGameTimeDeltaPartialTick(true), 0, 1);
+        BLEND_BODY_TEMP = CSMath.blend(PREV_BODY_TEMP, BODY_TEMP, graphics.deltaTracker().getGameTimeDeltaPartialTick(true), 0, 1);
         double bodyTempInt = CSMath.roundNearest(BLEND_BODY_TEMP, 1);
 
         if (shouldDrawSurvivalElements() && !Minecraft.getInstance().gui.hud.isHidden())
@@ -157,14 +157,14 @@ public class Overlays
                                   : 47;
                 int iconY = height - iconYOffset - threatOffset + ConfigSettings.BODY_ICON_POS.get().y();
                 // Render icon
-                graphics.blit(RenderPipelines.GUI_TEXTURED, BODY_TEMP_GAUGE_LOCATION.get(), iconX, iconY, 0, 40 - icon * 10, 10, 10, 10, 90);
+                graphics.blit(GuiPipeline.TEXTURED, BODY_TEMP_GAUGE_LOCATION.get(), iconX, iconY, 0, 40 - icon * 10, 10, 10, 10, 90);
 
                 // Render new icon if temperature changing
                 if (CSMath.betweenExclusive(Math.abs(bodyTempInt), 0, 100))
                 {
                     // render new icon over old icon
                     double blend = CSMath.blend(1, 9, Math.abs(BODY_TEMP_SEVERITY), Math.abs(CSMath.floor(BODY_TEMP_SEVERITY)), Math.abs(CSMath.ceil(BODY_TEMP_SEVERITY)));
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, BODY_TEMP_GAUGE_LOCATION.get(),
+                    graphics.blit(GuiPipeline.TEXTURED, BODY_TEMP_GAUGE_LOCATION.get(),
                                   iconX, iconY + 10 - CSMath.ceil(blend), 0,
                                   // UV Y-coordinate for the icon in this stage
                                   40 - CSMath.grow(icon, bodyTempInt > 0 ? 0 : 2) * 10 - CSMath.ceil(blend),
@@ -210,7 +210,7 @@ public class Overlays
         }
     };
 
-    public static GuiLayer VAGUE_TEMP_OVERLAY = (graphics, deltaTracker) ->
+    public static HudLayer VAGUE_TEMP_OVERLAY = graphics ->
     {
         Matrix3x2fStack poseStack = graphics.pose();
         Minecraft mc = Minecraft.getInstance();
@@ -239,19 +239,19 @@ public class Overlays
                                    : 0;
 
             // Render frame
-            graphics.blit(RenderPipelines.GUI_TEXTURED, VAGUE_TEMP_GAUGE_LOCATION.get(), (width / 2) - 8 + ConfigSettings.BODY_ICON_POS.get().x(), height - 50 + ConfigSettings.BODY_ICON_POS.get().y() - renderOffset - threatOffset, 0, 64 - severity * 16, 16, 16, 16, 144);
+            graphics.blit(GuiPipeline.TEXTURED, VAGUE_TEMP_GAUGE_LOCATION.get(), (width / 2) - 8 + ConfigSettings.BODY_ICON_POS.get().x(), height - 50 + ConfigSettings.BODY_ICON_POS.get().y() - renderOffset - threatOffset, 0, 64 - severity * 16, 16, 16, 16, 144);
             poseStack.popMatrix();
         }
     };
 
-    public static GuiLayer FOOD_EFFECTS_OVERLAY = (graphics, deltaTracker) ->
+    public static HudLayer FOOD_EFFECTS_OVERLAY = graphics ->
     {
         if (!ConfigSettings.FOOD_EFFECTS_ENABLED.get()) return;
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        float partialTick = graphics.deltaTracker().getGameTimeDeltaPartialTick(true);
 
         graphics.pose().pushMatrix();
         Vector2i pos = ConfigSettings.FOOD_EFFECTS_POS.get();
@@ -285,7 +285,7 @@ public class Overlays
 
                     // Render background
                     // background is 76x24
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, FOOD_EFFECT, x - 76, y - 24, 0, 0, 76, 24, 76, 24);
+                    graphics.blit(GuiPipeline.TEXTURED, FOOD_EFFECT, x - 76, y - 24, 0, 0, 76, 24, 76, 24);
 
                     String sign = temp > 0 ? "↑" : "↓";
                     String tempString = CSMath.formatDoubleOrInt(CSMath.round(temp, 2));
@@ -331,12 +331,12 @@ public class Overlays
     };
 
     @SubscribeEvent
-    public static void registerOverlays(RegisterGuiLayersEvent event)
+    public static void registerOverlays(RegisterHudLayersEvent event)
     {
-        event.registerAbove(VanillaGuiLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "vague_temp"), VAGUE_TEMP_OVERLAY);
-        event.registerAbove(VanillaGuiLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "body_temp"), BODY_TEMP_OVERLAY);
-        event.registerAbove(VanillaGuiLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "world_temp"), WORLD_TEMP_OVERLAY);
-        event.registerBelow(VanillaGuiLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "food_effects"), FOOD_EFFECTS_OVERLAY);
+        event.registerAbove(VanillaHudLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "vague_temp"), VAGUE_TEMP_OVERLAY);
+        event.registerAbove(VanillaHudLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "body_temp"), BODY_TEMP_OVERLAY);
+        event.registerAbove(VanillaHudLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "world_temp"), WORLD_TEMP_OVERLAY);
+        event.registerBelow(VanillaHudLayers.HOTBAR, Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "food_effects"), FOOD_EFFECTS_OVERLAY);
     }
 
     @EventBusSubscriber(value = Dist.CLIENT)

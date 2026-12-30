@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.common.command.argument;
 
-import com.google.gson.JsonObject;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -9,21 +10,22 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
-import java.util.Collection;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
-public class TempModifierArgument implements ArgumentType<Identifier>
+public class TempModifierArgument implements SerializableArgument.ContextFree<Identifier>
 {
-    public static TempModifierArgument modifier()
-    {   return new TempModifierArgument();
+    private static final TempModifierArgument INSTANCE = new TempModifierArgument();
+    public static final SerializableArgument.Type<TempModifierArgument> TYPE = SerializableArgument.singletonType(INSTANCE);
+
+    private TempModifierArgument() {}
+
+    public static ArgumentType<Identifier> modifier()
+    {   return INSTANCE.toBrigadier();
     }
 
     public static Identifier getModifier(CommandContext<CommandSourceStack> context, String argument)
@@ -40,7 +42,7 @@ public class TempModifierArgument implements ArgumentType<Identifier>
     }
 
     @Override
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder)
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder)
     {
         Stream<String> ids = TempModifierRegistry.getEntries().keySet().stream().map(Identifier::toString);
         String input = builder.getRemaining().toLowerCase(Locale.ROOT);
@@ -50,44 +52,7 @@ public class TempModifierArgument implements ArgumentType<Identifier>
     }
 
     @Override
-    public Collection<String> getExamples()
-    {
-        return ArgumentType.super.getExamples();
-    }
-
-    public static class Info implements ArgumentTypeInfo<TempModifierArgument, Info.Template>
-    {
-        @Override
-        public void serializeToNetwork(Template template, FriendlyByteBuf buffer)
-        {
-        }
-
-        @Override
-        public Template deserializeFromNetwork(FriendlyByteBuf buffer)
-        {   return new Template();
-        }
-
-        @Override
-        public void serializeToJson(Template template, JsonObject json)
-        {
-        }
-
-        @Override
-        public Template unpack(TempModifierArgument argument)
-        {   return new Template();
-        }
-
-        public final class Template implements ArgumentTypeInfo.Template<TempModifierArgument>
-        {
-            @Override
-            public TempModifierArgument instantiate(CommandBuildContext pContext)
-            {   return new TempModifierArgument();
-            }
-
-            @Override
-            public ArgumentTypeInfo<TempModifierArgument, ?> type()
-            {   return Info.this;
-            }
-        }
+    public SerializableArgument.Type<TempModifierArgument> type()
+    {   return TYPE;
     }
 }

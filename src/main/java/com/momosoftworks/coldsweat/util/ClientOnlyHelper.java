@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.util;
 
+import net.minecraft.network.chat.FormattedText;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.momosoftworks.coldsweat.client.event.HearthDebugRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
@@ -121,5 +122,9 @@ public class ClientOnlyHelper
             graphics.text(font, text, x, y, legacyTextColor(color), false);
             graphics.disableScissor();
         }
+    }
+
+    public static String getString(FormattedText text)
+    {   return text.getString(Integer.MAX_VALUE);
     }
 }

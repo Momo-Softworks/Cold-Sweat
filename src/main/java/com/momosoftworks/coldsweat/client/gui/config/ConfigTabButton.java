@@ -1,7 +1,7 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.momosoftworks.coldsweat.ColdSweat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -44,17 +44,17 @@ public class ConfigTabButton extends Button.Plain
 
     public static void renderUnderline(GuiGraphicsExtractor graphics, int left, int right, int y)
     {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, UNDERLINE_SPRITE, left, y - 1, right - left, 1);
+        graphics.blitSprite(GuiPipeline.TEXTURED, UNDERLINE_SPRITE, left, y - 1, right - left, 1);
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    protected void extractContents(GuiGraphicsExtractor graphics)
     {
         Font font = Minecraft.getInstance().font;
         int left = this.getX();
         int top = this.getY();
         // Background
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, selected ? SELECTED_SPRITE : TAB_SPRITES.get(true, this.isHoveredOrFocused()), left, top, this.width, HEIGHT);
+        graphics.blitSprite(GuiPipeline.TEXTURED, selected ? SELECTED_SPRITE : TAB_SPRITES.get(true, this.isHighlighted()), left, top, this.width, HEIGHT);
         // Icon
         graphics.item(tab.getIcon(), left + PADDING, top + 4);
         // Label

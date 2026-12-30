@@ -1,7 +1,8 @@
 package com.momosoftworks.coldsweat.client.event;
 
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ARGB;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.vertex.*;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.temperature.modifier.WaterTempModifier;
@@ -16,12 +17,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHudEvent;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 import oshi.util.tuples.Triplet;
@@ -51,7 +51,7 @@ public class WetnessRenderer
     }
 
     @SubscribeEvent
-    public static void onRenderOverlay(RenderGuiEvent.Pre event)
+    public static void onRenderOverlay(RenderHudEvent.Pre event)
     {
         if (!ConfigSettings.WATER_EFFECT_SETTING.get().showGui()) return;
 
@@ -70,7 +70,7 @@ public class WetnessRenderer
 
         BlockPos playerPos = BlockPos.containing(player.getEyePosition());
         float playerYVelocity = (float) (player.position().y - player.yOld);
-        boolean isSubmerged = player.isEyeInFluid(Fluids.WATER.getFluidType());
+        boolean isSubmerged = player.isEyeInFluid(FluidTags.WATER);
 
 
         double midTemp = (ConfigSettings.MIN_TEMP.get() + ConfigSettings.MAX_TEMP.get()) / 2.0;
@@ -279,7 +279,7 @@ public class WetnessRenderer
         float green = (waterColor >> 8 & 255) / 255f * lightFactor;
         float blue = (waterColor & 255) / 255f * lightFactor;
         // Stretch the whole texture over the quad
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, width, height, width, height, ARGB.colorFromFloat(Math.min(1, alpha), red, green, blue));
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0f, 0f, width, height, width, height, ARGB.colorFromFloat(Math.min(1, alpha), red, green, blue));
     }
 
     protected static class Droplet

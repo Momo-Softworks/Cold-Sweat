@@ -13,26 +13,24 @@
             }
           }
         ],
-        "player": [
-          {
-            "condition": "minecraft:inverted",
-            "term": {
-              "condition": "minecraft:entity_properties",
-              "entity": "this",
-              "predicate": {
-                "minecraft:effects": {
-                  "cold_sweat:grace": {}
-                }
+        "player": {
+          "type": "minecraft:inverted",
+          "term": {
+            "type": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:effects": {
+                "cold_sweat:grace": {}
               }
             }
           }
-        ]
+        }
       }
     },
     "has_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "cold_sweat:waterskin"
+        "recipes": "cold_sweat:waterskin"
       }
     }
   },

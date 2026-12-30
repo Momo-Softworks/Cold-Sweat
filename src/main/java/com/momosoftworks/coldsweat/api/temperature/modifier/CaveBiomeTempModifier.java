@@ -42,7 +42,7 @@ public class CaveBiomeTempModifier extends TempModifier
             if (WorldHelper.getHeight(pos, level) <= entity.getY()) continue;
 
             // Get temperature of underground biomes
-            Holder<Biome> biome = level.getBiomeManager().getBiome(pos);
+            Holder<Biome> biome = level.getBiome(pos);
             if (biome.is(Tags.Biomes.IS_UNDERGROUND))
             {
                 BiomeTempData biomeTempData = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome);

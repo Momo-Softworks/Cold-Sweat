@@ -1,6 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.client.gui.util.CyclingSlotBackground;
 import com.momosoftworks.coldsweat.common.container.SewingContainer;
@@ -33,7 +33,7 @@ public class SewingScreen extends AbstractContainerScreen<SewingContainer>
     protected void init()
     {
         super.init();
-        this.titleLabelX = this.getXSize() / 2 - this.font.width(this.title) / 2;
+        this.titleLabelX = this.getImageWidth() / 2 - this.font.width(this.title) / 2;
     }
 
     @Override
@@ -45,12 +45,13 @@ public class SewingScreen extends AbstractContainerScreen<SewingContainer>
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractBackground(GuiGraphicsExtractor graphics)
     {
-        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SEWING_GUI, this.leftPos, this.topPos, 0, 0, this.getXSize(), this.getYSize(), 256, 256);
+        float partialTicks = graphics.partialTicks();
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, SEWING_GUI, this.leftPos, this.topPos, 0, 0, this.getImageWidth(), this.getImageHeight(), 256, 256);
 
-        this.armorBackground.render(this.getMenu(), graphics, partialTicks, this.getGuiLeft(), this.getGuiTop());
-        this.insulatorBackground.render(this.getMenu(), graphics, partialTicks, this.getGuiLeft(), this.getGuiTop());
+        this.armorBackground.render(this.getMenu(), graphics, partialTicks, this.getLeftPos(), this.getTopPos());
+        this.insulatorBackground.render(this.getMenu(), graphics, partialTicks, this.getLeftPos(), this.getTopPos());
     }
 }

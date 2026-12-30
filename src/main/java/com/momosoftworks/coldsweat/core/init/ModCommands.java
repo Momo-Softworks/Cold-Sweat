@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.core.init;
 
+import net.minecraft.commands.arguments.SerializableArgument;
 import com.mojang.brigadier.CommandDispatcher;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.common.command.BaseCommand;
@@ -7,8 +8,6 @@ import com.momosoftworks.coldsweat.common.command.argument.*;
 import com.momosoftworks.coldsweat.common.command.impl.ColdSweatCommand;
 import com.momosoftworks.coldsweat.common.command.impl.TempCommand;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -40,16 +39,11 @@ public class ModCommands
         });
     }
 
-    public static final DeferredRegister<ArgumentTypeInfo<?, ?>> ARGUMENTS = DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, ColdSweat.MOD_ID);
+    public static final DeferredRegister<SerializableArgument.Type<?>> ARGUMENTS = DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, ColdSweat.MOD_ID);
 
-    public static final DeferredHolder<ArgumentTypeInfo<?, ?>, ArgumentTypeInfo<?, ?>> TEMP_MODIFIER_TRAIT = ARGUMENTS.register("temp_modifier_type",
-                                                                                       () -> ArgumentTypeInfos.registerByClass(TempModifierTraitArgument.class, new TempModifierTraitArgument.Info()));
-    public static final DeferredHolder<ArgumentTypeInfo<?, ?>, ArgumentTypeInfo<?, ?>> TEMPERATURE_TRAIT = ARGUMENTS.register("temperature_type",
-                                                                                       () -> ArgumentTypeInfos.registerByClass(TemperatureTraitArgument.class, new TemperatureTraitArgument.Info()));
-    public static final DeferredHolder<ArgumentTypeInfo<?, ?>, ArgumentTypeInfo<?, ?>> ATTRIBUTE_TRAIT_TRAIT = ARGUMENTS.register("attribute_trait_type",
-                                                                                       () -> ArgumentTypeInfos.registerByClass(TempAttributeTraitArgument.class, new TempAttributeTraitArgument.Info()));
-    public static final DeferredHolder<ArgumentTypeInfo<?, ?>, ArgumentTypeInfo<?, ?>> ENUM = ARGUMENTS.register("attribute_operation_type",
-                                                                                       () -> ArgumentTypeInfos.registerByClass(NicerEnumArgument.class, new NicerEnumArgument.Info()));
-    public static final DeferredHolder<ArgumentTypeInfo<?, ?>, ArgumentTypeInfo<?, ?>> TEMP_MODIFIER = ARGUMENTS.register("temp_modifier",
-                                                                                       () -> ArgumentTypeInfos.registerByClass(TempModifierArgument.class, new TempModifierArgument.Info()));
+    public static final DeferredHolder<SerializableArgument.Type<?>, SerializableArgument.Type<?>> TEMP_MODIFIER_TRAIT = ARGUMENTS.register("temp_modifier_type", () -> TempModifierTraitArgument.TYPE);
+    public static final DeferredHolder<SerializableArgument.Type<?>, SerializableArgument.Type<?>> TEMPERATURE_TRAIT = ARGUMENTS.register("temperature_type", () -> TemperatureTraitArgument.TYPE);
+    public static final DeferredHolder<SerializableArgument.Type<?>, SerializableArgument.Type<?>> ATTRIBUTE_TRAIT_TRAIT = ARGUMENTS.register("attribute_trait_type", () -> TempAttributeTraitArgument.TYPE);
+    public static final DeferredHolder<SerializableArgument.Type<?>, SerializableArgument.Type<?>> ENUM = ARGUMENTS.register("attribute_operation_type", () -> NicerEnumArgument.TYPE);
+    public static final DeferredHolder<SerializableArgument.Type<?>, SerializableArgument.Type<?>> TEMP_MODIFIER = ARGUMENTS.register("temp_modifier", () -> TempModifierArgument.TYPE);
 }

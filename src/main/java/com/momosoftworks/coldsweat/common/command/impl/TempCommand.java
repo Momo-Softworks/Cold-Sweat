@@ -1,9 +1,9 @@
 package com.momosoftworks.coldsweat.common.command.impl;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
@@ -61,10 +61,10 @@ public class TempCommand extends BaseCommand
                 /* Set temperature for entity */
                 .then(Commands.literal("set")
                         .then(Commands.argument("entities", EntityArgument.entities())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(-150, 150))
+                                .then(Commands.argument("amount", IntegerArgument.integer(-150, 150))
                                         .executes(source -> executeSetEntityTemp(source.getSource(),
                                                                                  EntityArgument.getEntities(source, "entities"),
-                                                                                 IntegerArgumentType.getInteger(source, "amount"),
+                                                                                 IntegerArgument.getInteger(source, "amount"),
                                                                                  Temperature.Trait.BODY)
                                         )
                                 )
@@ -73,10 +73,10 @@ public class TempCommand extends BaseCommand
                 /* Add temperature */
                 .then(Commands.literal("add")
                         .then(Commands.argument("entities", EntityArgument.entities())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer())
+                                .then(Commands.argument("amount", IntegerArgument.integer())
                                         .executes(source -> executeAddEntityTemp(source.getSource(),
                                                                                  EntityArgument.getEntities(source, "entities"),
-                                                                                 IntegerArgumentType.getInteger(source, "amount"),
+                                                                                 IntegerArgument.getInteger(source, "amount"),
                                                                                  Temperature.Trait.BODY)
                                         )
                                 )
@@ -106,8 +106,8 @@ public class TempCommand extends BaseCommand
                                 )
                                 .then(Commands.argument("dimension", DimensionArgument.dimension())
                                               .executes(source -> executeGetWorldTemp(
-                                                      source.getSource(), IntegerArgumentType.getInteger(source, "x"),
-                                                      IntegerArgumentType.getInteger(source, "y"), IntegerArgumentType.getInteger(source, "z"),
+                                                      source.getSource(), IntegerArgument.getInteger(source, "x"),
+                                                      IntegerArgument.getInteger(source, "y"), IntegerArgument.getInteger(source, "z"),
                                                       DimensionArgument.getDimension(source, "dimension"))
                                               )
                                 )
@@ -141,21 +141,21 @@ public class TempCommand extends BaseCommand
                                 /* Attribute modifier */
                                 .then(Commands.argument("operation", NicerEnumArgument.enumArgument(AttributeModifier.Operation.class))
                                               .then(Commands.argument("type", TempAttributeTraitArgument.attribute())
-                                                            .then(Commands.argument("amount", DoubleArgumentType.doubleArg())
-                                                                          .then(Commands.argument("permanent", BoolArgumentType.bool())
+                                                            .then(Commands.argument("amount", DoubleArgument.doubleArg())
+                                                                          .then(Commands.argument("permanent", BooleanArgument.bool())
                                                                                         .executes(source -> executeModifyEntityTemp(
                                                                                                 source.getSource(), EntityArgument.getEntities(source, "entities"),
                                                                                                 TempAttributeTraitArgument.getAttribute(source, "type"),
-                                                                                                DoubleArgumentType.getDouble(source, "amount"),
+                                                                                                DoubleArgument.getDouble(source, "amount"),
                                                                                                 NicerEnumArgument.getEnum(source, "operation", AttributeModifier.Operation.class),
-                                                                                                BoolArgumentType.getBool(source, "permanent"))
+                                                                                                BooleanArgument.getBool(source, "permanent"))
                                                                                         )
                                                                           )
                                                                           /* Default to non-permanent if not specified */
                                                                           .executes(source -> executeModifyEntityTemp(
                                                                                   source.getSource(), EntityArgument.getEntities(source, "entities"),
                                                                                   TempAttributeTraitArgument.getAttribute(source, "type"),
-                                                                                  DoubleArgumentType.getDouble(source, "amount"),
+                                                                                  DoubleArgument.getDouble(source, "amount"),
                                                                                   NicerEnumArgument.getEnum(source, "operation", AttributeModifier.Operation.class),
                                                                                   false)
                                                                           )
@@ -165,19 +165,19 @@ public class TempCommand extends BaseCommand
                                 /* Set attribute to static value */
                                 .then(Commands.literal("set")
                                               .then(Commands.argument("type", TempAttributeTraitArgument.attribute())
-                                                            .then(Commands.argument("amount", DoubleArgumentType.doubleArg())
-                                                                          .then(Commands.argument("permanent", BoolArgumentType.bool())
+                                                            .then(Commands.argument("amount", DoubleArgument.doubleArg())
+                                                                          .then(Commands.argument("permanent", BooleanArgument.bool())
                                                                                           .executes(source -> executeModifyEntityTemp(
                                                                                                   source.getSource(), EntityArgument.getEntities(source, "entities"),
                                                                                                   TempAttributeTraitArgument.getAttribute(source, "type"),
-                                                                                                  DoubleArgumentType.getDouble(source, "amount"),
-                                                                                                  null, BoolArgumentType.getBool(source, "permanent"))
+                                                                                                  DoubleArgument.getDouble(source, "amount"),
+                                                                                                  null, BooleanArgument.getBool(source, "permanent"))
                                                                                           )
                                                                           )
                                                                           .executes(source -> executeModifyEntityTemp(
                                                                                   source.getSource(), EntityArgument.getEntities(source, "entities"),
                                                                                   TempAttributeTraitArgument.getAttribute(source, "type"),
-                                                                                  DoubleArgumentType.getDouble(source, "amount"),
+                                                                                  DoubleArgument.getDouble(source, "amount"),
                                                                                   null, false)
                                                                           )
                                                             )
@@ -193,7 +193,7 @@ public class TempCommand extends BaseCommand
                                                                                 .executes(this::executeAddModifier)
                                                                                 .then(Commands.literal("infinite")
                                                                                               .executes(this::executeAddModifier)
-                                                                                              .then(Commands.argument("tickRate", IntegerArgumentType.integer(1, Integer.MAX_VALUE))
+                                                                                              .then(Commands.argument("tickRate", IntegerArgument.integer(1, Integer.MAX_VALUE))
                                                                                                             .executes(this::executeAddModifier)
                                                                                                             .then(Commands.argument("nbt", NbtTagArgument.nbtTag())
                                                                                                                           .executes(this::executeAddModifier)
@@ -203,7 +203,7 @@ public class TempCommand extends BaseCommand
                                                                                                                                                       .executes(this::executeAddModifier)
                                                                                                                                                       .then(Commands.argument("match", TempModifierArgument.modifier())
                                                                                                                                                                       .executes(this::executeAddModifier)
-                                                                                                                                                                      .then(Commands.argument("max", IntegerArgumentType.integer(1, Integer.MAX_VALUE))
+                                                                                                                                                                      .then(Commands.argument("max", IntegerArgument.integer(1, Integer.MAX_VALUE))
                                                                                                                                                                                   .executes(this::executeAddModifier)
                                                                                                                                                                       )
                                                                                                                                                       )
@@ -214,9 +214,9 @@ public class TempCommand extends BaseCommand
                                                                                                             .executes(this::executeAddModifier)
                                                                                               )
                                                                                 )
-                                                                                .then(Commands.argument("duration", IntegerArgumentType.integer(0, Integer.MAX_VALUE))
+                                                                                .then(Commands.argument("duration", IntegerArgument.integer(0, Integer.MAX_VALUE))
                                                                                               .executes(this::executeAddModifier)
-                                                                                              .then(Commands.argument("tickRate", IntegerArgumentType.integer(1, Integer.MAX_VALUE))
+                                                                                              .then(Commands.argument("tickRate", IntegerArgument.integer(1, Integer.MAX_VALUE))
                                                                                                             .executes(this::executeAddModifier)
                                                                                                             .then(Commands.argument("nbt", NbtTagArgument.nbtTag())
                                                                                                                           .executes(this::executeAddModifier)
@@ -226,7 +226,7 @@ public class TempCommand extends BaseCommand
                                                                                                                                                       .executes(this::executeAddModifier)
                                                                                                                                                       .then(Commands.argument("match", TempModifierArgument.modifier())
                                                                                                                                                                     .executes(this::executeAddModifier)
-                                                                                                                                                                    .then(Commands.argument("max", IntegerArgumentType.integer(1, Integer.MAX_VALUE))
+                                                                                                                                                                    .then(Commands.argument("max", IntegerArgument.integer(1, Integer.MAX_VALUE))
                                                                                                                                                                                   .executes(this::executeAddModifier)
                                                                                                                                                                     )
                                                                                                                                                       )
@@ -247,7 +247,7 @@ public class TempCommand extends BaseCommand
                                                     .then(Commands.argument("trait", TempModifierTraitArgument.modifier())
                                                                   .then(Commands.argument("modifier", TempModifierArgument.modifier())
                                                                                 .executes(this::executeRemoveModifier)
-                                                                                .then(Commands.argument("count", IntegerArgumentType.integer(1, Integer.MAX_VALUE))
+                                                                                .then(Commands.argument("count", IntegerArgument.integer(1, Integer.MAX_VALUE))
                                                                                               .executes(this::executeRemoveModifier)
                                                                                 )
                                                                   )
@@ -401,13 +401,13 @@ public class TempCommand extends BaseCommand
         }, List.of());
         Temperature.Trait trait = readArgumentOrDefault(context, "trait", TempModifierTraitArgument::getModifier, Temperature.Trait.BODY);
         Identifier modifierId = readArgumentOrDefault(context, "modifier", TempModifierArgument::getModifier, null);
-        int duration = readArgumentOrDefault(context, "duration", IntegerArgumentType::getInteger, -1);
-        int tickRate = readArgumentOrDefault(context, "tickRate", IntegerArgumentType::getInteger, 1);
+        int duration = readArgumentOrDefault(context, "duration", IntegerArgument::getInteger, -1);
+        int tickRate = readArgumentOrDefault(context, "tickRate", IntegerArgument::getInteger, 1);
         CompoundTag nbt = (CompoundTag) readArgumentOrDefault(context, "nbt", NbtTagArgument::getNbtTag, new CompoundTag());
         Mode mode = readArgumentOrDefault(context, "mode", Mode.class, Mode.ADD_AFTER);
         Order order = readArgumentOrDefault(context, "order", Order.class, Order.LAST);
         Identifier otherId = readArgumentOrDefault(context, "match", Identifier.class, null);
-        int maxCount = readArgumentOrDefault(context, "maxCount", IntegerArgumentType::getInteger, 1);
+        int maxCount = readArgumentOrDefault(context, "maxCount", IntegerArgument::getInteger, 1);
 
         return executeAddModifier(context, entities, trait, modifierId, duration, tickRate, nbt, mode, order, otherId, maxCount);
     }
@@ -453,7 +453,7 @@ public class TempCommand extends BaseCommand
         }, List.of());
         Temperature.Trait trait = readArgumentOrDefault(context, "trait", TempModifierTraitArgument::getModifier, Temperature.Trait.BODY);
         Identifier modifierId = readArgumentOrDefault(context, "modifier", TempModifierArgument::getModifier, null);
-        int count = readArgumentOrDefault(context, "count", IntegerArgumentType::getInteger, Integer.MAX_VALUE);
+        int count = readArgumentOrDefault(context, "count", IntegerArgument::getInteger, Integer.MAX_VALUE);
 
         return executeRemoveModifier(context, entities, trait, modifierId, count);
     }

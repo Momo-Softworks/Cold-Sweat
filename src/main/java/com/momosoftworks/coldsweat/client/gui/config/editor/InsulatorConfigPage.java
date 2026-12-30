@@ -139,11 +139,11 @@ public class InsulatorConfigPage extends AbstractElementConfigPage<InsulatorData
         Button typeButton = new Button(3, 3, 18, 18, typeId, button -> this.pickType(group), Supplier::get)
         {
             @Override
-            protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+            protected void extractContents(GuiGraphicsExtractor graphics)
             {
                 // Fit the button to the visible cells
                 this.setWidth(InsulationTooltipRenderer.renderCells(graphics, font, group.configured, group.cells, this.getX() + 3, this.getY() + 3, 12) + 6);
-                if (this.isHoveredOrFocused())
+                if (this.isHighlighted())
                 {   graphics.outline(this.getX() + 1, this.getY() + 1, this.width - 2, this.height - 2, 0xFFFFFFFF);
                 }
             }

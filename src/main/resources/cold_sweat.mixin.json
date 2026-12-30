@@ -23,6 +23,7 @@
     "MixinBlockUpdate$Server",
     "MixinCampfire",
     "MixinChameleonRidePlayer",
+    "MixinDispenserBlock",
     "MixinEntityMove",
     "MixinFreezingWater",
     "MixinFreezingWater$IceMelt",

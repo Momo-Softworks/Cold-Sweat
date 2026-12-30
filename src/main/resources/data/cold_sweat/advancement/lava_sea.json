@@ -19,18 +19,18 @@
     "near_lava": {
       "trigger": "cold_sweat:block_affects_temperature",
       "conditions": {
-        "player": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-              "minecraft:location": {
-                "dimension": "minecraft:the_nether"
-              }
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:location": {
+              "dimension": "minecraft:the_nether"
             }
           }
-        ],
-        "total_effect": {"min": 6},
+        },
+        "total_effect": {
+          "min": 6
+        },
         "block": {
           "blocks": [
             "minecraft:lava"

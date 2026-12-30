@@ -1,5 +1,7 @@
 package com.momosoftworks.coldsweat.core.advancement.trigger;
 
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.advancements.predicates.*;
@@ -22,10 +24,10 @@ public class ArmorInsulatedTrigger extends SimpleCriterionTrigger<ArmorInsulated
     {   this.trigger(player, triggerInstance -> triggerInstance.matches(armorStack, insulatorStack));
     }
 
-    public record Instance(Optional<ContextAwarePredicate> player, List<ItemPredicate> armorPredicates, List<ItemPredicate> insulatorPredicates) implements SimpleInstance
+    public record Instance(Optional<Holder<LootItemCondition>> player, List<ItemPredicate> armorPredicates, List<ItemPredicate> insulatorPredicates) implements SimpleInstance
     {
         public static final Codec<Instance> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ContextAwarePredicate.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+            LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
             ItemPredicate.CODEC.listOf().optionalFieldOf("armor_item", List.of()).forGetter(Instance::armorPredicates),
             ItemPredicate.CODEC.listOf().optionalFieldOf("insulation_item", List.of()).forGetter(Instance::insulatorPredicates)
         ).apply(instance, Instance::new));

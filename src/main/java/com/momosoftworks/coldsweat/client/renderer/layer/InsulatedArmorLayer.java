@@ -119,7 +119,7 @@ public class InsulatedArmorLayer<S extends HumanoidRenderState, M extends Humano
                                           Identifier armorResource, float red, float green, float blue, float alpha)
     {
         collector.order(RENDER_ORDER)
-                 .submitModel(model, state, poseStack, RenderTypes.armorTranslucent(armorResource), light, OverlayTexture.NO_OVERLAY,
-                              ARGB.colorFromFloat(alpha, red, green, blue), null, state.outlineColor, null);
+                 .submitModel(model, state, poseStack, RenderTypes.wolfArmorCracks(armorResource), light, OverlayTexture.NO_OVERLAY,
+                              ARGB.colorFromFloat(alpha, red, green, blue), null, state.outlineColor);
     }
 }
