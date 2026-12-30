@@ -290,7 +290,7 @@
   "cold_sweat.config.move_body_icon.name":          "Dynamic Temp. Icon",
   "cold_sweat.config.config_button_pos.name":       "Reposition Config Button...",
   "cold_sweat.config.grace_period.name":            "Grace Period",
-  "cold_sweat.config.grace_period.join_or_respawn": "On Join or Respawn",
+  "cold_sweat.config.grace_period.join_or_respawn": "On Join/Respawn",
   "cold_sweat.config.grace_period.join":            "On Join",
   "cold_sweat.config.grace_period_length.name":     "Grace Length",
   "cold_sweat.config.show_grace.name":              "Show Grace Effect",
