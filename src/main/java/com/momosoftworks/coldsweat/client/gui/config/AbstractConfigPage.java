@@ -849,7 +849,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             graphics.enableScissor(0, this.isStacked() ? viewTop : 0, this.width, this.getViewBottom());
             graphics.text(this.font, title, columnX - 25, contentTop - 20 - stackedScroll, ClientOnlyHelper.legacyTextColor(0xFFFFFF), true);
-            graphics.blit(GuiPipeline.TEXTURED, DIVIDER_TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 0, 0, 1, 154, 1, 154);
+            graphics.blit(GuiPipeline.TEXTURED, DIVIDER_TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 0, 0, 1, this.getContentBottom(side) - contentTop + 8, 1, 154, 1, 154);
             graphics.disableScissor();
         }
 
