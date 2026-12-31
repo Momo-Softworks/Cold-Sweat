@@ -30,7 +30,7 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
         // Java block temps are 0, as their temperature is defined in code
         IFormattableTextComponent summary = data.temperature().isConstant() && data.temperature().constantSign() != 0
                                    ? new StringTextComponent(AbstractElementConfigPage.formatNumber(data.temperature().get(CSMath.mapOf())) + " ").append(data.units().getFormattedName())
-                                   : new TranslationTextComponent("cold_sweat.config.block_temp.varies");
+                                   : new TranslationTextComponent("cold_sweat.config.entries.varies");
         if (!Double.isInfinite(data.range()))
         {   summary.append(" \u2022 ").append(new TranslationTextComponent("cold_sweat.config.block_temp.range.summary", AbstractElementConfigPage.formatNumber(data.range())));
         }
