@@ -511,7 +511,19 @@ public abstract class AbstractConfigPage extends Screen
     protected Button createExpandButton(ConfigTextBox textBox, int y)
     {
         return new ImageButton(0, y, EXPAND_BUTTON_WIDTH, 20, 60, 168, 20, TEXTURE, 256, 256, button -> this.minecraft.pushGuiLayer(new ExpandedTextScreen(textBox)),
-                               Component.translatable("cold_sweat.config.editor.expand"));
+                               Component.translatable("cold_sweat.config.editor.expand"))
+        {
+            // There is no texture for inactive buttons, so the normal one is darkened
+            @Override
+            public void renderButton(PoseStack poseStack, int mouseX, int mouseY, float partialTick)
+            {
+                GuiGraphics graphics = new GuiGraphics(poseStack);
+                float brightness = this.isActive() ? 1 : 0.5f;
+                graphics.setColor(brightness, brightness, brightness, 1);
+                graphics.blit(TEXTURE, this.x, this.y, 60, this.isActive() && this.isHoveredOrFocused() ? 188 : 168, this.width, this.height);
+                graphics.setColor(1, 1, 1, 1);
+            }
+        };
     }
 
     protected ConfigTextBox createTextBox(Component label, String value, int width, Predicate<String> onEdited)
