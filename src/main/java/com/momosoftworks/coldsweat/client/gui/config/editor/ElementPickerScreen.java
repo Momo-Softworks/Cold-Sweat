@@ -1,8 +1,10 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
+import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import net.minecraft.client.input.MouseButtonEvent;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigScrollbar;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,13 +29,13 @@ import java.util.function.Consumer;
  */
 public class ElementPickerScreen<E> extends Screen
 {
-    private static final int SLOT_SIZE = 18;
+    private static final int SLOT_SIZE = 20;
     private static final int MAX_COLUMNS = 16;
     private static final int LIST_COLUMNS = 2;
-    private static final int LIST_ROW_HEIGHT = 20;
+    private static final int LIST_ROW_HEIGHT = 22;
     private static final int MAX_LIST_COLUMN_WIDTH = 180;
-    private static final int GRID_TOP = 58;
-    private static final int SCROLLBAR_WIDTH = 6;
+    private static final int GRID_TOP = 60;
+    private static final int PADDING = 4;
 
     private final Screen parentScreen;
     private final Registry<E> registry;
@@ -100,7 +102,7 @@ public class ElementPickerScreen<E> extends Screen
     {   return (this.width - this.getColumns() * this.getSlotWidth()) / 2;
     }
     private int getScrollbarX()
-    {   return this.getGridX() + this.getColumns() * this.getSlotWidth() + 4;
+    {   return this.getGridX() + this.getColumns() * this.getSlotWidth() + PADDING + 3;
     }
     private int getMaxScroll()
     {   return Math.max(0, CSMath.ceil((double) results.size() / this.getColumns()) - this.getVisibleRows());
@@ -130,7 +132,7 @@ public class ElementPickerScreen<E> extends Screen
         int gridX = this.getGridX();
         int slotWidth = this.getSlotWidth();
         int slotHeight = this.getSlotHeight();
-        graphics.fill(gridX - 2, GRID_TOP - 2, gridX + columns * slotWidth + 2, GRID_TOP + rows * slotHeight + 2, 0x80000000);
+        ConfigPanel.render(graphics, gridX - PADDING, GRID_TOP - PADDING, columns * slotWidth + PADDING * 2, rows * slotHeight + PADDING * 2);
 
         E hovered = this.getElementAt(mouseX, mouseY);
         int firstIndex = scrollRow * columns;
@@ -139,9 +141,7 @@ public class ElementPickerScreen<E> extends Screen
             E element = results.get(firstIndex + i);
             int x = gridX + i % columns * slotWidth;
             int y = GRID_TOP + i / columns * slotHeight;
-            if (element == hovered)
-            {   graphics.fill(x, y, x + slotWidth, y + slotHeight, renderer.showsNames() ? 0x40FFFFFF : 0x80FFFFFF);
-            }
+            ConfigPanel.render(graphics, element == hovered ? ConfigPanel.Background.HOVERED_ENTRY : ConfigPanel.Background.ENTRY, x + 1, y + 1, slotWidth - 2, slotHeight - 2);
             int iconOffset = (slotHeight - 16) / 2;
             renderer.render(graphics, element, x + iconOffset, y + iconOffset);
             if (renderer.showsNames())
@@ -156,8 +156,8 @@ public class ElementPickerScreen<E> extends Screen
             int barHeight = this.getScrollbarHeight();
             int barX = this.getScrollbarX();
             int barY = GRID_TOP + (height - barHeight) * scrollRow / this.getMaxScroll();
-            graphics.fill(barX, GRID_TOP, barX + SCROLLBAR_WIDTH, GRID_TOP + height, 0x80000000);
-            graphics.fill(barX, barY, barX + SCROLLBAR_WIDTH, barY + barHeight, draggingScrollbar ? 0xFFFFFFFF : 0xFFA0A0A0);
+            boolean highlighted = draggingScrollbar || ConfigScrollbar.isMouseOverHandle(mouseX, mouseY, barX, barY, barHeight);
+            ConfigScrollbar.render(graphics, barX, GRID_TOP, height, barY, barHeight, highlighted);
         }
 
         if (hovered != null)
@@ -183,7 +183,7 @@ public class ElementPickerScreen<E> extends Screen
 
     private int getScrollbarHeight()
     {   int rows = this.getVisibleRows();
-        return Math.max(12, rows * this.getSlotHeight() * rows / (rows + this.getMaxScroll()));
+        return ConfigScrollbar.getHandleHeight(12, rows * this.getSlotHeight(), (rows + this.getMaxScroll()) * this.getSlotHeight());
     }
 
     private void dragScrollbar(double mouseY)
@@ -203,7 +203,7 @@ public class ElementPickerScreen<E> extends Screen
                 this.onClose();
                 return true;
             }
-            if (this.getMaxScroll() > 0 && event.x() >= this.getScrollbarX() && event.x() < this.getScrollbarX() + SCROLLBAR_WIDTH
+            if (this.getMaxScroll() > 0 && event.x() >= this.getScrollbarX() && event.x() < this.getScrollbarX() + ConfigScrollbar.WIDTH
             && event.y() >= GRID_TOP && event.y() < GRID_TOP + this.getVisibleRows() * this.getSlotHeight())
             {   this.draggingScrollbar = true;
                 this.dragScrollbar(event.y());
