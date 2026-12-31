@@ -31,7 +31,7 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.ITextProperties;
 import net.minecraft.util.text.IFormattableTextComponent;
 import net.minecraft.util.IReorderingProcessor;
-import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraft.util.registry.Registry;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -284,7 +284,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     private Row<T, E> createRow(ConfigEntry<T> entry)
     {
         T data = entry.data();
-        IForgeRegistry<E> elementRegistry = registry.elementRegistry();
+        Registry<E> elementRegistry = registry.elementRegistry();
         List<ITextComponent> names = new ArrayList<>();
         registry.<E>getElements(data).forEach(element -> names.add(renderer.getName(element, elementRegistry)),
                                               element -> names.add(new StringTextComponent("!").append(renderer.getName(element, elementRegistry))));

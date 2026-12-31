@@ -29,7 +29,7 @@ public class RegistryHelper
 
     @Nullable
     public static <T> Registry<T> getRegistry(RegistryKey<Registry<T>> registry)
-    {   return CSMath.getIfNotNull(getDynamicRegistries(), access -> access.registryOrThrow(registry), null);
+    {   return CSMath.getIfNotNull(getDynamicRegistries(), access -> ConfigHelper.getRegistry(registry, access), null);
     }
 
     @Mod.EventBusSubscriber

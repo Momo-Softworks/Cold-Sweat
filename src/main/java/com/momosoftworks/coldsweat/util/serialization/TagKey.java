@@ -17,22 +17,22 @@ import java.util.Objects;
  */
 public final class TagKey<T> implements ITag.INamedTag<T>
 {
-    private final RegistryKey<Registry<T>> registry;
+    private final RegistryKey<? extends Registry<T>> registry;
     private final ResourceLocation location;
 
-    private TagKey(RegistryKey<Registry<T>> registry, ResourceLocation location)
+    private TagKey(RegistryKey<? extends Registry<T>> registry, ResourceLocation location)
     {   this.registry = registry;
         this.location = location;
     }
 
-    public static <T> TagKey<T> create(RegistryKey<Registry<T>> registry, ResourceLocation location)
+    public static <T> TagKey<T> create(RegistryKey<? extends Registry<T>> registry, ResourceLocation location)
     {   return new TagKey<>(registry, location);
     }
 
     /**
      * @return The ID of any tag in the given registry
      */
-    public static <T> ResourceLocation getLocation(RegistryKey<Registry<T>> registry, ITag<T> tag)
+    public static <T> ResourceLocation getLocation(RegistryKey<? extends Registry<T>> registry, ITag<T> tag)
     {   return tag instanceof INamedTag ? ((INamedTag<T>) tag).getName() : ConfigHelper.getTagsForRegistry(registry).getIdOrThrow(tag);
     }
 

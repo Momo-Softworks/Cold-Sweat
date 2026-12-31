@@ -35,14 +35,11 @@ import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
 import net.minecraft.client.gui.DialogTexts;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.IFormattableTextComponent;
-import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.Registry;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.TagKey;
 import net.minecraft.tags.ITag;
-
-import net.minecraftforge.registries.IForgeRegistry;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -66,7 +63,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
 
     private final AbstractConfigListPage<T, E> parentPage;
     private final RegistryHolder<T> registry;
-    private final IForgeRegistry<E> elementRegistry;
+    private final Registry<E> elementRegistry;
     @Nullable
     private final ConfigEntry<T> entry;
     // Entries with multiple requirements can't be represented by a single list of elements
@@ -116,6 +113,13 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
      */
     protected boolean usesFirstMatch()
     {   return false;
+    }
+
+    /**
+     * @return Whether the other entry could be used instead of this one, if they are for the same item or block
+     */
+    protected boolean canOverride(T other)
+    {   return true;
     }
 
     /**
@@ -248,6 +252,8 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
         Button addElementButton = new Button(0, 0, 150, 20, new TranslationTextComponent("cold_sweat.config.editor.add_" + this.getElementName()), button -> this.pickElement(element -> targets.add(new Target<>(Either.right(element), elementRegistry, false))));
         this.addElement("add_element", Side.RIGHT, addElementButton.getHeight(), true, Arrays.asList(addElementButton)).onResize(addElementButton::setWidth);
 
+        // Some things don't have tags, like biomes
+        if (ConfigHelper.getTagsForRegistry(elementRegistry.key()) == null) return;
         this.addButton("add_tag", Side.RIGHT, () -> new TranslationTextComponent("cold_sweat.config.editor.add_tag"), button ->
         {
             targets.add(new Target<>());
@@ -308,7 +314,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
     private void pickElement(Consumer<E> onPicked)
     {
         // Air can't be selected
-        List<E> options = elementRegistry.getValues().stream().filter(element -> element != registry.elementRegistry().getValue(new ResourceLocation("air")))
+        List<E> options = elementRegistry.stream().filter(element -> !new ResourceLocation("air").equals(elementRegistry.getKey(element)))
                                                     .filter(element -> !(element instanceof Block && ((Block) element).defaultBlockState().isAir())).collect(Collectors.toList());
         this.minecraft.setScreen(new ElementPickerScreen<>(this, new TranslationTextComponent("cold_sweat.config.editor.pick_" + this.getElementName()),
                                                            elementRegistry, options, parentPage.renderer, onPicked));
@@ -332,7 +338,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
         return elements;
     }
 
-    private void updatePreview()
+    protected void updatePreview()
     {
         this.previewElements = RegistryHelper.mapTaggableList(this.getTargets()).stream().filter(Objects::nonNull).collect(Collectors.toList());
         if (!this.usesFirstMatch()) return;
@@ -350,7 +356,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
         if (data.source() == ConfigData.Source.TOML || data.source() == ConfigData.Source.CODE && data.sourceId().startsWith("java/")) return false;
         // The entry being edited will be replaced
         if (entry != null && data.source() == entry.data().source() && data.sourceId().equals(entry.data().sourceId())) return false;
-        return other.loaded().map(loaded -> !Collections.disjoint(previewElements, RegistryHelper.mapTaggableList(registry.<E>getElements(loaded)))).orElse(false);
+        return other.loaded().filter(this::canOverride).map(loaded -> !Collections.disjoint(previewElements, RegistryHelper.mapTaggableList(registry.<E>getElements(loaded)))).orElse(false);
     }
 
     /**
@@ -395,8 +401,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
     {
         ResourceLocation id = ResourceLocation.tryParse(target.tag.replaceFirst("^!?#?", ""));
         if (id == null) return null;
-        RegistryKey<Registry<E>> registryKey = RegistryKey.createRegistryKey(elementRegistry.getRegistryName());
-        return ConfigHelper.getTagsForRegistry(registryKey).getTag(id) != null || target.tag.equals(target.originalTag) ? TagKey.create(registryKey, id) : null;
+        return ConfigHelper.getTagsForRegistry(elementRegistry.key()).getTag(id) != null || target.tag.equals(target.originalTag) ? TagKey.create(elementRegistry.key(), id) : null;
     }
 
     /**
@@ -421,6 +426,15 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
             Optional<ValueGetter<N>> parsed = codec.parse(JsonOps.INSTANCE, json).result();
             // Integers can't have decimals
             return parsed.isPresent() && (isFormula || parsed.get().get(CSMath.mapOf()).doubleValue() == json.getAsDouble()) && onEdited.test(parsed.get());
+        });
+    }
+
+    protected <N extends Number> void addNumberInput(String id, String translationKey, N value, Codec<N> codec, int width, Predicate<N> onEdited)
+    {
+        this.addValidatedInput(id, translationKey, formatNumber(value.doubleValue()), width, true, text ->
+        {
+            Optional<N> parsed = codec.parse(JsonOps.INSTANCE, new JsonPrimitive(parseNumber(text))).result();
+            return parsed.isPresent() && onEdited.test(parsed.get());
         });
     }
 
@@ -513,9 +527,9 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
         private E element;
         private final boolean excluded;
 
-        Target(Either<ITag<E>, E> element, IForgeRegistry<E> registry, boolean excluded)
+        Target(Either<ITag<E>, E> element, Registry<E> registry, boolean excluded)
         {
-            this.originalTag = element.left().map(tag -> (excluded ? "!#" : "#") + TagKey.getLocation(registry, tag)).orElse(null);
+            this.originalTag = element.left().map(tag -> (excluded ? "!#" : "#") + TagKey.getLocation(registry.key(), tag)).orElse(null);
             this.tag = originalTag;
             this.element = element.right().orElse(null);
             this.excluded = excluded;

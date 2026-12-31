@@ -20,6 +20,7 @@ import com.momosoftworks.coldsweat.data.codec.configuration.RegistryModifierData
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData.Source;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.nbt.CompoundNBT;
@@ -29,7 +30,6 @@ import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
 import com.momosoftworks.coldsweat.util.serialization.TagKey;
 import net.minecraft.tags.ITag;
-import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import javax.annotation.Nullable;
@@ -58,7 +58,7 @@ public class RegistryHolder<V extends ConfigData>
     private Supplier<List<TomlSource<V>>> tomlSources = Arrays::asList;
     private Consumer<List<ConfigEntry<V>>> loadListener = entries -> {};
 
-    private IForgeRegistry<?> elementRegistry = null;
+    private RegistryKey<? extends Registry<?>> elementRegistry = null;
     private Function<V, ? extends NegatableList<?>> elementGetter = null;
 
     public RegistryHolder(RegistryKey<Registry<V>> key, Codec<V> codec, Class<V> type)
@@ -80,7 +80,7 @@ public class RegistryHolder<V extends ConfigData>
      * Allows values of this registry to be bound to elements from the given registry (i.e. configs for blocks/items)<br>
      * See {@link ModRegistries#INSULATOR_DATA}
      */
-    public <E extends IForgeRegistryEntry<E>> RegistryHolder<V> withElements(IForgeRegistry<E> registry, Function<V, NegatableList<Either<ITag<E>, E>>> getter)
+    public <E> RegistryHolder<V> withElements(RegistryKey<Registry<E>> registry, Function<V, NegatableList<Either<ITag<E>, E>>> getter)
     {   this.elementRegistry = registry;
         this.elementGetter = getter;
         return this;
@@ -338,8 +338,11 @@ public class RegistryHolder<V extends ConfigData>
         }
     }
 
-    public <E extends IForgeRegistryEntry<E>> IForgeRegistry<E> elementRegistry()
-    {   return (IForgeRegistry<E>) elementRegistry;
+    /**
+     * @return The registry that the entries' elements are in. Requires a world to be loaded
+     */
+    public <E> Registry<E> elementRegistry()
+    {   return RegistryHelper.getRegistry((RegistryKey<Registry<E>>) elementRegistry);
     }
 
     /**

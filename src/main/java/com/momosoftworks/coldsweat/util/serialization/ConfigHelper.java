@@ -138,7 +138,7 @@ public class ConfigHelper
     }
 
     // Structures aren't in the dynamic registries
-    private static <T> Registry<T> getRegistry(RegistryKey<Registry<T>> key, DynamicRegistries registryAccess)
+    static <T> Registry<T> getRegistry(RegistryKey<Registry<T>> key, DynamicRegistries registryAccess)
     {   return registryAccess.registry(key).map(registry -> (Registry<T>) registry).orElseGet(() -> (Registry<T>) Registry.REGISTRY.get(key.location()));
     }
 
@@ -150,7 +150,7 @@ public class ConfigHelper
     {   return parseDynamicIds(registry, registryAccess, objects, error -> ColdSweat.LOGGER.error("Error parsing config: {}", error));
     }
 
-    public static <T> ITagCollection<T> getTagsForRegistry(RegistryKey<Registry<T>> registry)
+    public static <T> ITagCollection<T> getTagsForRegistry(RegistryKey<? extends Registry<T>> registry)
     {
         if (registry.equals(Registry.ITEM_REGISTRY))
         {   return ((ITagCollection<T>) ItemTags.getAllTags());

@@ -1,7 +1,8 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.stream.Collectors;
-import java.util.Arrays;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.util.text.StringTextComponent;
@@ -16,7 +17,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.DialogTexts;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.math.MathHelper;
-import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraft.util.registry.Registry;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -24,17 +25,20 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * A searchable grid of every element in a registry
+ * A searchable grid or list of every element in a registry
  */
 public class ElementPickerScreen<E extends IForgeRegistryEntry<E>> extends Screen
 {
     private static final int SLOT_SIZE = 18;
     private static final int MAX_COLUMNS = 16;
+    private static final int LIST_COLUMNS = 2;
+    private static final int LIST_ROW_HEIGHT = 20;
+    private static final int MAX_LIST_COLUMN_WIDTH = 180;
     private static final int GRID_TOP = 58;
     private static final int SCROLLBAR_WIDTH = 6;
 
     private final Screen parentScreen;
-    private final IForgeRegistry<E> registry;
+    private final Registry<E> registry;
     private final List<E> elements;
     private final ConfigElementRenderer<E> renderer;
     private final Consumer<E> onPicked;
@@ -44,15 +48,16 @@ public class ElementPickerScreen<E extends IForgeRegistryEntry<E>> extends Scree
     private int scrollRow = 0;
     private boolean draggingScrollbar = false;
 
-    public ElementPickerScreen(Screen parentScreen, ITextComponent title, IForgeRegistry<E> registry, List<E> elements, ConfigElementRenderer<E> renderer, Consumer<E> onPicked)
+    public ElementPickerScreen(Screen parentScreen, ITextComponent title, Registry<E> registry, List<E> elements, ConfigElementRenderer<E> renderer, Consumer<E> onPicked)
     {
         super(title);
         this.parentScreen = parentScreen;
         this.registry = registry;
-        this.elements = elements;
+        this.elements = renderer.showsNames() ? elements.stream().sorted(Comparator.comparing(element -> renderer.getName(element).getString(), String.CASE_INSENSITIVE_ORDER)).collect(Collectors.toList())
+                                              : elements;
         this.renderer = renderer;
         this.onPicked = onPicked;
-        this.results = elements;
+        this.results = this.elements;
     }
 
     @Override
@@ -78,17 +83,23 @@ public class ElementPickerScreen<E extends IForgeRegistryEntry<E>> extends Scree
         this.setScroll(0);
     }
 
+    private int getSlotWidth()
+    {   return renderer.showsNames() ? Math.min(MAX_LIST_COLUMN_WIDTH, (this.width - 40) / LIST_COLUMNS) : SLOT_SIZE;
+    }
+    private int getSlotHeight()
+    {   return renderer.showsNames() ? LIST_ROW_HEIGHT : SLOT_SIZE;
+    }
     private int getColumns()
-    {   return Math.max(1, Math.min(MAX_COLUMNS, (this.width - 40) / SLOT_SIZE));
+    {   return renderer.showsNames() ? LIST_COLUMNS : Math.max(1, Math.min(MAX_COLUMNS, (this.width - 40) / SLOT_SIZE));
     }
     private int getVisibleRows()
-    {   return Math.max(1, (this.height - ConfigScreen.BOTTOM_BUTTON_Y_OFFSET - 8 - GRID_TOP) / SLOT_SIZE);
+    {   return Math.max(1, (this.height - ConfigScreen.BOTTOM_BUTTON_Y_OFFSET - 8 - GRID_TOP) / this.getSlotHeight());
     }
     private int getGridX()
-    {   return (this.width - this.getColumns() * SLOT_SIZE) / 2;
+    {   return (this.width - this.getColumns() * this.getSlotWidth()) / 2;
     }
     private int getScrollbarX()
-    {   return this.getGridX() + this.getColumns() * SLOT_SIZE + 4;
+    {   return this.getGridX() + this.getColumns() * this.getSlotWidth() + 4;
     }
     private int getMaxScroll()
     {   return Math.max(0, CSMath.ceil((double) results.size() / this.getColumns()) - this.getVisibleRows());
@@ -100,8 +111,8 @@ public class ElementPickerScreen<E extends IForgeRegistryEntry<E>> extends Scree
     @Nullable
     private E getElementAt(double mouseX, double mouseY)
     {
-        int column = MathHelper.floor((mouseX - this.getGridX()) / SLOT_SIZE);
-        int row = MathHelper.floor((mouseY - GRID_TOP) / SLOT_SIZE);
+        int column = MathHelper.floor((mouseX - this.getGridX()) / this.getSlotWidth());
+        int row = MathHelper.floor((mouseY - GRID_TOP) / this.getSlotHeight());
         if (column < 0 || column >= this.getColumns() || row < 0 || row >= this.getVisibleRows()) return null;
         int index = (row + scrollRow) * this.getColumns() + column;
         return index < results.size() ? results.get(index) : null;
@@ -117,25 +128,31 @@ public class ElementPickerScreen<E extends IForgeRegistryEntry<E>> extends Scree
         int columns = this.getColumns();
         int rows = this.getVisibleRows();
         int gridX = this.getGridX();
-        graphics.fill(gridX - 2, GRID_TOP - 2, gridX + columns * SLOT_SIZE + 2, GRID_TOP + rows * SLOT_SIZE + 2, 0x80000000);
+        int slotWidth = this.getSlotWidth();
+        int slotHeight = this.getSlotHeight();
+        graphics.fill(gridX - 2, GRID_TOP - 2, gridX + columns * slotWidth + 2, GRID_TOP + rows * slotHeight + 2, 0x80000000);
 
         E hovered = this.getElementAt(mouseX, mouseY);
         int firstIndex = scrollRow * columns;
         for (int i = 0; i < columns * rows && firstIndex + i < results.size(); i++)
         {
             E element = results.get(firstIndex + i);
-            int x = gridX + i % columns * SLOT_SIZE;
-            int y = GRID_TOP + i / columns * SLOT_SIZE;
+            int x = gridX + i % columns * slotWidth;
+            int y = GRID_TOP + i / columns * slotHeight;
             if (element == hovered)
-            {   graphics.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, 0x80FFFFFF);
+            {   graphics.fill(x, y, x + slotWidth, y + slotHeight, renderer.showsNames() ? 0x40FFFFFF : 0x80FFFFFF);
             }
-            renderer.render(graphics, element, x + 1, y + 1);
+            int iconOffset = (slotHeight - 16) / 2;
+            renderer.render(graphics, element, x + iconOffset, y + iconOffset);
+            if (renderer.showsNames())
+            {   graphics.drawString(font, this.getShortName(element), x + 24, y + (slotHeight - font.lineHeight) / 2 + 1, 0xFFFFFF);
+            }
         }
 
         // Scrollbar
         if (this.getMaxScroll() > 0)
         {
-            int height = rows * SLOT_SIZE;
+            int height = rows * slotHeight;
             int barHeight = this.getScrollbarHeight();
             int barX = this.getScrollbarX();
             int barY = GRID_TOP + (height - barHeight) * scrollRow / this.getMaxScroll();
@@ -146,20 +163,35 @@ public class ElementPickerScreen<E extends IForgeRegistryEntry<E>> extends Scree
         super.render(poseStack, mouseX, mouseY, partialTick);
 
         if (hovered != null)
-        {   graphics.renderTooltip(font, Arrays.asList(renderer.getName(hovered), new StringTextComponent(registry.getKey(hovered).toString()).withStyle(TextFormatting.DARK_GRAY)),
-                                   mouseX, mouseY);
+        {
+            List<ITextComponent> tooltip = new ArrayList<>();
+            ITextComponent name = renderer.getName(hovered);
+            // Names in the list don't need to be repeated unless they are cut off
+            if (!renderer.showsNames() || !this.getShortName(hovered).equals(name.getString()))
+            {   tooltip.add(name);
+            }
+            tooltip.add(new StringTextComponent(registry.getKey(hovered).toString()).withStyle(TextFormatting.GRAY));
+            graphics.renderTooltip(font, tooltip, mouseX, mouseY);
         }
+    }
+
+    // Cuts off names that don't fit in their column
+    private String getShortName(E element)
+    {
+        String name = renderer.getName(element).getString();
+        int width = this.getSlotWidth() - 28;
+        return font.width(name) <= width ? name : font.plainSubstrByWidth(name, width - font.width("...")) + "...";
     }
 
     private int getScrollbarHeight()
     {   int rows = this.getVisibleRows();
-        return Math.max(12, rows * SLOT_SIZE * rows / (rows + this.getMaxScroll()));
+        return Math.max(12, rows * this.getSlotHeight() * rows / (rows + this.getMaxScroll()));
     }
 
     private void dragScrollbar(double mouseY)
     {
         double halfBar = this.getScrollbarHeight() / 2.0;
-        this.setScroll((int) Math.round(CSMath.blend(0, this.getMaxScroll(), mouseY, GRID_TOP + halfBar, GRID_TOP + this.getVisibleRows() * SLOT_SIZE - halfBar)));
+        this.setScroll((int) Math.round(CSMath.blend(0, this.getMaxScroll(), mouseY, GRID_TOP + halfBar, GRID_TOP + this.getVisibleRows() * this.getSlotHeight() - halfBar)));
     }
 
     @Override
@@ -174,7 +206,7 @@ public class ElementPickerScreen<E extends IForgeRegistryEntry<E>> extends Scree
                 return true;
             }
             if (this.getMaxScroll() > 0 && mouseX >= this.getScrollbarX() && mouseX < this.getScrollbarX() + SCROLLBAR_WIDTH
-            && mouseY >= GRID_TOP && mouseY < GRID_TOP + this.getVisibleRows() * SLOT_SIZE)
+            && mouseY >= GRID_TOP && mouseY < GRID_TOP + this.getVisibleRows() * this.getSlotHeight())
             {   this.draggingScrollbar = true;
                 this.dragScrollbar(mouseY);
                 return true;
