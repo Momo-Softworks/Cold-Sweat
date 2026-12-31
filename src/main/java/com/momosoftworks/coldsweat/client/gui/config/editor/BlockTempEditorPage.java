@@ -32,7 +32,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData, Block>
+public class BlockTempEditorPage extends AbstractConfigEditorPage<BlockTempData, Block>
 {
     private static final Codec<ValueGetter<Double>> TEMPERATURE_CODEC = ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0);
     private static final BlockTempData DEFAULT = new BlockTempData(new NegatableList<>(), ValueGetter.constant(10.0), 7, Double.POSITIVE_INFINITY, true,
@@ -50,7 +50,7 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
     private boolean logarithmic;
     private final List<StateInput> states = new ArrayList<>();
 
-    public BlockTempConfigPage(AbstractConfigListPage<BlockTempData, Block> parentPage, @Nullable ConfigEntry<BlockTempData> entry, @Nullable BlockTempData data)
+    public BlockTempEditorPage(AbstractConfigListPage<BlockTempData, Block> parentPage, @Nullable ConfigEntry<BlockTempData> entry, @Nullable BlockTempData data)
     {
         super(parentPage, Component.translatable("cold_sweat.config.block_temp.title"), entry,
               data == null ? new NegatableList<>() : data.block().merge(BlockRequirement::blocks),
@@ -202,7 +202,7 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
     }
 
     private static String formatLimit(WorldTempRequirement limit)
-    {   return limit.temperature().map(AbstractElementConfigPage::formatNumber, variable -> variable);
+    {   return limit.temperature().map(AbstractConfigEditorPage::formatNumber, variable -> variable);
     }
 
     private static WorldTempRequirement parseLimit(String text, WorldTempRequirement noLimit)

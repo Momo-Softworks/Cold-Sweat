@@ -32,7 +32,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-public class InsulatorConfigPage extends AbstractElementConfigPage<InsulatorData, Item>
+public class InsulatorEditorPage extends AbstractConfigEditorPage<InsulatorData, Item>
 {
     private static final InsulatorData DEFAULT = new InsulatorData(new ItemRequirement(new NegatableList<>(), ItemRequirement.NONE.nbt()), Insulation.Slot.ITEM, Optional.empty(),
                                                                    List.of(new ConfiguredInsulation(new ResourceLocation(ColdSweat.MOD_ID, "neutral"), 1)));
@@ -42,7 +42,7 @@ public class InsulatorConfigPage extends AbstractElementConfigPage<InsulatorData
     private Optional<Integer> slots;
     private final List<InsulationGroup> insulation = new ArrayList<>();
 
-    public InsulatorConfigPage(AbstractConfigListPage<InsulatorData, Item> parentPage, @Nullable ConfigEntry<InsulatorData> entry, @Nullable InsulatorData data)
+    public InsulatorEditorPage(AbstractConfigListPage<InsulatorData, Item> parentPage, @Nullable ConfigEntry<InsulatorData> entry, @Nullable InsulatorData data)
     {
         super(parentPage, Component.translatable("cold_sweat.config.insulator.title"), entry,
               data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),

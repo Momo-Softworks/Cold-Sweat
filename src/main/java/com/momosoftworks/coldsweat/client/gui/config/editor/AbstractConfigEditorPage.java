@@ -53,7 +53,7 @@ import java.util.function.Predicate;
  * Edits a single config entry, with its options on the left and a preview of its items or blocks on the right.<br>
  * Changes are only applied when saved, so closing the screen discards them.
  */
-public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends AbstractConfigPage
+public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends AbstractConfigPage
 {
     private static final int PREVIEW_SCALE = 2;
     private static final int PREVIEW_SIZE = 16 * PREVIEW_SCALE + 8;
@@ -80,8 +80,8 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
     /**
      * @param entry The entry being edited, or null if it is new
      */
-    public AbstractElementConfigPage(AbstractConfigListPage<T, E> parentPage, Component title, @Nullable ConfigEntry<T> entry,
-                                     NegatableList<Either<TagKey<E>, E>> elements, boolean canEditElements)
+    public AbstractConfigEditorPage(AbstractConfigListPage<T, E> parentPage, Component title, @Nullable ConfigEntry<T> entry,
+                                    NegatableList<Either<TagKey<E>, E>> elements, boolean canEditElements)
     {
         super(parentPage, title);
         this.parentPage = parentPage;
