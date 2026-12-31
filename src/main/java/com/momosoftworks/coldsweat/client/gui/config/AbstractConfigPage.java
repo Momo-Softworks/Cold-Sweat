@@ -786,10 +786,10 @@ public abstract class AbstractConfigPage extends Screen
     {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        // Hide the mouse from widgets that are covered by suggestions
-        SuggestionList suggestions = this.getSuggestions();
-        boolean mouseOverSuggestions = suggestions != null && suggestions.isMouseOver(mouseX, mouseY);
-        if (mouseOverSuggestions) graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
+        // Hide the mouse from widgets that are covered by a dropdown
+        DropdownList dropdown = this.getDropdown();
+        boolean mouseOverDropdown = dropdown != null && dropdown.isMouseOver(mouseX, mouseY);
+        if (mouseOverDropdown) graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
         else super.extractRenderState(graphics);
         this.layoutElements();
 
@@ -804,7 +804,7 @@ public abstract class AbstractConfigPage extends Screen
         else graphics.centeredText(this.font, this.title, this.width / 2, TITLE_Y, ClientOnlyHelper.legacyTextColor(0xFFFFFF));
 
         // Hide the mouse from elements that are scrolled out of view
-        boolean mouseInView = this.isInView(mouseY) && !mouseOverSuggestions;
+        boolean mouseInView = this.isInView(mouseY) && !mouseOverDropdown;
         int sectionMouseX = mouseInView ? mouseX : -1;
         int sectionMouseY = mouseInView ? mouseY : -1;
         this.renderSection(graphics, sectionMouseX, sectionMouseY, Side.LEFT, this.leftSectionTitle());
@@ -815,13 +815,13 @@ public abstract class AbstractConfigPage extends Screen
         else graphics.extractWithoutMouse(() -> this.renderElements(graphics));
         graphics.disableScissor();
 
-        if (suggestions != null) suggestions.render(graphics, mouseX, mouseY);
+        if (dropdown != null) dropdown.render(graphics, mouseX, mouseY);
 
         // Render tooltip
         if (this.isDragging())
         {   MOUSE_STILL_TIMER = 0;
         }
-        if (MOUSE_STILL_TIMER < TOOLTIP_DELAY || !mouseInView || suggestions != null && suggestions.isOpen()) return;
+        if (MOUSE_STILL_TIMER < TOOLTIP_DELAY || !mouseInView || dropdown != null && dropdown.isOpen()) return;
 
         this.elements.values().stream().flatMap(List::stream).filter(element -> element.isMouseOver(mouseX, mouseY)).findFirst().ifPresent(element ->
         {
@@ -883,26 +883,30 @@ public abstract class AbstractConfigPage extends Screen
         return ConfigScrollbar.getHandleHeight(16, viewHeight, viewHeight + this.getMaxScroll(side));
     }
 
-    // The suggestions for the focused text box, unless it is scrolled out of view
+    // The dropdown of the focused widget, unless it is scrolled out of view
     @Nullable
-    private SuggestionList getSuggestions()
-    {   return this.getFocused() instanceof ConfigTextBox textBox && this.isInView(textBox.getY()) ? textBox.getSuggestions() : null;
+    private DropdownList getDropdown()
+    {
+        if (!(this.getFocused() instanceof AbstractWidget widget) || !this.isInView(widget.getY())) return null;
+        return widget instanceof ConfigTextBox textBox ? textBox.getSuggestions()
+             : widget instanceof ConfigDropdownButton<?> button ? button.getDropdown()
+             : null;
     }
 
     @Override
     public boolean keyPressed(KeyEvent event)
     {
-        // Close suggestions before the screen
-        SuggestionList suggestions = this.getSuggestions();
-        if (event.key() == InputConstants.KEY_ESCAPE && suggestions != null && suggestions.keyPressed(event.key())) return true;
+        // Close dropdowns before the screen
+        DropdownList dropdown = this.getDropdown();
+        if (event.key() == InputConstants.KEY_ESCAPE && dropdown != null && dropdown.keyPressed(event.key())) return true;
         return super.keyPressed(event);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
-        SuggestionList suggestions = this.getSuggestions();
-        if (suggestions != null && suggestions.mouseClicked(event.x(), event.y())) return true;
+        DropdownList dropdown = this.getDropdown();
+        if (dropdown != null && dropdown.mouseClicked(event.x(), event.y())) return true;
         // Unfocus widgets that weren't clicked
         this.children().forEach(child ->
         {
@@ -965,8 +969,8 @@ public abstract class AbstractConfigPage extends Screen
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY)
     {
-        SuggestionList suggestions = this.getSuggestions();
-        if (suggestions != null && suggestions.mouseScrolled(mouseX, mouseY, deltaX, deltaY)) return true;
+        DropdownList dropdown = this.getDropdown();
+        if (dropdown != null && dropdown.mouseScrolled(mouseX, mouseY, deltaX, deltaY)) return true;
         if (super.mouseScrolled(mouseX, mouseY, deltaX, deltaY)) return true;
         Side side = this.isStacked() || !this.hasSection(Side.RIGHT) ? Side.LEFT
                   : !this.hasSection(Side.LEFT) || mouseX >= this.getColumnX(Side.RIGHT) - Math.min(23, this.getColumnGap() / 2) ? Side.RIGHT
