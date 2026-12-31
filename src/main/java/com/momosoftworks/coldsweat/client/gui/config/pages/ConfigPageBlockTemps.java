@@ -29,7 +29,7 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
         // Java block temps are 0, as their temperature is defined in code
         MutableComponent summary = data.temperature().isConstant() && data.temperature().constantSign() != 0
                                    ? Component.literal(AbstractElementConfigPage.formatNumber(data.temperature().get(Map.of())) + " ").append(data.units().getFormattedName())
-                                   : Component.translatable("cold_sweat.config.block_temp.varies");
+                                   : Component.translatable("cold_sweat.config.entries.varies");
         if (!Double.isInfinite(data.range()))
         {   summary.append(" \u2022 ").append(Component.translatable("cold_sweat.config.block_temp.range.summary", AbstractElementConfigPage.formatNumber(data.range())));
         }
