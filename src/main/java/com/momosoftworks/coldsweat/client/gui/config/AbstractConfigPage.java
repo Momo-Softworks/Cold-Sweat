@@ -287,7 +287,7 @@ public abstract class AbstractConfigPage extends Screen
         List<AbstractWidget> widgetList = new ArrayList<>(widgets);
         List<Component> tooltipList = new ArrayList<>(Arrays.asList(tooltip));
         if (clientside)
-        {   widgetList.add(new ConfigImage(TEXTURE, -16, 4, 12, 12, 0, 144));
+        {   widgetList.add(new ConfigImage(TEXTURE, -16, 4, 12, 12, 0, 76));
             tooltipList.add(Component.translatable("cold_sweat.config.clientside_warning").withStyle(ChatFormatting.DARK_GRAY));
         }
         return this.addElement(id, side, height, enabled, widgetList, tooltipList.toArray(Component[]::new));
@@ -510,20 +510,8 @@ public abstract class AbstractConfigPage extends Screen
      */
     protected Button createExpandButton(ConfigTextBox textBox, int y)
     {
-        return new ImageButton(0, y, EXPAND_BUTTON_WIDTH, 20, 60, 168, 20, TEXTURE, 256, 256, button -> this.minecraft.pushGuiLayer(new ExpandedTextScreen(textBox)),
-                               Component.translatable("cold_sweat.config.editor.expand"))
-        {
-            // There is no texture for inactive buttons, so the normal one is darkened
-            @Override
-            public void renderButton(PoseStack poseStack, int mouseX, int mouseY, float partialTick)
-            {
-                GuiGraphics graphics = new GuiGraphics(poseStack);
-                float brightness = this.isActive() ? 1 : 0.5f;
-                graphics.setColor(brightness, brightness, brightness, 1);
-                graphics.blit(TEXTURE, this.x, this.y, 60, this.isActive() && this.isHoveredOrFocused() ? 188 : 168, this.width, this.height);
-                graphics.setColor(1, 1, 1, 1);
-            }
-        };
+        return new ImageButton(0, y, EXPAND_BUTTON_WIDTH, 20, 208, 0, 20, TEXTURE, 256, 256, button -> this.minecraft.pushGuiLayer(new ExpandedTextScreen(textBox)),
+                               Component.translatable("cold_sweat.config.editor.expand"));
     }
 
     protected ConfigTextBox createTextBox(Component label, String value, int width, Predicate<String> onEdited)
@@ -711,10 +699,10 @@ public abstract class AbstractConfigPage extends Screen
         // Page buttons, at the right edge of the page's content
         this.pageButtonRight = this.getColumnX(Side.LEFT) + this.getColumnWidth();
         if (currentTab.getCurrentPage() < currentTab.getPageCount() - 1)
-        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 0, 88, 20, TEXTURE, button -> this.changePage(1)));
+        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 108, 0, 20, TEXTURE, button -> this.changePage(1)));
         }
         if (currentTab.getCurrentPage() > 0)
-        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 20, 88, 20, TEXTURE, button -> this.changePage(-1)));
+        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 128, 0, 20, TEXTURE, button -> this.changePage(-1)));
         }
     }
 
@@ -795,7 +783,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             graphics.enableScissor(0, this.isStacked() ? viewTop : 0, this.width, this.getViewBottom());
             graphics.drawString(this.font, title, columnX - 25, contentTop - 20 - stackedScroll, 0xFFFFFF, true);
-            graphics.blit(TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 255, 0, 1, 154, 256, 256);
+            graphics.blit(TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 255, 42, 1, 112, 256, 256);
             graphics.disableScissor();
         }
 

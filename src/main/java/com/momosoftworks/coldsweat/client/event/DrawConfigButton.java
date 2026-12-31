@@ -55,7 +55,7 @@ public class DrawConfigButton
 
             // Main config button
             ImageButton mainButton = new ImageButton(buttonX + xOffset.get(), buttonY + yOffset.get(),
-                                     24, 24, 40, 40, 24,
+                                     24, 24, 222, 0, 24,
                                      new ResourceLocation("cold_sweat:textures/gui/screen/config_gui.png"),
                                      button ->
                                      {
