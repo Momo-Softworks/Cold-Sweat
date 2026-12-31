@@ -1,49 +1,48 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import net.minecraft.block.Block;
-import com.momosoftworks.coldsweat.util.math.CSMath;
-import java.util.stream.Collectors;
-import java.util.Arrays;
-import net.minecraftforge.registries.IForgeRegistryEntry;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.util.text.StringTextComponent;
-import com.momosoftworks.coldsweat.client.gui.tooltip.Tooltip;
-import com.mojang.blaze3d.matrix.MatrixStack;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigDropdownButton;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigLabel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
+import com.momosoftworks.coldsweat.client.gui.tooltip.Tooltip;
+import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
+import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.core.network.message.EditConfigEntryMessage;
 import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
+import com.momosoftworks.coldsweat.util.math.CSMath;
+import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
-import net.minecraft.util.text.TextFormatting;
-import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
-import com.momosoftworks.coldsweat.client.gui.config.ConfigDropdownButton;
-import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
-import net.minecraft.client.gui.widget.button.Button;
-import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
+import com.momosoftworks.coldsweat.util.serialization.TagKey;
+import net.minecraft.block.Block;
 import net.minecraft.client.gui.DialogTexts;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.IFormattableTextComponent;
+import net.minecraft.client.gui.widget.button.Button;
+import net.minecraft.tags.ITag;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.Registry;
-import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.TagKey;
-import net.minecraft.tags.ITag;
+import net.minecraft.util.text.IFormattableTextComponent;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -55,12 +54,13 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Edits a single config entry, with its options on the left and a preview of its items or blocks on the right.<br>
  * Changes are only applied when saved, so closing the screen discards them.
  */
-public abstract class AbstractElementConfigPage<T extends ConfigData, E extends IForgeRegistryEntry<E>> extends AbstractConfigPage
+public abstract class AbstractConfigEditorPage<T extends ConfigData, E extends IForgeRegistryEntry<E>> extends AbstractConfigPage
 {
     private static final int PREVIEW_SCALE = 2;
     private static final int PREVIEW_SIZE = 16 * PREVIEW_SCALE + 8;
@@ -87,8 +87,8 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
     /**
      * @param entry The entry being edited, or null if it is new
      */
-    public AbstractElementConfigPage(AbstractConfigListPage<T, E> parentPage, ITextComponent title, @Nullable ConfigEntry<T> entry,
-                                     NegatableList<Either<ITag<E>, E>> elements, boolean canEditElements)
+    public AbstractConfigEditorPage(AbstractConfigListPage<T, E> parentPage, ITextComponent title, @Nullable ConfigEntry<T> entry,
+                                    NegatableList<Either<ITag<E>, E>> elements, boolean canEditElements)
     {
         super(parentPage, title);
         this.parentPage = parentPage;

@@ -36,7 +36,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public class ItemTempConfigPage extends AbstractElementConfigPage<ItemTempData, Item>
+public class ItemTempEditorPage extends AbstractConfigEditorPage<ItemTempData, Item>
 {
     private static final ValueGetter<Double> NO_MAX = ValueGetter.constant(Double.POSITIVE_INFINITY);
     private static final ValueGetter<Double> NO_MIN = ValueGetter.constant(Double.NEGATIVE_INFINITY);
@@ -57,7 +57,7 @@ public class ItemTempConfigPage extends AbstractElementConfigPage<ItemTempData, 
     private NbtRequirement nbt;
     private ValueGetter<Boolean> hideIfUnmet;
 
-    public ItemTempConfigPage(AbstractConfigListPage<ItemTempData, Item> parentPage, @Nullable ConfigEntry<ItemTempData> entry, @Nullable ItemTempData data)
+    public ItemTempEditorPage(AbstractConfigListPage<ItemTempData, Item> parentPage, @Nullable ConfigEntry<ItemTempData> entry, @Nullable ItemTempData data)
     {
         super(parentPage, new TranslationTextComponent("cold_sweat.config.item_temp.title"), entry,
               data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
@@ -96,7 +96,7 @@ public class ItemTempConfigPage extends AbstractElementConfigPage<ItemTempData, 
             slots = parsed.stream().map(Optional::get).collect(Collectors.toList());
             return true;
         });
-        ((ConfigTextBox) this.getWidgetBatch("slots").get(0)).setSuggestions(ItemTempConfigPage::getSlotSuggestions);
+        ((ConfigTextBox) this.getWidgetBatch("slots").get(0)).setSuggestions(ItemTempEditorPage::getSlotSuggestions);
 
         this.addValueInput("max_effect", "cold_sweat.config.item_temp.max_effect", maxEffect, NO_MAX, MAX_CODEC, 64, value ->
         {

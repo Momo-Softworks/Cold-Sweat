@@ -128,6 +128,6 @@ public class SummaryBuilder
             return getter.isConstant() ? getText(getter.get(CSMath.mapOf())) : Optional.of(new TranslationTextComponent("cold_sweat.config.entries.varies"));
         }
         return Optional.of(value instanceof ITextComponent ? ((ITextComponent) value).copy()
-                         : new StringTextComponent(value instanceof Number ? AbstractElementConfigPage.formatNumber(((Number) value).doubleValue()) : String.valueOf(value)));
+                         : new StringTextComponent(value instanceof Number ? AbstractConfigEditorPage.formatNumber(((Number) value).doubleValue()) : String.valueOf(value)));
     }
 }

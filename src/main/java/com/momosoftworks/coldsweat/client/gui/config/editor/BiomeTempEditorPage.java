@@ -16,7 +16,7 @@ import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.Optional;
 
-public class BiomeTempConfigPage extends AbstractElementConfigPage<BiomeTempData, Biome>
+public class BiomeTempEditorPage extends AbstractConfigEditorPage<BiomeTempData, Biome>
 {
     private static final BiomeTempData DEFAULT = new BiomeTempData(new NegatableList<>(), 1, 1, Temperature.Units.MC, Optional.empty(), Optional.empty(), false, false);
 
@@ -29,7 +29,7 @@ public class BiomeTempConfigPage extends AbstractElementConfigPage<BiomeTempData
     private boolean isOffset;
     private boolean disabled;
 
-    public BiomeTempConfigPage(AbstractConfigListPage<BiomeTempData, Biome> parentPage, @Nullable ConfigEntry<BiomeTempData> entry, @Nullable BiomeTempData data)
+    public BiomeTempEditorPage(AbstractConfigListPage<BiomeTempData, Biome> parentPage, @Nullable ConfigEntry<BiomeTempData> entry, @Nullable BiomeTempData data)
     {
         super(parentPage, new TranslationTextComponent("cold_sweat.config.biome_temp.title"), entry,
               data == null ? new NegatableList<>() : data.biomes().map(Either::right), true);
@@ -67,14 +67,14 @@ public class BiomeTempConfigPage extends AbstractElementConfigPage<BiomeTempData
     @Override
     protected void addOptions()
     {
-        this.addValidatedInput("min_temp", "cold_sweat.config.biome_temp.min_temp", min.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
+        this.addValidatedInput("min_temp", "cold_sweat.config.biome_temp.min_temp", min.map(AbstractConfigEditorPage::formatNumber).orElse(""), 64, true, text ->
         {
             min = text.trim().isEmpty() ? Optional.empty() : Optional.of(parseNumber(text));
             this.updatePreview();
             return true;
         });
 
-        this.addValidatedInput("max_temp", "cold_sweat.config.biome_temp.max_temp", max.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
+        this.addValidatedInput("max_temp", "cold_sweat.config.biome_temp.max_temp", max.map(AbstractConfigEditorPage::formatNumber).orElse(""), 64, true, text ->
         {
             max = text.trim().isEmpty() ? Optional.empty() : Optional.of(parseNumber(text));
             this.updatePreview();
@@ -84,14 +84,14 @@ public class BiomeTempConfigPage extends AbstractElementConfigPage<BiomeTempData
         this.addButton("units", Side.LEFT, () -> new TranslationTextComponent("cold_sweat.config.editor.units").append(": ").append(units.getFormattedName()),
                        button -> units = this.getNextCycle(units), false, false, false, new TranslationTextComponent("cold_sweat.config.editor.units.desc"));
 
-        this.addValidatedInput("water_temp", "cold_sweat.config.biome_temp.water_temp", waterTemp.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
+        this.addValidatedInput("water_temp", "cold_sweat.config.biome_temp.water_temp", waterTemp.map(AbstractConfigEditorPage::formatNumber).orElse(""), 64, true, text ->
         {
             waterTemp = text.trim().isEmpty() ? Optional.empty() : Optional.of(parseNumber(text));
             this.updatePreview();
             return true;
         });
 
-        this.addValidatedInput("freezing_point", "cold_sweat.config.biome_temp.freezing_point", freezingPoint.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
+        this.addValidatedInput("freezing_point", "cold_sweat.config.biome_temp.freezing_point", freezingPoint.map(AbstractConfigEditorPage::formatNumber).orElse(""), 64, true, text ->
         {
             freezingPoint = text.trim().isEmpty() ? Optional.empty() : Optional.of(parseNumber(text));
             this.updatePreview();

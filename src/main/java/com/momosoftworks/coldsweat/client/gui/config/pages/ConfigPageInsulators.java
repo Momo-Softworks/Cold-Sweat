@@ -4,12 +4,12 @@ import java.util.stream.Collectors;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.util.text.StringTextComponent;
 import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
+import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigEditorPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
-import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractElementConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
 import com.momosoftworks.coldsweat.client.gui.config.editor.InsulationTooltipRenderer;
-import com.momosoftworks.coldsweat.client.gui.config.editor.InsulatorConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.editor.InsulatorEditorPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.SummaryBuilder;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.ModRegistries;
@@ -43,7 +43,7 @@ public class ConfigPageInsulators extends AbstractConfigListPage<InsulatorData, 
             // The generic icon is larger than a cell
             int iconSize = insulation.isRendered() ? 6 : 8;
             summary.icon(iconSize + 3, (graphics, x, y) -> InsulationTooltipRenderer.renderIcon(graphics, insulation.withAmount(1), x, y + (8 - iconSize) / 2, iconSize),
-                         AbstractElementConfigPage.formatNumber(insulation.getAmount()) + (count > 1 ? " x" + count : ""));
+                         AbstractConfigEditorPage.formatNumber(insulation.getAmount()) + (count > 1 ? " x" + count : ""));
         });
         return summary.property("cold_sweat.config.insulator.slots.summary", data.slots()).build();
     }
@@ -58,6 +58,6 @@ public class ConfigPageInsulators extends AbstractConfigListPage<InsulatorData, 
 
     @Override
     protected Screen createEditor(@Nullable ConfigEntry<InsulatorData> entry)
-    {   return new InsulatorConfigPage(this, entry, entry != null ? entry.data() : null);
+    {   return new InsulatorEditorPage(this, entry, entry != null ? entry.data() : null);
     }
 }

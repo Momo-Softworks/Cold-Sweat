@@ -1,42 +1,42 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import java.util.stream.Collectors;
-import java.util.Arrays;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.util.text.StringTextComponent;
-import com.momosoftworks.coldsweat.client.gui.tooltip.Tooltip;
-import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigLabel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
 import com.momosoftworks.coldsweat.client.gui.tooltip.ClientInsulationTooltip;
+import com.momosoftworks.coldsweat.client.gui.tooltip.Tooltip;
 import com.momosoftworks.coldsweat.compat.CompatManager;
-import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
-import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import net.minecraft.client.gui.widget.Widget;
 import net.minecraft.client.gui.widget.button.Button;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.tags.ITag;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.tags.ITag;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public class InsulatorConfigPage extends AbstractElementConfigPage<InsulatorData, Item>
+public class InsulatorEditorPage extends AbstractConfigEditorPage<InsulatorData, Item>
 {
     private static final InsulatorData DEFAULT = new InsulatorData(new ItemRequirement(new NegatableList<>(), ItemRequirement.NONE.nbt()), Insulation.Slot.ITEM, Optional.empty(),
                                                                    Arrays.asList(new ConfiguredInsulation(new ResourceLocation(ColdSweat.MOD_ID, "neutral"), 1)));
@@ -46,7 +46,7 @@ public class InsulatorConfigPage extends AbstractElementConfigPage<InsulatorData
     private Optional<Integer> slots;
     private final List<InsulationGroup> insulation = new ArrayList<>();
 
-    public InsulatorConfigPage(AbstractConfigListPage<InsulatorData, Item> parentPage, @Nullable ConfigEntry<InsulatorData> entry, @Nullable InsulatorData data)
+    public InsulatorEditorPage(AbstractConfigListPage<InsulatorData, Item> parentPage, @Nullable ConfigEntry<InsulatorData> entry, @Nullable InsulatorData data)
     {
         super(parentPage, new TranslationTextComponent("cold_sweat.config.insulator.title"), entry,
               data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),

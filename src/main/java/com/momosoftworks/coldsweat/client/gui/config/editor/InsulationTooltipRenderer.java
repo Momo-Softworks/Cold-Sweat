@@ -88,7 +88,7 @@ public class InsulationTooltipRenderer
         if (count > MAX_CELLS || Math.abs(insulation.getAmount()) > 1 || !insulation.isRendered())
         {
             double total = insulation.getAmount() * count;
-            String text = "x" + AbstractElementConfigPage.formatNumber(CSMath.truncate(Math.abs(total), 2));
+            String text = "x" + AbstractConfigEditorPage.formatNumber(CSMath.truncate(Math.abs(total), 2));
             renderIcon(graphics, insulation.withAmount(total), x, y, size);
             graphics.drawString(font, text, x + size + 3, y + (size - font.lineHeight) / 2 + 1, 0xA0A0A0);
             return size + 3 + font.width(text);
