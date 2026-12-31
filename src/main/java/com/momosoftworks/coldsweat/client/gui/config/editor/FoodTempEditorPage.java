@@ -1,6 +1,5 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import net.minecraft.network.chat.TranslatableComponent;
 import com.google.gson.JsonPrimitive;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
@@ -15,6 +14,7 @@ import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-public class FoodConfigPage extends AbstractConfigEditorPage<FoodData, Item>
+public class FoodTempEditorPage extends AbstractConfigEditorPage<FoodData, Item>
 {
     private static final Codec<ValueGetter<Double>> TEMPERATURE_CODEC = ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0);
     private static final Codec<ValueGetter<Integer>> DURATION_CODEC = ValueGetter.codec(Codec.INT, 0);
@@ -40,7 +40,7 @@ public class FoodConfigPage extends AbstractConfigEditorPage<FoodData, Item>
     private ValueGetter<Integer> stackLimit;
     private NbtRequirement nbt;
 
-    public FoodConfigPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
+    public FoodTempEditorPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
     {
         super(parentPage, new TranslatableComponent("cold_sweat.config.food.title"), entry,
               data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
