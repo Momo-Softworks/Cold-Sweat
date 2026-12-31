@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
 import com.mojang.datafixers.util.Either;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.util.Util;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -9,6 +10,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.biome.Biome;
 
 import java.util.List;
 
@@ -43,9 +47,36 @@ public interface ConfigElementRenderer<E>
         }
     };
 
+    ConfigElementRenderer<Biome> BIOME = new ConfigElementRenderer<>()
+    {
+        @Override
+        public void render(GuiGraphicsExtractor graphics, Biome biome, int x, int y)
+        {   BiomeIconRenderer.render(graphics, biome, x, y);
+        }
+
+        @Override
+        public Component getName(Biome biome)
+        {
+            Identifier id = RegistryHelper.getRegistry(Registries.BIOME).getKey(biome);
+            return Component.translatableWithFallback(Util.makeDescriptionId("biome", id), String.valueOf(id));
+        }
+
+        @Override
+        public boolean showsNames()
+        {   return true;
+        }
+    };
+
     void render(GuiGraphicsExtractor graphics, E element, int x, int y);
 
     Component getName(E element);
+
+    /**
+     * @return Whether the element picker is a list of names, for things that are hard to recognize by their icon
+     */
+    default boolean showsNames()
+    {   return false;
+    }
 
     /**
      * Cycles through the given elements

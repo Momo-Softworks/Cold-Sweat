@@ -31,7 +31,7 @@ public class InsulatingMountBuilderJS
 
     public InsulatingMountBuilderJS entities(String... entities)
     {
-        List<EntityType<?>> entList = RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ENTITY_TYPE, ConfigHelper.getEntityTypes(entities));
+        List<EntityType<?>> entList = RegistryHelper.mapRegistryTagList(BuiltInRegistries.ENTITY_TYPE, ConfigHelper.getEntityTypes(entities));
         if (entList.isEmpty() && entities.length != 0)
         {   this.entityPredicate.add(EntityRequirement.NONE, true);
         }

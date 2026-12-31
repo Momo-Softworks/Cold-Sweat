@@ -93,7 +93,7 @@ public class JeiPlugin implements IModPlugin
     public record FuelRecipe(List<ItemStack> inputs, FuelData fuelData)
     {
         public FuelRecipe(FuelData fuelData)
-        {   this(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ITEM, fuelData.item().flatten(ItemRequirement::items)).stream().map(Item::getDefaultInstance).toList(), fuelData);
+        {   this(RegistryHelper.mapRegistryTagList(BuiltInRegistries.ITEM, fuelData.item().flatten(ItemRequirement::items)).stream().map(Item::getDefaultInstance).toList(), fuelData);
         }
 
         public double getFuel()

@@ -197,6 +197,13 @@ public class NegatableList<T>
         this.exclusions.forEach(exclusionAction);
     }
 
+    public <N> NegatableList<N> map(Function<T, N> mapper)
+    {
+        List<N> requirements = this.requirements.stream().map(mapper).toList();
+        List<N> exclusions = this.exclusions.stream().map(mapper).toList();
+        return new NegatableList<>(requirements, exclusions, this.requireAll, this.excludeAll);
+    }
+
     public <N> Optional<N> flatMap(Function<T, N> mapper, BinaryOperator<N> reducer, BiConsumer<N, N> remover)
     {
         // First map and reduce the requirements
