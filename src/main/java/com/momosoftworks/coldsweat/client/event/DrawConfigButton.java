@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.client.event;
 
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
+import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.event.TaskScheduler;
 import com.momosoftworks.coldsweat.core.network.ColdSweatPacketHandler;
@@ -13,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.TranslatableComponent;
@@ -56,7 +56,7 @@ public class DrawConfigButton
 
             // Main config button
             ImageButton mainButton = new ImageButton(buttonX + xOffset.get(), buttonY + yOffset.get(),
-                                     24, 24, 40, 40, 24,
+                                     24, 24, 222, 0, 24,
                                      new ResourceLocation("cold_sweat:textures/gui/screen/config_gui.png"),
                                      button ->
                                      {

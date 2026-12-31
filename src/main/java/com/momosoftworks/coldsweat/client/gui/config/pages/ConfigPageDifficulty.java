@@ -176,9 +176,9 @@ public class ConfigPageDifficulty extends AbstractConfigPage
             GuiGraphics graphics = new GuiGraphics(poseStack);
             boolean highlighted = this.active && this.isHoveredOrFocused();
             // Bar
-            graphics.blit(CONFIG_BUTTONS_LOCATION, this.x + 2, this.y + 5, 12, highlighted ? 134 : 128, 152, 6);
+            graphics.blit(CONFIG_BUTTONS_LOCATION, this.x + 2, this.y + 5, 12, highlighted ? 66 : 60, 152, 6);
             // Head
-            graphics.blit(CONFIG_BUTTONS_LOCATION, this.x + difficulty.ordinal() * 37, this.y, highlighted ? 0 : 6, 128, 6, 16);
+            graphics.blit(CONFIG_BUTTONS_LOCATION, this.x + difficulty.ordinal() * 37, this.y, highlighted ? 0 : 6, 60, 6, 16);
         }
 
         @Override

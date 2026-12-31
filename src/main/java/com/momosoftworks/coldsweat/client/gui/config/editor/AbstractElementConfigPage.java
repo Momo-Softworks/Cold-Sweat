@@ -25,9 +25,9 @@ import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.ChatFormatting;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.ImageButton;
 import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.Registry;
@@ -374,7 +374,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
      * Creates a button with a pencil icon. Meant to be placed on a {@link ConfigPanel}.
      */
     protected Button createEditButton(Runnable onPress)
-    {   return new ImageButton(0, 2, 20, 20, 0, 168, 20, TEXTURE, 256, 256, button -> onPress.run(), new TranslatableComponent("cold_sweat.config.entries.edit"));
+    {   return new ImageButton(0, 2, 20, 20, 148, 0, 20, TEXTURE, 256, 256, button -> onPress.run(), new TranslatableComponent("cold_sweat.config.entries.edit"));
     }
 
     /**
@@ -382,7 +382,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
      */
     protected Button createRemoveButton(Runnable onRemoved)
     {
-        return new ImageButton(0, 2, 20, 20, 20, 168, 20, TEXTURE, 256, 256, button ->
+        return new ImageButton(0, 2, 20, 20, 168, 0, 20, TEXTURE, 256, 256, button ->
         {   onRemoved.run();
             this.init(this.minecraft, this.width, this.height);
         }, new TranslatableComponent("cold_sweat.config.editor.remove"));
