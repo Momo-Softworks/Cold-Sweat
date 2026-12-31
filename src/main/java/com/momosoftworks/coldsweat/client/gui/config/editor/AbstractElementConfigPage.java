@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigDropdownButton;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigLabel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
@@ -46,6 +47,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -407,6 +409,15 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         if (id == null) return null;
         TagKey<E> tag = TagKey.create(elementRegistry.key(), id);
         return elementRegistry.getTag(tag).isPresent() || target.tag.equals(target.originalTag) ? tag : null;
+    }
+
+    /**
+     * Adds a button that opens a list of values to pick from
+     */
+    protected <V> void addDropdown(String id, String translationKey, List<V> values, V value, Function<V, String> nameGetter, Consumer<V> onPicked)
+    {
+        ConfigDropdownButton<V> button = new ConfigDropdownButton<>(this.getColumnWidth(), 20, Component.translatable(translationKey), values, value, nameGetter, onPicked);
+        this.addElement(id, Side.LEFT, ConfigScreen.OPTION_SIZE, true, List.of(button), Component.translatable(translationKey + ".desc")).onResize(button::setWidth);
     }
 
     /**
