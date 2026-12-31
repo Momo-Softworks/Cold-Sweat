@@ -8,6 +8,8 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.util.text.ITextComponent;
 
 import javax.annotation.Nullable;
+import java.util.List;
+import java.util.function.Function;
 
 public class ConfigTextBox extends TextFieldWidget
 {
@@ -17,6 +19,8 @@ public class ConfigTextBox extends TextFieldWidget
     private int textColor = DEFAULT_TEXT_COLOR;
     @Nullable
     private ITextComponent hint = null;
+    @Nullable
+    private SuggestionList suggestions = null;
 
     public ConfigTextBox(FontRenderer font, int x, int y, int width, int height, ITextComponent message)
     {   super(font, x, y, width, height, message);
@@ -38,6 +42,37 @@ public class ConfigTextBox extends TextFieldWidget
      */
     public void setHint(@Nullable ITextComponent hint)
     {   this.hint = hint;
+    }
+
+    @Nullable
+    public SuggestionList getSuggestions()
+    {   return suggestions;
+    }
+
+    /**
+     * Shows a dropdown of suggestions while the text box is focused
+     * @param provider Returns the suggestions for the current text. Each one replaces the whole text when picked
+     */
+    public void setSuggestions(Function<String, List<String>> provider)
+    {   this.suggestions = new SuggestionList(this, provider);
+    }
+
+    @Override
+    protected void setFocused(boolean focused)
+    {   super.setFocused(focused);
+        if (suggestions != null) suggestions.show();
+    }
+
+    // Called instead of setFocused() when tab is pressed
+    @Override
+    protected void onFocusedChanged(boolean focused)
+    {   super.onFocusedChanged(focused);
+        if (suggestions != null) suggestions.show();
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers)
+    {   return suggestions != null && suggestions.keyPressed(key) || super.keyPressed(key, scanCode, modifiers);
     }
 
     @Override

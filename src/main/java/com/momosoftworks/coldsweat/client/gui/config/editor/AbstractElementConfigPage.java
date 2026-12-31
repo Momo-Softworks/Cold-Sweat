@@ -44,8 +44,10 @@ import net.minecraft.tags.ITag;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -300,6 +302,15 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
         textBox.setTextColor(onEdited.test(target.tag) ? ConfigTextBox.DEFAULT_TEXT_COLOR : 0xFF5555);
         textBox.x = 3;
         textBox.y = 3;
+        textBox.setSuggestions(text ->
+        {
+            String query = text.replaceFirst("^!?#?", "").toLowerCase(Locale.ROOT).trim();
+            // Tags that start with the text come first
+            return ConfigHelper.getTagsForRegistry(elementRegistry.key()).getAvailableTags().stream().filter(tag -> tag.toString().contains(query))
+                                  .sorted(Comparator.<ResourceLocation, Boolean>comparing(tag -> !tag.getPath().startsWith(query) && !tag.toString().startsWith(query))
+                                                    .thenComparing(ResourceLocation::toString))
+                                  .map(tag -> (text.startsWith("!") ? "!#" : "#") + tag).collect(Collectors.toList());
+        });
         Button expandButton = this.createExpandButton(textBox, 2);
         Button removeButton = this.createRemoveButton(() -> targets.remove(target));
 
