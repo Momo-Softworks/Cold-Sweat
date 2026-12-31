@@ -57,7 +57,7 @@
   "tooltip.cold_sweat.section.used":        "При использовании:",
 
   "tooltip.cold_sweat.slot_type.head":      "Голова",
-  "tooltip.cold_sweat.slot_type.body":      "Тело",
+  "tooltip.cold_sweat.slot_type.chest":     "Тело",
   "tooltip.cold_sweat.slot_type.legs":      "Ноги",
   "tooltip.cold_sweat.slot_type.feet":      "Ступни",
   "tooltip.cold_sweat.slot_type.hand":      "Рука",

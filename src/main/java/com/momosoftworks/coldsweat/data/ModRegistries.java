@@ -55,6 +55,7 @@ public class ModRegistries
             .synced();
     public static final RegistryHolder<ItemTempData> ITEM_TEMP_DATA = createRegistry(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "item/item_temp"), ItemTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("item", ItemSettingsConfig.ITEM_TEMPERATURES, ItemTempData.TOML_CODEC)))
+            .withElements(Registries.ITEM, data -> data.item().merge(ItemRequirement::items))
             .synced();
     public static final RegistryHolder<DryingItemData> DRYING_ITEM_DATA = createRegistry(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "item/drying_item"), DryingItemData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("item", ItemSettingsConfig.DRYING_ITEMS, DryingItemData.TOML_CODEC)))
