@@ -26,6 +26,7 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
+import java.util.function.Function;
 
 public class RegistryHelper
 {
@@ -80,6 +81,15 @@ public class RegistryHelper
 
     public static <T extends IForgeRegistryEntry<T>> List<T> mapForgeRegistryTagList(IForgeRegistry<T> registry, List<Either<TagKey<T>, T>> eitherList)
     {   return mapForgeRegistryTagList(registry, new NegatableList<>(eitherList));
+    }
+
+    public static <T> List<T> mapRegistryTagList(Registry<T> registry, NegatableList<Either<TagKey<T>, T>> eitherList)
+    {
+        List<T> list = new ArrayList<>();
+        Function<Either<TagKey<T>, T>, List<T>> getValues = either -> either.map(tag -> registry.getTag(tag).stream().flatMap(HolderSet::stream).map(Holder::value).toList(),
+                                                                                 Collections::singletonList);
+        eitherList.forEach(either -> list.addAll(getValues.apply(either)), either -> list.removeAll(getValues.apply(either)));
+        return list;
     }
 
     public static <T> List<OptionalHolder<T>> mapVanillaRegistryTagList(ResourceKey<Registry<T>> registry, NegatableList<Either<TagKey<T>, OptionalHolder<T>>> eitherList, @Nullable RegistryAccess registryAccess)

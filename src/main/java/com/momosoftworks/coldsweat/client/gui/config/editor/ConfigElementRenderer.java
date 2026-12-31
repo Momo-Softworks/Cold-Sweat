@@ -5,12 +5,17 @@ import net.minecraft.network.chat.TextComponent;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.Util;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
+import net.minecraft.core.Registry;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.IForgeRegistry;
 
 import java.util.List;
 
@@ -45,9 +50,37 @@ public interface ConfigElementRenderer<E extends IForgeRegistryEntry<E>>
         }
     };
 
+    ConfigElementRenderer<Biome> BIOME = new ConfigElementRenderer<>()
+    {
+        @Override
+        public void render(GuiGraphics graphics, Biome biome, int x, int y)
+        {   BiomeIconRenderer.render(graphics, biome, x, y);
+        }
+
+        @Override
+        public Component getName(Biome biome)
+        {
+            ResourceLocation id = RegistryHelper.getRegistry(Registry.BIOME_REGISTRY).getKey(biome);
+            String descriptionId = Util.makeDescriptionId("biome", id);
+            return Language.getInstance().has(descriptionId) ? new TranslatableComponent(descriptionId) : new TextComponent(String.valueOf(id));
+        }
+
+        @Override
+        public boolean showsNames()
+        {   return true;
+        }
+    };
+
     void render(GuiGraphics graphics, E element, int x, int y);
 
     Component getName(E element);
+
+    /**
+     * @return Whether the element picker is a list of names, for things that are hard to recognize by their icon
+     */
+    default boolean showsNames()
+    {   return false;
+    }
 
     /**
      * Cycles through the given elements
@@ -59,7 +92,7 @@ public interface ConfigElementRenderer<E extends IForgeRegistryEntry<E>>
         }
     }
 
-    default Component getName(Either<TagKey<E>, E> element, IForgeRegistry<E> registry)
+    default Component getName(Either<TagKey<E>, E> element, Registry<E> registry)
     {   return element.map(tag -> new TextComponent("#" + tag.location()), value -> value == null ? new TextComponent("*") : this.getName(value));
     }
 }

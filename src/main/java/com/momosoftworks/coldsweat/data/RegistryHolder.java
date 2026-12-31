@@ -31,7 +31,6 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import javax.annotation.Nullable;
@@ -60,7 +59,7 @@ public class RegistryHolder<V extends ConfigData>
     private Supplier<List<TomlSource<V>>> tomlSources = List::of;
     private Consumer<List<ConfigEntry<V>>> loadListener = entries -> {};
 
-    private IForgeRegistry<?> elementRegistry = null;
+    private ResourceKey<? extends Registry<?>> elementRegistry = null;
     private Function<V, ? extends NegatableList<?>> elementGetter = null;
 
     public RegistryHolder(ResourceKey<Registry<V>> key, Codec<V> codec, Class<V> type)
@@ -82,7 +81,7 @@ public class RegistryHolder<V extends ConfigData>
      * Allows values of this registry to be bound to elements from the given registry (i.e. configs for blocks/items)<br>
      * See {@link ModRegistries#INSULATOR_DATA}
      */
-    public <E extends IForgeRegistryEntry<E>> RegistryHolder<V> withElements(IForgeRegistry<E> registry, Function<V, NegatableList<Either<TagKey<E>, E>>> getter)
+    public <E> RegistryHolder<V> withElements(ResourceKey<Registry<E>> registry, Function<V, NegatableList<Either<TagKey<E>, E>>> getter)
     {   this.elementRegistry = registry;
         this.elementGetter = getter;
         return this;
@@ -349,8 +348,11 @@ public class RegistryHolder<V extends ConfigData>
         };
     }
 
-    public <E extends IForgeRegistryEntry<E>> IForgeRegistry<E> elementRegistry()
-    {   return (IForgeRegistry<E>) elementRegistry;
+    /**
+     * @return The registry that the entries' elements are in. Requires a world to be loaded
+     */
+    public <E> Registry<E> elementRegistry()
+    {   return RegistryHelper.getRegistry((ResourceKey<Registry<E>>) elementRegistry);
     }
 
     /**

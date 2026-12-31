@@ -17,6 +17,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 public class BiomeTempData extends ConfigData implements IForgeRegistryEntry<BiomeTempData>
@@ -99,6 +100,12 @@ public class BiomeTempData extends ConfigData implements IForgeRegistryEntry<Bio
 
     public NegatableList<Either<TagKey<Biome>, OptionalHolder<Biome>>> biomes()
     {   return biomes;
+    }
+    // Leaves out biomes that aren't in the current world, such as those from missing mods
+    public NegatableList<Either<TagKey<Biome>, Biome>> getExistingBiomes()
+    {
+        return biomes.merge(either -> new NegatableList<>(either.map(tag -> List.of(Either.left(tag)),
+                                                                     holder -> holder.value().map(biome -> Either.<TagKey<Biome>, Biome>right(biome.value())).stream().toList())));
     }
     public double min()
     {   return min;

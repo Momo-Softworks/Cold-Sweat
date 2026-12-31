@@ -35,5 +35,7 @@ public class ColdSweatPacketHandler
         INSTANCE.registerMessage(14, EntityMountMessage.class, EntityMountMessage::encode, EntityMountMessage::decode, EntityMountMessage::handle);
         INSTANCE.registerMessage(15, SyncItemPredicatesMessage.class, SyncItemPredicatesMessage::encode, SyncItemPredicatesMessage::decode, SyncItemPredicatesMessage::handle);
         INSTANCE.registerMessage(16, EditConfigEntryMessage.class, EditConfigEntryMessage::encode, EditConfigEntryMessage::decode, EditConfigEntryMessage::handle);
+        INSTANCE.registerMessage(17, AskBiomeSnapshotMessage.class, AskBiomeSnapshotMessage::encode, AskBiomeSnapshotMessage::decode, AskBiomeSnapshotMessage::handle);
+        INSTANCE.registerMessage(18, SyncBiomeSnapshotMessage.class, SyncBiomeSnapshotMessage::encode, SyncBiomeSnapshotMessage::decode, SyncBiomeSnapshotMessage::handle);
     }
 }
