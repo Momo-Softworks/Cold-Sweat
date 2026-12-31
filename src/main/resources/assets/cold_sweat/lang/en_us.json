@@ -162,6 +162,7 @@
   "cold_sweat.config.entries.source.code":          "Code",
   "cold_sweat.config.entries.source.locked":        "Locked",
   "cold_sweat.config.entries.more":                 "%s + %s more",
+  "cold_sweat.config.entries.varies":               "Varies",
   "cold_sweat.config.editor.yes":                   "Yes",
   "cold_sweat.config.editor.no":                    "No",
   "cold_sweat.config.editor.pick_item":             "Pick Item",
@@ -221,7 +222,6 @@
   "cold_sweat.config.block_temp.state":             "property=value",
   "cold_sweat.config.block_temp.state.desc":        "A state that the block must have, such as lit=true. Can be a range (level=1:7) or a list (facing=north|south)",
   "cold_sweat.config.block_temp.range.summary":     "Range: %s",
-  "cold_sweat.config.block_temp.varies":            "Varies",
 
   "cold_sweat.config.food.title":                   "Food Temperature",
   "cold_sweat.config.food.temperature":             "Temperature",
@@ -234,7 +234,6 @@
   "cold_sweat.config.food.stack_limit.summary":     "Stacks: %s",
   "cold_sweat.config.food.nbt":                     "NBT",
   "cold_sweat.config.food.nbt.desc":                "NBT that the item must have, such as {Purity:2}. Leave blank for any",
-  "cold_sweat.config.food.varies":                  "Varies",
 
   "cold_sweat.config.biome_temp.title":                   "Biome Temperatures",
   "cold_sweat.config.biome_temp.min_temp":                "Low Temperature",

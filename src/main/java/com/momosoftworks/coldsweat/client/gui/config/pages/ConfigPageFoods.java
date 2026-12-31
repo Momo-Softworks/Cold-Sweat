@@ -27,7 +27,7 @@ import java.util.Map;
 
 public class ConfigPageFoods extends AbstractConfigListPage<FoodData, Item>
 {
-    private static final Component VARIES = new TranslatableComponent("cold_sweat.config.food.varies");
+    private static final Component VARIES = new TranslatableComponent("cold_sweat.config.entries.varies");
 
     public ConfigPageFoods(Screen parentScreen)
     {   super(parentScreen, new TranslatableComponent("cold_sweat.config.page.foods"), ModRegistries.FOOD_DATA, ConfigElementRenderer.ITEM);
