@@ -129,8 +129,10 @@ public class EditConfigEntryMessage implements CustomPacketPayload
                 case RESET -> registry.reset(current, registryAccess);
             }
             ColdSweat.LOGGER.info("{} changed a {} config ({}, {})", player.getGameProfile().name(), registry.id(), this.action, current == null ? "new" : current.data().sourceId());
-            // Sends the new entries to all players
+            // Sends the new entries to all players on the next tick
             ConfigLoadingHandler.loadConfigs(registryAccess);
+            // Singleplayer servers don't tick while the config menu is open, so update the player's menu now
+            PacketDistributor.sendToPlayer(player, new SyncConfigSettingsMessage(registryAccess));
         }
         catch (Exception e)
         {   ColdSweat.LOGGER.error("Error changing {} config", registry.id(), e);
