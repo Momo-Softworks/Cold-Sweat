@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.server.permissions.Permissions;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import net.minecraft.client.gui.GuiPipeline;
@@ -14,12 +15,12 @@ import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -51,19 +52,6 @@ public abstract class AbstractConfigPage extends Screen
         super.mouseMoved(mouseX, mouseY);
     }
 
-    @SubscribeEvent
-    public static void onMouseClicked(ScreenEvent.MouseButtonPressed.Post event)
-    {
-        if (Minecraft.getInstance().gui.screen() instanceof AbstractConfigPage screen)
-        {   screen.children().forEach(child ->
-            {
-                if (child instanceof AbstractWidget widget && !widget.isMouseOver(event.getMouseX(), event.getMouseY()))
-                {   widget.setFocused(false);
-                }
-            });
-        }
-    }
-
     private static final int COLUMN_WIDTH = 172;
     private static final int TWO_COLUMNS_WIDTH = 427;
     private static final int FULL_WIDTH = 304;
@@ -75,7 +63,6 @@ public abstract class AbstractConfigPage extends Screen
     // Top of the row below the tabs, which holds the page title and page buttons
     protected static final int PAGE_HEADER_Y = TAB_Y + ConfigTabButton.HEIGHT + 8;
     private static final int TABS_UNDERLINE_LENGTH = 128;
-    private static final int SCROLLBAR_WIDTH = 3;
     private static final int TITLE_Y = ConfigScreen.TITLE_Y;
     private static final int BOTTOM_BUTTON_Y_OFFSET = ConfigScreen.BOTTOM_BUTTON_Y_OFFSET;
     private static final int BOTTOM_BUTTON_WIDTH = ConfigScreen.BOTTOM_BUTTON_WIDTH;
@@ -799,7 +786,11 @@ public abstract class AbstractConfigPage extends Screen
     {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        super.extractRenderState(graphics);
+        // Hide the mouse from widgets that are covered by suggestions
+        SuggestionList suggestions = this.getSuggestions();
+        boolean mouseOverSuggestions = suggestions != null && suggestions.isMouseOver(mouseX, mouseY);
+        if (mouseOverSuggestions) graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
+        else super.extractRenderState(graphics);
         this.layoutElements();
 
         if (this.showNavigation())
@@ -812,21 +803,25 @@ public abstract class AbstractConfigPage extends Screen
         }
         else graphics.centeredText(this.font, this.title, this.width / 2, TITLE_Y, ClientOnlyHelper.legacyTextColor(0xFFFFFF));
 
-        this.renderSection(graphics, Side.LEFT, this.leftSectionTitle());
-        this.renderSection(graphics, Side.RIGHT, this.rightSectionTitle());
-
         // Hide the mouse from elements that are scrolled out of view
-        boolean mouseInView = this.isInView(mouseY);
+        boolean mouseInView = this.isInView(mouseY) && !mouseOverSuggestions;
+        int sectionMouseX = mouseInView ? mouseX : -1;
+        int sectionMouseY = mouseInView ? mouseY : -1;
+        this.renderSection(graphics, sectionMouseX, sectionMouseY, Side.LEFT, this.leftSectionTitle());
+        this.renderSection(graphics, sectionMouseX, sectionMouseY, Side.RIGHT, this.rightSectionTitle());
+
         graphics.enableScissor(0, this.getViewTop(), this.width, this.getViewBottom());
         if (mouseInView) this.renderElements(graphics);
         else graphics.extractWithoutMouse(() -> this.renderElements(graphics));
         graphics.disableScissor();
 
+        if (suggestions != null) suggestions.render(graphics, mouseX, mouseY);
+
         // Render tooltip
         if (this.isDragging())
         {   MOUSE_STILL_TIMER = 0;
         }
-        if (MOUSE_STILL_TIMER < TOOLTIP_DELAY || !mouseInView) return;
+        if (MOUSE_STILL_TIMER < TOOLTIP_DELAY || !mouseInView || suggestions != null && suggestions.isOpen()) return;
 
         this.elements.values().stream().flatMap(List::stream).filter(element -> element.isMouseOver(mouseX, mouseY)).findFirst().ifPresent(element ->
         {
@@ -849,7 +844,7 @@ public abstract class AbstractConfigPage extends Screen
         }
     }
 
-    private void renderSection(GuiGraphicsExtractor graphics, Side side, @Nullable Component title)
+    private void renderSection(GuiGraphicsExtractor graphics, int mouseX, int mouseY, Side side, @Nullable Component title)
     {
         if (!this.hasSection(side)) return;
         int columnX = this.getColumnX(side);
@@ -873,30 +868,54 @@ public abstract class AbstractConfigPage extends Screen
             int barX = this.getScrollbarX(side);
             int barHeight = this.getScrollbarHeight(side);
             int barY = viewTop + (viewHeight - barHeight) * this.scroll.get(side) / this.getMaxScroll(side);
-            graphics.fill(barX, viewTop, barX + SCROLLBAR_WIDTH, this.getViewBottom(), 0x80000000);
-            graphics.fill(barX, barY, barX + SCROLLBAR_WIDTH, barY + barHeight, this.draggedScrollbar == side ? 0xFFFFFFFF : 0xFFA0A0A0);
+            boolean highlighted = this.draggedScrollbar == side || this.draggedScrollbar == null && ConfigScrollbar.isMouseOverHandle(mouseX, mouseY, barX, barY, barHeight);
+            ConfigScrollbar.render(graphics, barX, viewTop, viewHeight, barY, barHeight, highlighted);
         }
     }
 
     private int getScrollbarX(Side side)
-    {   return Math.min(this.getColumnX(side) + this.getColumnWidth() + 6, this.width - SCROLLBAR_WIDTH - 1);
+    {   return Math.min(this.getColumnX(side) + this.getColumnWidth() + 6, this.width - ConfigScrollbar.WIDTH - 1);
     }
 
     private int getScrollbarHeight(Side side)
     {
         int viewHeight = this.getViewBottom() - this.getViewTop();
-        return Math.max(16, viewHeight * viewHeight / (viewHeight + this.getMaxScroll(side)));
+        return ConfigScrollbar.getHandleHeight(16, viewHeight, viewHeight + this.getMaxScroll(side));
+    }
+
+    // The suggestions for the focused text box, unless it is scrolled out of view
+    @Nullable
+    private SuggestionList getSuggestions()
+    {   return this.getFocused() instanceof ConfigTextBox textBox && this.isInView(textBox.getY()) ? textBox.getSuggestions() : null;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event)
+    {
+        // Close suggestions before the screen
+        SuggestionList suggestions = this.getSuggestions();
+        if (event.key() == InputConstants.KEY_ESCAPE && suggestions != null && suggestions.keyPressed(event.key())) return true;
+        return super.keyPressed(event);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
+        SuggestionList suggestions = this.getSuggestions();
+        if (suggestions != null && suggestions.mouseClicked(event.x(), event.y())) return true;
+        // Unfocus widgets that weren't clicked
+        this.children().forEach(child ->
+        {
+            if (child instanceof AbstractWidget widget && !widget.isMouseOver(event.x(), event.y()))
+            {   widget.setFocused(false);
+            }
+        });
         if (this.isInView(event.y()))
         {
             for (Side side : Side.values())
             {
                 int barX = this.getScrollbarX(side);
-                if (event.button() == 0 && this.getMaxScroll(side) > 0 && event.x() >= barX - 1 && event.x() < barX + SCROLLBAR_WIDTH + 1)
+                if (event.button() == 0 && this.getMaxScroll(side) > 0 && event.x() >= barX - 1 && event.x() < barX + ConfigScrollbar.WIDTH + 1)
                 {   this.draggedScrollbar = side;
                     this.dragScrollbar(event.y());
                     return true;
@@ -946,6 +965,8 @@ public abstract class AbstractConfigPage extends Screen
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY)
     {
+        SuggestionList suggestions = this.getSuggestions();
+        if (suggestions != null && suggestions.mouseScrolled(mouseX, mouseY, deltaX, deltaY)) return true;
         if (super.mouseScrolled(mouseX, mouseY, deltaX, deltaY)) return true;
         Side side = this.isStacked() || !this.hasSection(Side.RIGHT) ? Side.LEFT
                   : !this.hasSection(Side.LEFT) || mouseX >= this.getColumnX(Side.RIGHT) - Math.min(23, this.getColumnGap() / 2) ? Side.RIGHT

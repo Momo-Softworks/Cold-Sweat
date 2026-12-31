@@ -44,6 +44,9 @@ public class ExpandedTextScreen extends Screen
         {   source.setValue(text);
             this.textBox.setTextColor(source.getTextColor());
         });
+        if (source.getSuggestions() != null)
+        {   this.textBox.setSuggestions(source.getSuggestions().getProvider());
+        }
         this.addRenderableWidget(textBox);
         this.addRenderableWidget(new ImageButton(left + panelWidth - 22, source.getY() - 1, 20, 20, AbstractConfigPage.ENABLE_SPRITES,
                                                  button -> this.onClose(), CommonComponents.GUI_DONE));
@@ -68,8 +71,22 @@ public class ExpandedTextScreen extends Screen
     }
 
     @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics)
+    {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        SuggestionList suggestions = this.textBox.getSuggestions();
+        boolean mouseOverSuggestions = suggestions != null && suggestions.isMouseOver(mouseX, mouseY);
+        if (mouseOverSuggestions) graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
+        else super.extractRenderState(graphics);
+        if (suggestions != null) suggestions.render(graphics, mouseX, mouseY);
+    }
+
+    @Override
     public boolean keyPressed(KeyEvent event)
     {
+        // Pick a suggestion before closing
+        if (this.textBox.getSuggestions() != null && this.textBox.getSuggestions().keyPressed(event.key())) return true;
         if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)
         {   this.onClose();
             return true;
@@ -80,9 +97,15 @@ public class ExpandedTextScreen extends Screen
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
+        if (this.textBox.getSuggestions() != null && this.textBox.getSuggestions().mouseClicked(event.x(), event.y())) return true;
         if (super.mouseClicked(event, doubleClick)) return true;
         this.onClose();
         return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY)
+    {   return this.textBox.getSuggestions() != null && this.textBox.getSuggestions().mouseScrolled(mouseX, mouseY, deltaX, deltaY) || super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
     }
 
     @Override

@@ -13,7 +13,6 @@ import net.minecraft.resources.Identifier;
  */
 public class ConfigPanel extends AbstractWidget
 {
-    private static final Identifier SPRITE = Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "config/panel");
     public static final int HEIGHT = 24;
 
     public ConfigPanel()
@@ -26,11 +25,15 @@ public class ConfigPanel extends AbstractWidget
     }
 
     public static void render(GuiGraphicsExtractor graphics, int x, int y, int width, int height)
-    {   render(graphics, x, y, width, height, 1f);
+    {   render(graphics, Background.PANEL, x, y, width, height);
     }
 
-    public static void render(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float alpha)
-    {   graphics.blitSprite(GuiPipeline.TEXTURED, SPRITE, x, y, width, height, alpha);
+    public static void render(GuiGraphicsExtractor graphics, Background background, int x, int y, int width, int height)
+    {   render(graphics, background, x, y, width, height, 1f);
+    }
+
+    public static void render(GuiGraphicsExtractor graphics, Background background, int x, int y, int width, int height, float alpha)
+    {   graphics.blitSprite(GuiPipeline.TEXTURED, background.sprite, x, y, width, height, alpha);
     }
 
     @Override
@@ -40,4 +43,22 @@ public class ConfigPanel extends AbstractWidget
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput narration) {}
+
+    public enum Background
+    {
+        PANEL("panel"),
+        ENTRY("entry"),
+        HOVERED_ENTRY("entry_focus"),
+        SCROLLBAR("scrollbar"),
+        SUGGESTIONS("suggestions"),
+        SELECTED_SUGGESTION("suggestion_selected"),
+        SELECTED_SLOT("slot_selected"),
+        HOVERED_SLOT("slot_focus");
+
+        private final Identifier sprite;
+
+        Background(String sprite)
+        {   this.sprite = Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "config/" + sprite);
+        }
+    }
 }

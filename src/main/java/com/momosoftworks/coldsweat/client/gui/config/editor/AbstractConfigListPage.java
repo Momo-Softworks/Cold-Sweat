@@ -340,7 +340,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
             State state = row.entry.state();
             boolean disabled = state == State.DISABLED || state == State.LOCKED;
 
-            ConfigPanel.render(graphics, this.getX(), this.getY(), panelWidth, this.height, disabled ? 0.5f : 1f);
+            ConfigPanel.render(graphics, ConfigPanel.Background.PANEL, this.getX(), this.getY(), panelWidth, this.height, disabled ? 0.5f : 1f);
             renderer.render(graphics, row.icons, this.getX() + 5, this.getY() + 5);
             if (disabled)
             {   graphics.nextStratum();
