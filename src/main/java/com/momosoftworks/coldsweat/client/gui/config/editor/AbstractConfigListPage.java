@@ -308,7 +308,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         if (!hasPermission(true))
         {   tooltip.add(Component.translatable("cold_sweat.config.require_op").withStyle(ChatFormatting.RED));
         }
-        List<E> icons = RegistryHelper.mapBuiltinRegistryTagList(elementRegistry, registry.getElements(data)).stream().filter(Objects::nonNull).toList();
+        List<E> icons = RegistryHelper.mapRegistryTagList(elementRegistry, registry.getElements(data)).stream().filter(Objects::nonNull).toList();
         // Includes the items or blocks in each tag
         String searchText = Stream.concat(names.stream().map(Component::getString),
                                           icons.stream().map(icon -> renderer.getName(icon).getString() + "\n" + elementRegistry.getKey(icon)))

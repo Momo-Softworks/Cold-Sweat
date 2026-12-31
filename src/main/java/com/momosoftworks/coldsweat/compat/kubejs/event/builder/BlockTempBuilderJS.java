@@ -39,7 +39,7 @@ public class BlockTempBuilderJS
 
     public BlockTempBuilderJS blocks(String... blocks)
     {
-        this.blocks.addAll(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.BLOCK, ConfigHelper.getBlocks(blocks)));
+        this.blocks.addAll(RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, ConfigHelper.getBlocks(blocks)));
         return this;
     }
 

@@ -43,7 +43,7 @@ public class SpawnBiomeBuilderJS
             return this;
         }
         NegatableList<Either<TagKey<Biome>, OptionalHolder<Biome>>> biomesList = ConfigHelper.parseRegistryItems(Registries.BIOME, registryAccess, biomes);
-        this.biomes.addAll(RegistryHelper.mapRegistryTagList(Registries.BIOME, biomesList, registryAccess));
+        this.biomes.addAll(RegistryHelper.mapVanillaRegistryTagList(Registries.BIOME, biomesList, registryAccess));
         return this;
     }
 
@@ -68,7 +68,7 @@ public class SpawnBiomeBuilderJS
 
     public SpawnBiomeBuilderJS entities(String... entities)
     {
-        this.entities.addAll(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ENTITY_TYPE, ConfigHelper.getEntityTypes(entities)));
+        this.entities.addAll(RegistryHelper.mapRegistryTagList(BuiltInRegistries.ENTITY_TYPE, ConfigHelper.getEntityTypes(entities)));
         return this;
     }
 

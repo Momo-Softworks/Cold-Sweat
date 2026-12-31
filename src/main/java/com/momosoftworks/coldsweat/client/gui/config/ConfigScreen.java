@@ -41,7 +41,7 @@ public class ConfigScreen
             createTab("client", () -> Items.REDSTONE_LAMP, ConfigPageClient::new),
             createTab("hud", () -> Items.PAINTING, ConfigPageHud::new),
             createTab("items", () -> ModItems.GOAT_FUR.value(), ConfigPageInsulators::new, ConfigPageFoods::new),
-            createTab("world", () -> Items.GRASS_BLOCK, ConfigPageBlockTemps::new)));
+            createTab("world", () -> Items.GRASS_BLOCK, ConfigPageBlockTemps::new, ConfigPageBiomeTemps::new)));
     private static ConfigTab SELECTED_TAB = TABS.get(0);
 
     public static final Supplier<Integer> SHIFT_AMOUNT = () -> TooltipHandler.isShiftDown() ? Minecraft.getInstance().hasControlDown() ? 100 : 10 : 1;

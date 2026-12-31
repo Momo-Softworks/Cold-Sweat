@@ -26,7 +26,7 @@ public record AddSpawnsBiomeModifier(boolean useConfigs) implements BiomeModifie
             Collection<SpawnBiomeData> spawns = ConfigSettings.ENTITY_SPAWN_BIOMES.get(RegistryHelper.getRegistryAccess()).get(biome);
             for (SpawnBiomeData spawn : spawns)
             {
-                RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ENTITY_TYPE, spawn.entities())
+                RegistryHelper.mapRegistryTagList(BuiltInRegistries.ENTITY_TYPE, spawn.entities())
                 .forEach(entityType ->
                 {
                     MobSpawnSettings.SpawnerData spawnerData = FunctionalSpawnerData.create(entityType, spawn.count().min(), spawn.count().max(),
