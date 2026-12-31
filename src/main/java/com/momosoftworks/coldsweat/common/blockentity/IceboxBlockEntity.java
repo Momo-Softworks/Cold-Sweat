@@ -41,7 +41,7 @@ public class IceboxBlockEntity extends HearthBlockEntity implements LidBlockEnti
     public static int[] WATERSKIN_SLOTS = {1, 2, 3, 4, 5, 6, 7, 8, 9};
     public static int[] FUEL_SLOT = {0};
 
-    private boolean hasItemStacks = false;
+    protected boolean hasWaterskins = false;
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter()
     {
         protected void onOpen(Level level, BlockPos pos, BlockState state)
@@ -133,17 +133,33 @@ public class IceboxBlockEntity extends HearthBlockEntity implements LidBlockEnti
             // Cool down waterskins
             if (ticksExisted % (int) (20 / Math.max(1, ConfigSettings.TEMP_RATE.get())) == 0)
             {
-                this.hasItemStacks = false;
                 for (int i = 1; i < 10; i++)
                 {
                     ItemStack stack = getItem(i);
                     double itemTemp = stack.getOrDefault(ModItemComponents.WATER_TEMPERATURE.value(), 0d);
 
                     if (stack.is(ModItems.FILLED_WATERSKIN) && itemTemp > -50)
-                    {   this.hasItemStacks = true;
-                        stack.set(ModItemComponents.WATER_TEMPERATURE.value(), Math.max(-50, CSMath.roundDownNearest(itemTemp - 1, 1)));
+                    {   stack.set(ModItemComponents.WATER_TEMPERATURE.value(), Math.max(-50, CSMath.roundDownNearest(itemTemp - 1, 1)));
                     }
                 }
+                this.checkForItems();
+            }
+        }
+    }
+
+    @Override
+    public void checkForItems()
+    {
+        super.checkForItems();
+        this.hasWaterskins = false;
+
+        for (int i = 1; i < 10; i++)
+        {
+            ItemStack stack = this.getItem(i);
+
+            if (stack.is(ModItems.FILLED_WATERSKIN) && stack.getOrDefault(ModItemComponents.WATER_TEMPERATURE, 0d) > -50)
+            {   this.hasWaterskins = true;
+                break;
             }
         }
     }
@@ -195,7 +211,7 @@ public class IceboxBlockEntity extends HearthBlockEntity implements LidBlockEnti
 
     @Override
     public boolean isUsingColdFuel()
-    {   return super.isUsingColdFuel() || this.hasItemStacks;
+    {   return this.getColdFuel() > 0 && (super.isUsingColdFuel() || this.hasWaterskins);
     }
 
     @Override
