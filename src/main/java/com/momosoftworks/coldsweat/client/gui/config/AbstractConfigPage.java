@@ -86,45 +86,59 @@ public abstract class AbstractConfigPage extends Screen
                                                                                 ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "config_button_focus"));
 
     public static final WidgetSprites DIRECTION_RIGHT_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_right"),
+                                                                                  ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_right_disabled"),
                                                                                   ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_right_focus"));
 
     public static final WidgetSprites DIRECTION_LEFT_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_left"),
+                                                                                 ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_left_disabled"),
                                                                                  ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_left_focus"));
 
     public static final WidgetSprites DIRECTION_UP_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_up"),
+                                                                               ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_up_disabled"),
                                                                                ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_up_focus"));
 
     public static final WidgetSprites DIRECTION_DOWN_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_down"),
+                                                                                 ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_down_disabled"),
                                                                                  ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_down_focus"));
 
     public static final WidgetSprites DIRECTION_RESET_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_reset"),
+                                                                                  ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_reset_disabled"),
                                                                                   ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_reset_focus"));
 
     public static final WidgetSprites DIRECTION_RESET_SMALL_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_reset_small"),
+                                                                                        ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_reset_small_disabled"),
                                                                                         ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_reset_small_focus"));
 
     public static final WidgetSprites DIRECTION_VISIBILITY_ON_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_visibility_on"),
+                                                                                          ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_visibility_on_disabled"),
                                                                                           ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_visibility_on_focus"));
 
     public static final WidgetSprites DIRECTION_VISIBILITY_OFF_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_visibility_off"),
+                                                                                           ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_visibility_off_disabled"),
                                                                                            ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "direction_panel_visibility_off_focus"));
 
     public static final WidgetSprites NEXT_PAGE_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "next_page"),
+                                                                            ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "next_page_disabled"),
                                                                             ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "next_page_focus"));
 
     public static final WidgetSprites PREV_PAGE_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "prev_page"),
+                                                                            ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "prev_page_disabled"),
                                                                             ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "prev_page_focus"));
 
     public static final WidgetSprites EDIT_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "edit"),
+                                                                       ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "edit_disabled"),
                                                                        ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "edit_focus"));
 
     public static final WidgetSprites DELETE_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "delete"),
+                                                                         ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "delete_disabled"),
                                                                          ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "delete_focus"));
 
     public static final WidgetSprites ENABLE_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "enable"),
+                                                                         ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "enable_disabled"),
                                                                          ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "enable_focus"));
 
     public static final WidgetSprites EXPAND_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "expand"),
+                                                                         ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "expand_disabled"),
                                                                          ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "expand_focus"));
 
     public static final WidgetSprites SLIDER_BAR_SPRITES = new WidgetSprites(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, GUI_TEXTURE_PATH + "slider_bar"),
@@ -563,18 +577,7 @@ public abstract class AbstractConfigPage extends Screen
     protected Button createExpandButton(ConfigTextBox textBox, int y)
     {
         return new ImageButton(0, y, EXPAND_BUTTON_WIDTH, 20, EXPAND_SPRITES, button -> this.minecraft.pushGuiLayer(new ExpandedTextScreen(textBox)),
-                               Component.translatable("cold_sweat.config.editor.expand"))
-        {
-            // There is no texture for inactive buttons, so the normal one is darkened
-            @Override
-            public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
-            {
-                float brightness = this.isActive() ? 1 : 0.5f;
-                graphics.setColor(brightness, brightness, brightness, 1);
-                super.renderWidget(graphics, mouseX, mouseY, partialTick);
-                graphics.setColor(1, 1, 1, 1);
-            }
-        };
+                               Component.translatable("cold_sweat.config.editor.expand"));
     }
 
     protected ConfigTextBox createTextBox(Component label, String value, int width, Predicate<String> onEdited)
@@ -846,7 +849,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             graphics.enableScissor(0, this.isStacked() ? viewTop : 0, this.width, this.getViewBottom());
             graphics.drawString(this.font, title, columnX - 25, contentTop - 20 - stackedScroll, 0xFFFFFF, true);
-            graphics.blit(DIVIDER_TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 0, 0, 1, 154, 1, 154);
+            graphics.blit(DIVIDER_TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 0, 0, 1, 112, 1, 112);
             graphics.disableScissor();
         }
 
