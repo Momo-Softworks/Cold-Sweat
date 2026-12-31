@@ -29,6 +29,7 @@ import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.util.text.TextFormatting;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigDropdownButton;
 import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
 import net.minecraft.client.gui.widget.button.Button;
 import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
@@ -52,6 +53,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -413,6 +415,15 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
         ResourceLocation id = ResourceLocation.tryParse(target.tag.replaceFirst("^!?#?", ""));
         if (id == null) return null;
         return ConfigHelper.getTagsForRegistry(elementRegistry.key()).getTag(id) != null || target.tag.equals(target.originalTag) ? TagKey.create(elementRegistry.key(), id) : null;
+    }
+
+    /**
+     * Adds a button that opens a list of values to pick from
+     */
+    protected <V> void addDropdown(String id, String translationKey, List<V> values, V value, Function<V, String> nameGetter, Consumer<V> onPicked)
+    {
+        ConfigDropdownButton<V> button = new ConfigDropdownButton<>(this.getColumnWidth(), 20, new TranslationTextComponent(translationKey), values, value, nameGetter, onPicked);
+        this.addElement(id, Side.LEFT, ConfigScreen.OPTION_SIZE, true, Arrays.asList(button), new TranslationTextComponent(translationKey + ".desc")).onResize(button::setWidth);
     }
 
     /**
