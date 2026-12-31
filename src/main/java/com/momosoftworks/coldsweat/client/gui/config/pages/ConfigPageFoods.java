@@ -1,58 +1,48 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
-import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractElementConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
+import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
 import com.momosoftworks.coldsweat.client.gui.config.editor.FoodConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.editor.SummaryBuilder;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.configuration.FoodData;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.item.Item;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 public class ConfigPageFoods extends AbstractConfigListPage<FoodData, Item>
 {
-    private static final Component VARIES = Component.translatable("cold_sweat.config.entries.varies");
-
     public ConfigPageFoods(Screen parentScreen)
     {   super(parentScreen, Component.translatable("cold_sweat.config.page.foods"), ModRegistries.FOOD_DATA, ConfigElementRenderer.ITEM);
     }
 
     @Override
-    protected void renderSummary(GuiGraphics graphics, FoodData data, int x, int y, int maxWidth, int color)
+    protected ConfigSummary getSummary(FoodData data)
     {
-        MutableComponent summary = Component.empty();
-        if (data.temperature().isConstant())
-        {   double temperature = data.temperature().get(Map.of());
-            summary.append((temperature > 0 ? "+" : "") + AbstractElementConfigPage.formatNumber(temperature) + " " + Temperature.Trait.CORE.getFormattedName());
-        }
-        else summary.append(VARIES);
-
+        ValueGetter<Double> temperature = data.temperature();
         ValueGetter<Integer> duration = data.duration();
-        if (!duration.isConstant() || duration.constantSign() > 0)
-        {   summary.append(" \u2022 ").append(Component.translatable("cold_sweat.config.food.duration.summary",
-                                                                     duration.isConstant() ? StringUtil.formatTickDuration(duration.get(Map.of())) : VARIES));
-        }
         ValueGetter<Integer> stackLimit = data.stackLimit();
-        if (!stackLimit.isConstant() || stackLimit.get(Map.of()) != 1)
-        {   summary.append(" \u2022 ").append(Component.translatable("cold_sweat.config.food.stack_limit.summary",
-                                                                     stackLimit.isConstant() ? stackLimit.get(Map.of()) : VARIES));
-        }
-        data.item().first().map(ItemRequirement::nbt).filter(nbt -> !nbt.isEmpty()).ifPresent(nbt -> summary.append(" \u2022 " + nbt.tag()));
-        this.drawText(graphics, summary, x, y, maxWidth, color);
+        return SummaryBuilder.start()
+            .property("cold_sweat.config.food.temp.summary",
+                      () -> (temperature.constantSign() > 0 ? "+" : "") + AbstractElementConfigPage.formatNumber(temperature.get()), temperature::isConstant)
+                .orElse(() -> temperature)
+            .property("cold_sweat.config.food.duration.summary", () -> StringUtil.formatTickDuration(duration.get()), () -> duration.constantSign() > 0)
+                .orElse(() -> duration, () -> !duration.isConstant())
+            .property("cold_sweat.config.food.stack_limit.summary", () -> stackLimit, () -> !stackLimit.isConstant() || stackLimit.get() != 1)
+            .property("cold_sweat.config.entries.nbt", data.item().first().map(ItemRequirement::nbt).filter(nbt -> !nbt.isEmpty()).map(NbtRequirement::tag))
+            .build();
     }
 
     @Override

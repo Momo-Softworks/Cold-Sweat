@@ -3947,3 +3947,29 @@ Technical Changes:
 - (1.16, 1.18, 26.2) Added events for filling and emptying waterskins
 - (1.16) Fixed "entries" not working in registry modifiers
 - Removed collectDataRegistries() and collectUserRegistries() from ConfigLoadingHandler
+
+
+------------------------------------------------------------------------------------------------------------------------
+2.5-b01b
+* Added a page for biome temperatures to the config menu
+  - Biomes can be picked from a searchable list
+  - Each biome has an icon made from a real piece of its terrain. Icons are generated in the background, and saved with the world
+* Added a page for item temperatures to the config menu
+- Tag text boxes in the config menu now suggest matching tags as you type
+- Improved the look of the config menu's lists, panels, and scroll bars
+- Long descriptions of entries in the config menu now wrap instead of being cut off
+* Biome temperature configs can now be combined:
+  - If a biome has more than one config, each value comes from the highest-priority config that sets it. Before, only one config was used for each biome
+  - The low and high temperatures can be left blank to only change the biome's water temperature or freezing point (use "" for both in TOML)
+  - Biomes may now use a water temperature or freezing point from a lower-priority config, if the one that sets their temperature doesn't have it
+
+Fixes:
+* Fixed biome offsets not affecting water temperature and freezing point
+- Fixed the chest slot not having a name in item temperature tooltips
+- Fixed only one item temperature config working at a time if an item had several
+- Fixed the config menu's lists sometimes not updating after saving an entry in singleplayer
+
+Technical Changes:
+- ConfigSettings.BIOME_TEMPS and BIOME_OFFSETS can now have multiple configs for each biome. Addons that use them need to be updated
+- The min and max temperatures in BiomeTempData are now optional. getTemps() replaces getMinTemp() and getMaxTemp()
+- EntityTempManager.getItemTemperaturesOnEntity() now returns a Multimap, as items can have multiple temperatures
