@@ -1,9 +1,5 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import com.momosoftworks.coldsweat.util.math.CSMath;
-import java.util.stream.Collectors;
-import java.util.Arrays;
-import net.minecraft.util.text.TranslationTextComponent;
 import com.google.gson.JsonPrimitive;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
@@ -18,18 +14,22 @@ import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.tags.ITag;
+import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.tags.ITag;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.TranslationTextComponent;
 
 import javax.annotation.Nullable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public class FoodConfigPage extends AbstractConfigEditorPage<FoodData, Item>
+public class FoodTempEditorPage extends AbstractConfigEditorPage<FoodData, Item>
 {
     private static final Codec<ValueGetter<Double>> TEMPERATURE_CODEC = ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0);
     private static final Codec<ValueGetter<Integer>> DURATION_CODEC = ValueGetter.codec(Codec.INT, 0);
@@ -43,7 +43,7 @@ public class FoodConfigPage extends AbstractConfigEditorPage<FoodData, Item>
     private ValueGetter<Integer> stackLimit;
     private NbtRequirement nbt;
 
-    public FoodConfigPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
+    public FoodTempEditorPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
     {
         super(parentPage, new TranslationTextComponent("cold_sweat.config.food.title"), entry,
               data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
