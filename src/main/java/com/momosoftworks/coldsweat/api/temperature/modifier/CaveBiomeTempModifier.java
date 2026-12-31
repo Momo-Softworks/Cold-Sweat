@@ -45,8 +45,7 @@ public class CaveBiomeTempModifier extends TempModifier
             Holder<Biome> biome = level.getBiome(pos);
             if (biome.is(Tags.Biomes.IS_UNDERGROUND))
             {
-                BiomeTempData biomeTempData = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome);
-                if (CSMath.getIfNotNull(biomeTempData, BiomeTempData::isDisabled, false))
+                if (BiomeTempData.isBiomeDisabled(ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome)))
                 {   continue;
                 }
                 Pair<Double, Double> biomeTempRange = WorldHelper.getBiomeTemperatureRange(level, biome);
