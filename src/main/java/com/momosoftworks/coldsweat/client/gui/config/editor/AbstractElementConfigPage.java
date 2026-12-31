@@ -423,11 +423,19 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E extends 
      * Adds a validated input for a number or formula
      */
     protected <N extends Number> void addValueInput(String id, String translationKey, ValueGetter<N> value, Codec<ValueGetter<N>> codec, int width, Predicate<ValueGetter<N>> onEdited)
+    {   this.addValueInput(id, translationKey, value, null, codec, width, onEdited);
+    }
+
+    /**
+     * @param blankValue The value to use if the text is blank, or null if it can't be
+     */
+    protected <N extends Number> void addValueInput(String id, String translationKey, ValueGetter<N> value, @Nullable ValueGetter<N> blankValue, Codec<ValueGetter<N>> codec, int width, Predicate<ValueGetter<N>> onEdited)
     {
         String valueText = value.isConstant() ? formatNumber(value.get(Map.of()).doubleValue())
                          : codec.encodeStart(JsonOps.INSTANCE, value).result().map(JsonElement::getAsString).orElse("");
         this.addValidatedInput(id, translationKey, valueText, width, true, text ->
         {
+            if (blankValue != null && text.isBlank()) return onEdited.test(blankValue);
             boolean isFormula = text.contains("{");
             JsonElement json = isFormula ? new JsonPrimitive(text) : new JsonPrimitive(parseNumber(text));
             Optional<ValueGetter<N>> parsed = codec.parse(JsonOps.INSTANCE, json).result();

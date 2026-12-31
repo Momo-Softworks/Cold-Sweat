@@ -6,13 +6,14 @@ import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractElementConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
+import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
 import com.momosoftworks.coldsweat.client.gui.config.editor.InsulationTooltipRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.editor.InsulatorConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.editor.SummaryBuilder;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import net.minecraft.ChatFormatting;
-import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -29,26 +30,21 @@ public class ConfigPageInsulators extends AbstractConfigListPage<InsulatorData, 
     }
 
     @Override
-    protected void renderSummary(GuiGraphics graphics, InsulatorData data, int x, int y, int maxWidth, int color)
+    protected ConfigSummary getSummary(InsulatorData data)
     {
-        int right = x + maxWidth;
-        x = this.drawText(graphics, new TranslatableComponent("cold_sweat.config.insulator.slot." + data.slot().getSerializedName()).append(" \u2022 "), x, y, maxWidth, color);
+        SummaryBuilder summary = SummaryBuilder.start()
+            .value(new TranslatableComponent("cold_sweat.config.insulator.slot." + data.slot().getSerializedName()));
 
         Map<ConfiguredInsulation, Integer> cells = new LinkedHashMap<>();
         data.insulation().forEach(insulation -> cells.merge(insulation, 1, Integer::sum));
-        for (Map.Entry<ConfiguredInsulation, Integer> entry : cells.entrySet())
+        cells.forEach((insulation, count) ->
         {
-            ConfiguredInsulation insulation = entry.getKey();
             // The generic icon is larger than a cell
             int iconSize = insulation.isRendered() ? 6 : 8;
-            if (x + iconSize <= right)
-            {   InsulationTooltipRenderer.renderIcon(graphics, insulation.withAmount(1), x, y + (8 - iconSize) / 2, iconSize);
-                x += iconSize + 3;
-            }
-            String amount = AbstractElementConfigPage.formatNumber(insulation.getAmount()) + (entry.getValue() > 1 ? " x" + entry.getValue() : "");
-            x = this.drawText(graphics, new TextComponent(amount + " \u2022 "), x, y, right - x, color);
-        }
-        this.drawText(graphics, new TranslatableComponent("cold_sweat.config.insulator.slots.summary", data.slots()), x, y, right - x, color);
+            summary.icon(iconSize + 3, (graphics, x, y) -> InsulationTooltipRenderer.renderIcon(graphics, insulation.withAmount(1), x, y + (8 - iconSize) / 2, iconSize),
+                         AbstractElementConfigPage.formatNumber(insulation.getAmount()) + (count > 1 ? " x" + count : ""));
+        });
+        return summary.property("cold_sweat.config.insulator.slots.summary", data.slots()).build();
     }
 
     // Types without an icon look the same, so show their ID
