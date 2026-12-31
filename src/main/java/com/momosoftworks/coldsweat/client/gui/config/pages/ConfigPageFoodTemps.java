@@ -4,7 +4,7 @@ import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigEditor
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
-import com.momosoftworks.coldsweat.client.gui.config.editor.FoodConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.editor.FoodTempEditorPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.SummaryBuilder;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.ModRegistries;
@@ -20,9 +20,9 @@ import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.List;
 
-public class ConfigPageFoods extends AbstractConfigListPage<FoodData, Item>
+public class ConfigPageFoodTemps extends AbstractConfigListPage<FoodData, Item>
 {
-    public ConfigPageFoods(Screen parentScreen)
+    public ConfigPageFoodTemps(Screen parentScreen)
     {   super(parentScreen, Component.translatable("cold_sweat.config.page.foods"), ModRegistries.FOOD_DATA, ConfigElementRenderer.ITEM);
     }
 
@@ -52,6 +52,6 @@ public class ConfigPageFoods extends AbstractConfigListPage<FoodData, Item>
 
     @Override
     protected Screen createEditor(@Nullable ConfigEntry<FoodData> entry)
-    {   return new FoodConfigPage(this, entry, entry != null ? entry.data() : null);
+    {   return new FoodTempEditorPage(this, entry, entry != null ? entry.data() : null);
     }
 }

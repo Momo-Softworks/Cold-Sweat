@@ -7,8 +7,8 @@ import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.codec.configuration.FoodData;
-import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemComponentsRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-public class FoodConfigPage extends AbstractConfigEditorPage<FoodData, Item>
+public class FoodTempEditorPage extends AbstractConfigEditorPage<FoodData, Item>
 {
     private static final Codec<ValueGetter<Double>> TEMPERATURE_CODEC = ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0);
     private static final Codec<ValueGetter<Integer>> DURATION_CODEC = ValueGetter.codec(Codec.INT, 0);
@@ -40,7 +40,7 @@ public class FoodConfigPage extends AbstractConfigEditorPage<FoodData, Item>
     private ValueGetter<Integer> stackLimit;
     private ItemComponentsRequirement components;
 
-    public FoodConfigPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
+    public FoodTempEditorPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
     {
         super(parentPage, Component.translatable("cold_sweat.config.food.title"), entry,
               data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),

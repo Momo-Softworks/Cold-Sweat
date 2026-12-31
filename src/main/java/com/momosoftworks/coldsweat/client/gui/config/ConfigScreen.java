@@ -39,7 +39,7 @@ public class ConfigScreen
             createTab("temp_effects", () -> Items.LAVA_BUCKET, ConfigPageTempEffects::new),
             createTab("client", () -> Items.REDSTONE_LAMP, ConfigPageClient::new),
             createTab("hud", () -> Items.PAINTING, ConfigPageHud::new),
-            createTab("items", () -> ModItems.GOAT_FUR.value(), ConfigPageInsulators::new, ConfigPageFoods::new, ConfigPageItemTemps::new),
+            createTab("items", () -> ModItems.GOAT_FUR.value(), ConfigPageInsulators::new, ConfigPageFoodTemps::new, ConfigPageItemTemps::new),
             createTab("world", () -> Items.GRASS_BLOCK, ConfigPageBlockTemps::new, ConfigPageBiomeTemps::new)));
     private static ConfigTab SELECTED_TAB = TABS.get(0);
 
