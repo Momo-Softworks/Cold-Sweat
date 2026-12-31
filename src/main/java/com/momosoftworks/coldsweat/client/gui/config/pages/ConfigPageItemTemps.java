@@ -2,11 +2,11 @@ package com.momosoftworks.coldsweat.client.gui.config.pages;
 
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
+import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigEditorPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
-import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractElementConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
-import com.momosoftworks.coldsweat.client.gui.config.editor.ItemTempConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.editor.ItemTempEditorPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.SummaryBuilder;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
@@ -75,12 +75,12 @@ public class ConfigPageItemTemps extends AbstractConfigListPage<ItemTempData, It
     {
         double temp = data.temperature().get();
         String text = data.trait().isForWorld() ? formatTemp(temp, Temperature.Units.MC, units, false) + " " + units.getFormattedName().getString()
-                                                : AbstractElementConfigPage.formatNumber(temp);
+                                                : AbstractConfigEditorPage.formatNumber(temp);
         return (temp > 0 ? "+" : "") + text;
     }
 
     @Override
     protected Screen createEditor(@Nullable ConfigEntry<ItemTempData> entry)
-    {   return new ItemTempConfigPage(this, entry, entry != null ? entry.data() : null);
+    {   return new ItemTempEditorPage(this, entry, entry != null ? entry.data() : null);
     }
 }

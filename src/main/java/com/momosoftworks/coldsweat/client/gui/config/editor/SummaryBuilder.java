@@ -124,6 +124,6 @@ public class SummaryBuilder
         {   return getter.isConstant() ? getText(getter.get(Map.of())) : Optional.of(Component.translatable("cold_sweat.config.entries.varies"));
         }
         return Optional.of(value instanceof Component component ? component.copy()
-                         : Component.literal(value instanceof Number number ? AbstractElementConfigPage.formatNumber(number.doubleValue()) : String.valueOf(value)));
+                         : Component.literal(value instanceof Number number ? AbstractConfigEditorPage.formatNumber(number.doubleValue()) : String.valueOf(value)));
     }
 }

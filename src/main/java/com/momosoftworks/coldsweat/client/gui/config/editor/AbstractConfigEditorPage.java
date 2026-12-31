@@ -1,18 +1,20 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import net.minecraft.world.level.block.Block;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigDropdownButton;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigLabel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
+import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.core.network.message.EditConfigEntryMessage;
 import com.momosoftworks.coldsweat.data.RegistryHolder;
@@ -21,12 +23,9 @@ import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.ChatFormatting;
-import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
-import com.momosoftworks.coldsweat.client.gui.config.ConfigDropdownButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
-import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.CommonComponents;
@@ -34,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -54,7 +54,7 @@ import java.util.function.Predicate;
  * Edits a single config entry, with its options on the left and a preview of its items or blocks on the right.<br>
  * Changes are only applied when saved, so closing the screen discards them.
  */
-public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends AbstractConfigPage
+public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends AbstractConfigPage
 {
     private static final int PREVIEW_SCALE = 2;
     private static final int PREVIEW_SIZE = 16 * PREVIEW_SCALE + 8;
@@ -81,8 +81,8 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
     /**
      * @param entry The entry being edited, or null if it is new
      */
-    public AbstractElementConfigPage(AbstractConfigListPage<T, E> parentPage, Component title, @Nullable ConfigEntry<T> entry,
-                                     NegatableList<Either<TagKey<E>, E>> elements, boolean canEditElements)
+    public AbstractConfigEditorPage(AbstractConfigListPage<T, E> parentPage, Component title, @Nullable ConfigEntry<T> entry,
+                                    NegatableList<Either<TagKey<E>, E>> elements, boolean canEditElements)
     {
         super(parentPage, title);
         this.parentPage = parentPage;
