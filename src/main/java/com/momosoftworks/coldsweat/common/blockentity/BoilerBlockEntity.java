@@ -80,7 +80,6 @@ public class BoilerBlockEntity extends HearthBlockEntity implements ITickableTil
             if (this.ticksExisted % (int) (20 / Math.max(1, ConfigSettings.TEMP_RATE.get())) == 0)
             {
                 // Warm up waterskins
-                this.hasWaterskins = false;
                 for (int i = 1; i < 10; i++)
                 {
                     ItemStack stack = this.getItem(i);
@@ -89,15 +88,17 @@ public class BoilerBlockEntity extends HearthBlockEntity implements ITickableTil
 
                     if (stack.getItem() == ModItems.FILLED_WATERSKIN && itemTemp < 50)
                     {   tag.putDouble(FilledWaterskinItem.NBT_TEMPERATURE, Math.min(50, CSMath.roundDownNearest(itemTemp + 1, 1)));
-                        hasWaterskins = true;
                     }
                 }
+                this.checkForItems();
             }
         }
     }
 
+    @Override
     public void checkForItems()
     {
+        super.checkForItems();
         this.hasWaterskins = false;
 
         for (int i = 1; i < 10; i++)
@@ -111,13 +112,6 @@ public class BoilerBlockEntity extends HearthBlockEntity implements ITickableTil
                 break;
             }
         }
-    }
-
-    @Override
-    protected void init()
-    {
-        super.init();
-        this.checkForItems();
     }
 
     @Override
@@ -167,7 +161,7 @@ public class BoilerBlockEntity extends HearthBlockEntity implements ITickableTil
 
     @Override
     public boolean isUsingHotFuel()
-    {   return super.isUsingHotFuel() || this.hasWaterskins;
+    {   return this.getHotFuel() > 0 && (super.isUsingHotFuel() || this.hasWaterskins);
     }
 
     @Override

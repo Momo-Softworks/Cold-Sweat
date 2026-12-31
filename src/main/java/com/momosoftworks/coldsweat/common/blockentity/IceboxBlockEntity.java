@@ -57,7 +57,7 @@ public class IceboxBlockEntity extends HearthBlockEntity implements ITickableTil
     public static int[] WATERSKIN_SLOTS = {1, 2, 3, 4, 5, 6, 7, 8, 9};
     public static int[] FUEL_SLOT = {0};
 
-    private boolean hasItemStacks = false;
+    protected boolean hasWaterskins = false;
     LazyOptional<? extends IItemHandler>[] slotHandlers =
             SidedInvWrapper.create(this, Direction.UP, Direction.DOWN, Direction.NORTH);
 
@@ -158,7 +158,6 @@ public class IceboxBlockEntity extends HearthBlockEntity implements ITickableTil
             // Cool down waterskins
             if (ticksExisted % (int) (20 / Math.max(1, ConfigSettings.TEMP_RATE.get())) == 0)
             {
-                this.hasItemStacks = false;
                 for (int i = 1; i < 10; i++)
                 {
                     ItemStack stack = getItem(i);
@@ -166,10 +165,29 @@ public class IceboxBlockEntity extends HearthBlockEntity implements ITickableTil
                     double itemTemp = tag.getDouble(FilledWaterskinItem.NBT_TEMPERATURE);
 
                     if (stack.getItem() == ModItems.FILLED_WATERSKIN && itemTemp > -50)
-                    {   this.hasItemStacks = true;
-                        tag.putDouble(FilledWaterskinItem.NBT_TEMPERATURE, Math.max(-50, CSMath.roundDownNearest(itemTemp - 1, 1)));
+                    {   tag.putDouble(FilledWaterskinItem.NBT_TEMPERATURE, Math.max(-50, CSMath.roundDownNearest(itemTemp - 1, 1)));
                     }
                 }
+                this.checkForItems();
+            }
+        }
+    }
+
+    @Override
+    public void checkForItems()
+    {
+        super.checkForItems();
+        this.hasWaterskins = false;
+
+        for (int i = 1; i < 10; i++)
+        {
+            ItemStack stack = this.getItem(i);
+            CompoundNBT tag = NBTHelper.getTagOrEmpty(stack);
+            double itemTemp = tag.getDouble(FilledWaterskinItem.NBT_TEMPERATURE);
+
+            if (stack.getItem() == ModItems.FILLED_WATERSKIN && itemTemp > -50)
+            {   this.hasWaterskins = true;
+                break;
             }
         }
     }
@@ -221,7 +239,7 @@ public class IceboxBlockEntity extends HearthBlockEntity implements ITickableTil
 
     @Override
     public boolean isUsingColdFuel()
-    {   return super.isUsingColdFuel() || this.hasItemStacks;
+    {   return this.getColdFuel() > 0 && (super.isUsingColdFuel() || this.hasWaterskins);
     }
 
     @Override
