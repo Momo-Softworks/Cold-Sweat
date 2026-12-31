@@ -19,6 +19,8 @@ import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.world.biome.Biome;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ConfigPageBiomeTemps extends AbstractConfigListPage<BiomeTempData, Biome>
 {
@@ -29,27 +31,24 @@ public class ConfigPageBiomeTemps extends AbstractConfigListPage<BiomeTempData, 
     @Override
     protected void renderSummary(GuiGraphics graphics, BiomeTempData data, int x, int y, int maxWidth, int color)
     {
-        IFormattableTextComponent summary = new StringTextComponent("");
         // Draw disabled text if disabled
         if (data.isDisabled())
-        {   summary.append(new TranslationTextComponent("cold_sweat.config.biome_temp.disabled.summary").withStyle(TextFormatting.GRAY));
-            this.drawText(graphics, summary, x, y, maxWidth, color);
+        {   this.drawText(graphics, new TranslationTextComponent("cold_sweat.config.biome_temp.disabled.summary").withStyle(TextFormatting.GRAY), x, y, maxWidth, color);
             return;
         }
 
         Temperature.Units preferredUnits = ConfigSettings.UNITS.get();
         ITextComponent unitsName = preferredUnits.getFormattedName();
+        List<ITextComponent> parts = new ArrayList<>();
         // Temperature
-        summary.append(new TranslationTextComponent("cold_sweat.config.biome_temp.temp_range.summary", formatTemp(data.getMinTemp(), data), formatTemp(data.getMaxTemp(), data), unitsName));
+        data.getTemps().ifPresent(temps -> parts.add(new TranslationTextComponent("cold_sweat.config.biome_temp.temp_range.summary", formatTemp(temps.getFirst(), data), formatTemp(temps.getSecond(), data), unitsName)));
         // Water temp
-        if (data.waterTemp().isPresent())
-        {   summary.append(" \u2022 ").append(new TranslationTextComponent("cold_sweat.config.biome_temp.water_temp.summary", formatTemp(data.getWaterTemp().get(), data), unitsName));
-        }
+        data.getWaterTemp().ifPresent(temp -> parts.add(new TranslationTextComponent("cold_sweat.config.biome_temp.water_temp.summary", formatTemp(temp, data), unitsName)));
         // Freezing point
-        if (data.freezingPoint().isPresent())
-        {   summary.append(" \u2022 ").append(new TranslationTextComponent("cold_sweat.config.biome_temp.freezing_point.summary", formatTemp(data.getFreezingPoint().get(), data), unitsName));
-        }
+        data.getFreezingPoint().ifPresent(temp -> parts.add(new TranslationTextComponent("cold_sweat.config.biome_temp.freezing_point.summary", formatTemp(temp, data), unitsName)));
 
+        IFormattableTextComponent summary = new StringTextComponent("");
+        parts.forEach(part -> summary.append(summary.getSiblings().isEmpty() ? "" : " \u2022 ").append(part));
         this.drawText(graphics, summary, x, y, maxWidth, color);
     }
 

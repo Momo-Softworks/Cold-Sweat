@@ -161,7 +161,8 @@ public class WorldSettingsConfig
                      " • highTemp: The temperature offset at noon",
                      " • *units: The units of the temperature (\"f\", \"c\", or \"mc\"). Defaults to Minecraft units (mc))",
                      " • *waterTemp: Offsets the temperature of water in the biome",
-                     " • *freezingPoint: Offsets the temperature at which water freezes in the biome")
+                     " • *freezingPoint: Offsets the temperature at which water freezes in the biome",
+                     " • Use \"\" for both lowTemp and highTemp to leave them unchanged. If a biome is listed more than once, each value is taken from the last entry that has it")
             .defineListAllowEmpty(Arrays.asList("Biome Temperature Offsets"), () -> Arrays.asList(),
                 it -> it instanceof List<?>);
 
@@ -174,7 +175,9 @@ public class WorldSettingsConfig
                      " • lowTemp: The temperature of the biome at midnight",
                      " • highTemp: The temperature of the biome at noon",
                      " • *units: The units of the temperature (\"f\", \"c\", or \"mc\"). Defaults to Minecraft units (mc))",
-                     " • *waterTemp: The temperature of water in the biome")
+                     " • *waterTemp: The temperature of water in the biome",
+                     " • *freezingPoint: The temperature at which water freezes in the biome",
+                     " • Use \"\" for both lowTemp and highTemp to leave them unchanged. If a biome is listed more than once, each value is taken from the last entry that has it")
             .defineListAllowEmpty(Arrays.asList("Biome Temperatures"), () -> ListBuilder.begin(
                             Arrays.asList("minecraft:badlands", 84, 120, "F", 90),
                             Arrays.asList("minecraft:badlands_plateau", 84, 120, "F", 90),

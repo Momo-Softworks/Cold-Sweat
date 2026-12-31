@@ -17,6 +17,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.feature.structure.Structure;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -62,15 +63,15 @@ public class BiomeTempModifier extends TempModifier
             // Get the holder for the biome
             Biome biome = level.getBiomeManager().getBiome(blockPos);
 
-            BiomeTempData biomeTempData = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome);
-            if (biomeTempData != null && biomeTempData.isDisabled())
+            Collection<BiomeTempData> biomeConfigs = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome);
+            if (BiomeTempData.isBiomeDisabled(biomeConfigs))
             {   continue;
             }
             // Biome temp with time of day
             double biomeTemp = WorldHelper.getBiomeTemperature(level, biome);
 
             // Primal Winter compat for configured biomes
-            if (CompatManager.isPrimalWinterLoaded() && biomeTempData != null)
+            if (CompatManager.isPrimalWinterLoaded() && BiomeTempData.getFirst(biomeConfigs, BiomeTempData::getTemps).isPresent())
             {
                 boolean isWinterBiome = Config.COMMON.isWinterBiome(biome.getRegistryName());
                 boolean isWinterDimension = Config.COMMON.isWinterDimension(level.dimension().getRegistryName());

@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.util;
 
+import javax.annotation.Nullable;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -26,8 +27,12 @@ public class WidgetTooltip
     private static final Map<Widget, ITextComponent> TOOLTIPS = new WeakHashMap<>();
     private static List<IReorderingProcessor> NEXT_TOOLTIP = Arrays.asList();
 
-    public static void set(Widget widget, ITextComponent tooltip)
-    {   TOOLTIPS.put(widget, tooltip);
+    /**
+     * @param tooltip Null to remove the current tooltip
+     */
+    public static void set(Widget widget, @Nullable ITextComponent tooltip)
+    {   if (tooltip == null) TOOLTIPS.remove(widget);
+        else TOOLTIPS.put(widget, tooltip);
     }
 
     /**
