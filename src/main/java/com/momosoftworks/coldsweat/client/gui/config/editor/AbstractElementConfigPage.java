@@ -371,7 +371,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
      * Creates a button with a pencil icon. Meant to be placed on a {@link ConfigPanel}.
      */
     protected Button createEditButton(Runnable onPress)
-    {   return new ImageButton(0, 2, 20, 20, 0, 168, 20, TEXTURE, 256, 256, button -> onPress.run(), Component.translatable("cold_sweat.config.entries.edit"));
+    {   return new ImageButton(0, 2, 20, 20, 148, 0, 20, TEXTURE, 256, 256, button -> onPress.run(), Component.translatable("cold_sweat.config.entries.edit"));
     }
 
     /**
@@ -379,7 +379,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
      */
     protected Button createRemoveButton(Runnable onRemoved)
     {
-        return new ImageButton(0, 2, 20, 20, 20, 168, 20, TEXTURE, 256, 256, button ->
+        return new ImageButton(0, 2, 20, 20, 168, 0, 20, TEXTURE, 256, 256, button ->
         {   onRemoved.run();
             this.rebuildWidgets();
         }, Component.translatable("cold_sweat.config.editor.remove"));

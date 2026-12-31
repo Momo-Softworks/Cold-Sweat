@@ -198,14 +198,14 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
             boolean isDatapack = entry.data().source() == Source.DATAPACK;
             if (entry.canEdit())
             {
-                buttons.add(this.createButton(20, "delete", isDatapack ? "disable" : "delete", () -> this.remove(row)));
+                buttons.add(this.createButton(168, isDatapack ? "disable" : "delete", () -> this.remove(row)));
                 if (isDatapack && entry.state() == State.EDITED)
-                {   buttons.add(this.createButton(48, "reset", "reset", () -> this.sendEdit(new EditConfigEntryMessage(Action.RESET, entry))));
+                {   buttons.add(this.createButton(48, "reset", () -> this.sendEdit(new EditConfigEntryMessage(Action.RESET, entry))));
                 }
-                buttons.add(this.createButton(0, "edit", "edit", () -> this.minecraft.setScreen(this.createEditor(entry))));
+                buttons.add(this.createButton(148, "edit", () -> this.minecraft.setScreen(this.createEditor(entry))));
             }
             else if (isDatapack && entry.state() == State.DISABLED)
-            {   buttons.add(this.createButton(40, "enable", "enable", () -> this.sendEdit(new EditConfigEntryMessage(Action.ENABLE, entry))));
+            {   buttons.add(this.createButton(188, "enable", () -> this.sendEdit(new EditConfigEntryMessage(Action.ENABLE, entry))));
             }
         }
         RowWidget rowWidget = new RowWidget(row);
@@ -222,10 +222,10 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         });
     }
 
-    private ImageButton createButton(int textureX, String icon, String name, Runnable onPress)
+    private ImageButton createButton(int textureX, String name, Runnable onPress)
     {
         Component label = Component.translatable("cold_sweat.config.entries." + name);
-        ImageButton button = new ImageButton(0, 3, 20, 20, textureX, icon.equals("reset") ? 0 : 168, 20, TEXTURE, 256, 256, btn ->
+        ImageButton button = new ImageButton(0, 3, 20, 20, textureX, 0, 20, TEXTURE, 256, 256, btn ->
         {   if (!waiting) onPress.run();
         }, label);
         button.setTooltip(Tooltip.create(label));

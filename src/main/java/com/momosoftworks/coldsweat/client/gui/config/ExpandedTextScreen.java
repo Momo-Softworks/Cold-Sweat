@@ -43,7 +43,7 @@ public class ExpandedTextScreen extends Screen
             this.textBox.setTextColor(source.getTextColor());
         });
         this.addRenderableWidget(textBox);
-        this.addRenderableWidget(new ImageButton(left + panelWidth - 22, source.getY() - 1, 20, 20, 40, 168, 20, AbstractConfigPage.TEXTURE, 256, 256,
+        this.addRenderableWidget(new ImageButton(left + panelWidth - 22, source.getY() - 1, 20, 20, 188, 0, 20, AbstractConfigPage.TEXTURE, 256, 256,
                                                  button -> this.onClose(), CommonComponents.GUI_DONE));
         this.setInitialFocus(textBox);
     }
