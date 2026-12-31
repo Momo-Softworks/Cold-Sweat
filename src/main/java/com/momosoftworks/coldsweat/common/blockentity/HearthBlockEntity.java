@@ -684,7 +684,14 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
     public void setChanged()
     {
         super.setChanged();
-        this.checkForFuel();
+        this.checkForItems();
+    }
+
+    /**
+     * Called when the contents of any slot change
+     */
+    public void checkForItems()
+    {   this.checkForFuel();
     }
 
     public void checkForFuel()
@@ -853,6 +860,7 @@ public class HearthBlockEntity extends RandomizableContainerBlockEntity implemen
         this.registerLocation();
         this.checkForSmokestack();
         this.checkInputSignal();
+        this.checkForItems();
         this.level.getLightEngine().checkBlock(this.getBlockPos());
     }
 

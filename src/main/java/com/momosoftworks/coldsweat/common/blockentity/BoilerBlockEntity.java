@@ -74,7 +74,6 @@ public class BoilerBlockEntity extends HearthBlockEntity
             if (this.ticksExisted % (int) (20 / Math.max(1, ConfigSettings.TEMP_RATE.get())) == 0)
             {
                 // Warm up waterskins
-                this.hasWaterskins = false;
                 for (int i = 1; i < 10; i++)
                 {
                     ItemStack stack = this.getItem(i);
@@ -82,30 +81,29 @@ public class BoilerBlockEntity extends HearthBlockEntity
 
                     if (stack.is(ModItems.FILLED_WATERSKIN) && itemTemp < 50)
                     {   stack.set(ModItemComponents.WATER_TEMPERATURE, Math.min(50, CSMath.roundDownNearest(itemTemp + 1, 1)));
-                        hasWaterskins = true;
                     }
                 }
+                this.checkForItems();
             }
             // Purify drinkable items
             if (this.ticksExisted % (200 / Math.max(1, ConfigSettings.TEMP_RATE.get())) == 0)
             {
-                this.hasDrinkables = false;
                 for (int i = 1; i < 10; i++)
                 {
                     ItemStack stack = this.getItem(i);
-                    if (CompatManager.isThirstLoaded() && CompatManager.Thirst.hasPurity(stack)
-                    && CompatManager.Thirst.getPurity(stack) < 3)
-                    {
-                        CompatManager.Thirst.setPurity(stack, CompatManager.Thirst.getPurity(stack) + 1);
-                        hasDrinkables = true;
+                    if (CompatManager.isThirstLoaded() && CompatManager.Thirst.hasPurity(stack) && CompatManager.Thirst.getPurity(stack) < 3)
+                    {   CompatManager.Thirst.setPurity(stack, CompatManager.Thirst.getPurity(stack) + 1);
                     }
                 }
+                this.checkForItems();
             }
         }
     }
 
+    @Override
     public void checkForItems()
     {
+        super.checkForItems();
         this.hasWaterskins = false;
         this.hasDrinkables = false;
 
@@ -121,13 +119,6 @@ public class BoilerBlockEntity extends HearthBlockEntity
             {   this.hasDrinkables = true;
             }
         }
-    }
-
-    @Override
-    protected void init()
-    {
-        super.init();
-        this.checkForItems();
     }
 
     @Override
@@ -177,7 +168,7 @@ public class BoilerBlockEntity extends HearthBlockEntity
 
     @Override
     public boolean isUsingHotFuel()
-    {   return super.isUsingHotFuel() || this.hasDrinkables || this.hasWaterskins;
+    {   return this.getHotFuel() > 0 && (super.isUsingHotFuel() || this.hasDrinkables || this.hasWaterskins);
     }
 
     @Override
