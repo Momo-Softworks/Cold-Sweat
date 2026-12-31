@@ -1,7 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
 import com.mojang.datafixers.util.Either;
-import com.mojang.serialization.Codec;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigLabel;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
@@ -26,8 +25,8 @@ public class BiomeTempConfigPage extends AbstractElementConfigPage<BiomeTempData
     private static final BiomeTempData DEFAULT = new BiomeTempData(new NegatableList<>(), 1, 1, Temperature.Units.MC, Optional.empty(), Optional.empty(), false, false);
 
     private final BiomeTempData original;
-    private double min;
-    private double max;
+    private Optional<Double> min;
+    private Optional<Double> max;
     private Temperature.Units units;
     private Optional<Double> waterTemp;
     private Optional<Double> freezingPoint;
@@ -58,22 +57,31 @@ public class BiomeTempConfigPage extends AbstractElementConfigPage<BiomeTempData
     {   return true;
     }
 
-    // Offsets are applied separately from temperatures
+    // Offsets are applied separately from temperatures, and each value comes from the first config that has it
     @Override
     protected boolean canOverride(BiomeTempData other)
-    {   return other.isOffset() == isOffset;
+    {
+        if (other.isOffset() != isOffset) return false;
+        return other.isDisabled()
+            || (disabled || min.isPresent()) && other.min().isPresent()
+            || !disabled && waterTemp.isPresent() && other.waterTemp().isPresent()
+            || !disabled && freezingPoint.isPresent() && other.freezingPoint().isPresent();
     }
 
     @Override
     protected void addOptions()
     {
-        this.addNumberInput("min_temp", "cold_sweat.config.biome_temp.min_temp", min, Codec.DOUBLE, 64, value ->
-        {   min = value;
+        this.addValidatedInput("min_temp", "cold_sweat.config.biome_temp.min_temp", min.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
+        {
+            min = text.isBlank() ? Optional.empty() : Optional.of(parseNumber(text));
+            this.updatePreview();
             return true;
         });
 
-        this.addNumberInput("max_temp", "cold_sweat.config.biome_temp.max_temp", max, Codec.DOUBLE, 64, value ->
-        {   max = value;
+        this.addValidatedInput("max_temp", "cold_sweat.config.biome_temp.max_temp", max.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
+        {
+            max = text.isBlank() ? Optional.empty() : Optional.of(parseNumber(text));
+            this.updatePreview();
             return true;
         });
 
@@ -81,12 +89,16 @@ public class BiomeTempConfigPage extends AbstractElementConfigPage<BiomeTempData
                        button -> units = this.getNextCycle(units), false, false, false, Component.translatable("cold_sweat.config.editor.units.desc"));
 
         this.addValidatedInput("water_temp", "cold_sweat.config.biome_temp.water_temp", waterTemp.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
-        {   waterTemp = text.isBlank() ? Optional.empty() : Optional.of(parseNumber(text));
+        {
+            waterTemp = text.isBlank() ? Optional.empty() : Optional.of(parseNumber(text));
+            this.updatePreview();
             return true;
         });
 
         this.addValidatedInput("freezing_point", "cold_sweat.config.biome_temp.freezing_point", freezingPoint.map(AbstractElementConfigPage::formatNumber).orElse(""), 64, true, text ->
-        {   freezingPoint = text.isBlank() ? Optional.empty() : Optional.of(parseNumber(text));
+        {
+            freezingPoint = text.isBlank() ? Optional.empty() : Optional.of(parseNumber(text));
+            this.updatePreview();
             return true;
         });
 
