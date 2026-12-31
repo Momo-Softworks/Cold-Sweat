@@ -16,6 +16,7 @@ public class ModPacketHandlers
     {
         final PayloadRegistrar registrar = event.registrar(NETWORK_VERSION);
 
+        registrar.playToServer(AskBiomeSnapshotMessage.TYPE, AskBiomeSnapshotMessage.CODEC, AskBiomeSnapshotMessage::handle);
         registrar.playToClient(BlockDataUpdateMessage.TYPE, BlockDataUpdateMessage.CODEC, BlockDataUpdateMessage::handle);
         registrar.playToClient(ChameleonEatMessage.TYPE, ChameleonEatMessage.CODEC, ChameleonEatMessage::handle);
         registrar.playToServer(ClientConfigAskMessage.TYPE, ClientConfigAskMessage.CODEC, ClientConfigAskMessage::handle);
@@ -24,6 +25,7 @@ public class ModPacketHandlers
         registrar.playToClient(HearthResetMessage.TYPE, HearthResetMessage.CODEC, HearthResetMessage::handle);
         registrar.playToClient(ParticleBatchMessage.TYPE, ParticleBatchMessage.CODEC, ParticleBatchMessage::handle);
         registrar.playToClient(PlayEntityAttachedSoundMessage.TYPE, PlayEntityAttachedSoundMessage.CODEC, PlayEntityAttachedSoundMessage::handle);
+        registrar.playToClient(SyncBiomeSnapshotMessage.TYPE, SyncBiomeSnapshotMessage.CODEC, SyncBiomeSnapshotMessage::handle);
         registrar.playBidirectional(SyncConfigSettingsMessage.TYPE, SyncConfigSettingsMessage.CODEC, SyncConfigSettingsMessage::handle);
         registrar.playToClient(SyncContainerSlotMessage.TYPE, SyncContainerSlotMessage.CODEC, SyncContainerSlotMessage::handle);
         registrar.playToClient(SyncForgeDataMessage.TYPE, SyncForgeDataMessage.CODEC, SyncForgeDataMessage::handle);

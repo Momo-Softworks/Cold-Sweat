@@ -24,6 +24,7 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
+import java.util.function.Function;
 
 public class RegistryHelper
 {
@@ -60,33 +61,20 @@ public class RegistryHelper
     {   return REGISTRY_ACCESS;
     }
 
-    public static <T> List<T> mapBuiltinRegistryTagList(Registry<T> registry, NegatableList<Either<TagKey<T>, T>> eitherList)
+    public static <T> List<T> mapRegistryTagList(Registry<T> registry, List<Either<TagKey<T>, T>> eitherList)
+    {   return mapRegistryTagList(registry, new NegatableList<>(eitherList));
+    }
+
+    public static <T> List<T> mapRegistryTagList(Registry<T> registry, NegatableList<Either<TagKey<T>, T>> eitherList)
     {
         List<T> list = new ArrayList<>();
-        if (registry == null) return list;
-
-        for (Either<TagKey<T>, T> either : eitherList.requirements())
-        {
-            either.ifLeft(tagKey ->
-                          {
-                              Optional<HolderSet.Named<T>> tag = registry.getTag(tagKey);
-                              tag.ifPresent(tag1 -> list.addAll(tag1.stream().map(Holder::value).toList()));
-                          });
-            either.ifRight(list::add);
-        }
-        for (Either<TagKey<T>, T> either : eitherList.exclusions())
-        {
-            either.ifLeft(tagKey -> registry.getTag(tagKey).ifPresent(tag -> list.removeAll(tag.stream().map(Holder::value).toList())));
-            either.ifRight(object -> list.remove(object));
-        }
+        Function<Either<TagKey<T>, T>, List<T>> getValues = either -> either.map(tag -> registry.getTag(tag).stream().flatMap(HolderSet::stream).map(Holder::value).toList(),
+                                                                                 Collections::singletonList);
+        eitherList.forEach(either -> list.addAll(getValues.apply(either)), either -> list.removeAll(getValues.apply(either)));
         return list;
     }
 
-    public static <T> List<T> mapBuiltinRegistryTagList(Registry<T> registry, List<Either<TagKey<T>, T>> eitherList)
-    {   return mapBuiltinRegistryTagList(registry, new NegatableList<>(eitherList));
-    }
-
-    public static <T> List<OptionalHolder<T>> mapRegistryTagList(ResourceKey<Registry<T>> registry, NegatableList<Either<TagKey<T>, OptionalHolder<T>>> eitherList, @Nullable RegistryAccess registryAccess)
+    public static <T> List<OptionalHolder<T>> mapVanillaRegistryTagList(ResourceKey<Registry<T>> registry, NegatableList<Either<TagKey<T>, OptionalHolder<T>>> eitherList, @Nullable RegistryAccess registryAccess)
     {
         Registry<T> reg = registryAccess != null ? registryAccess.registryOrThrow(registry) : getRegistry(registry);
         List<OptionalHolder<T>> list = new ArrayList<>();
@@ -113,23 +101,23 @@ public class RegistryHelper
         return list;
     }
 
-    public static <T> List<OptionalHolder<T>> mapRegistryTagList(ResourceKey<Registry<T>> registry, List<Either<TagKey<T>, OptionalHolder<T>>> eitherList, @Nullable RegistryAccess registryAccess)
-    {   return mapRegistryTagList(registry, new NegatableList<>(eitherList), registryAccess);
+    public static <T> List<OptionalHolder<T>> mapVanillaRegistryTagList(ResourceKey<Registry<T>> registry, List<Either<TagKey<T>, OptionalHolder<T>>> eitherList, @Nullable RegistryAccess registryAccess)
+    {   return mapVanillaRegistryTagList(registry, new NegatableList<>(eitherList), registryAccess);
     }
 
     /**
      * @return The items that the requirements could apply to. Exclusions are ignored if they have other conditions
      */
     public static List<Item> getItems(NegatableList<ItemRequirement> requirements)
-    {   return mapBuiltinRegistryTagList(BuiltInRegistries.ITEM, requirements.flatten(ItemRequirement::items));
+    {   return mapRegistryTagList(BuiltInRegistries.ITEM, requirements.flatten(ItemRequirement::items));
     }
 
     public static List<EntityType<?>> getEntities(NegatableList<EntityRequirement> requirements)
-    {   return mapBuiltinRegistryTagList(BuiltInRegistries.ENTITY_TYPE, requirements.flatten(EntityRequirement::entities));
+    {   return mapRegistryTagList(BuiltInRegistries.ENTITY_TYPE, requirements.flatten(EntityRequirement::entities));
     }
 
     public static <T> List<Holder<T>> getHolders(ResourceKey<Registry<T>> registry, NegatableList<Either<TagKey<T>, OptionalHolder<T>>> elements, @Nullable RegistryAccess registryAccess)
-    {   return mapRegistryTagList(registry, elements, registryAccess).stream().map(OptionalHolder::get).toList();
+    {   return mapVanillaRegistryTagList(registry, elements, registryAccess).stream().map(OptionalHolder::get).toList();
     }
 
     public static <T> Optional<T> getVanillaRegistryValue(ResourceKey<Registry<T>> registry, ResourceLocation id)

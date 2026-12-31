@@ -25,7 +25,7 @@ public class EntityClimateBuilderJS
 
     public EntityClimateBuilderJS entities(String... entities)
     {
-        Collection<EntityType<?>> entList = RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ENTITY_TYPE, ConfigHelper.getEntityTypes(entities));
+        Collection<EntityType<?>> entList = RegistryHelper.mapRegistryTagList(BuiltInRegistries.ENTITY_TYPE, ConfigHelper.getEntityTypes(entities));
         if (entList.isEmpty() && entities.length != 0)
         {   this.entityPredicate.add(EntityRequirement.NONE, true);
         }

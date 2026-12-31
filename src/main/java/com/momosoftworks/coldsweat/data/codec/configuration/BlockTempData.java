@@ -115,7 +115,7 @@ public class BlockTempData extends ConfigData
     ).apply(instance, (blocks, temperature, range, units, maxEffect, predicates, nbt, tempLimit, logarithmic) ->
     {
         // Predicates use the properties of the first block
-        Block block = RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.BLOCK, blocks).stream().findFirst().orElse(null);
+        Block block = RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, blocks).stream().findFirst().orElse(null);
         BlockRequirement requirement = new BlockRequirement(blocks, BlockRequirement.StateRequirement.parse(predicates, block), nbt, List.of(), Optional.empty());
         double maxTemp = tempLimit.filter(limit -> temperature.constantSign() > 0).orElse(Double.POSITIVE_INFINITY);
         double minTemp = tempLimit.filter(limit -> temperature.constantSign() < 0).orElse(Double.NEGATIVE_INFINITY);

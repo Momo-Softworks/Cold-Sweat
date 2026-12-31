@@ -91,8 +91,8 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
             return true;
         });
 
-        this.addButton("units", Side.LEFT, () -> Component.translatable("cold_sweat.config.block_temp.units").append(": ").append(units.getFormattedName()),
-                       button -> units = this.getNextCycle(units), false, false, false, Component.translatable("cold_sweat.config.block_temp.units.desc"));
+        this.addButton("units", Side.LEFT, () -> Component.translatable("cold_sweat.config.editor.units").append(": ").append(units.getFormattedName()),
+                       button -> units = this.getNextCycle(units), false, false, false, Component.translatable("cold_sweat.config.editor.units.desc"));
 
         this.addValidatedInput("range", "cold_sweat.config.block_temp.range", formatNumber(range), 40, false, text ->
         {
@@ -198,7 +198,7 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
 
     @Nullable
     private Block getFirstBlock()
-    {   return RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.BLOCK, this.getTargets()).stream().findFirst().orElse(null);
+    {   return RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, this.getTargets()).stream().findFirst().orElse(null);
     }
 
     private static String formatLimit(WorldTempRequirement limit)

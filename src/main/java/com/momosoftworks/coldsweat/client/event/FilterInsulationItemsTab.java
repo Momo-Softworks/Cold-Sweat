@@ -80,7 +80,7 @@ public class FilterInsulationItemsTab
     private static void mapAdd(Map<TagKey<Item>, Set<Item>> map, TagKey<Item> tag)
     {
         // add all entries from the tag to the map, or create a new entry if it doesn't exist
-        Set<Item> items = map.computeIfAbsent(tag, k -> new HashSet<>(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ITEM, new NegatableList<>(Either.left(tag)))));
+        Set<Item> items = map.computeIfAbsent(tag, k -> new HashSet<>(RegistryHelper.mapRegistryTagList(BuiltInRegistries.ITEM, new NegatableList<>(Either.left(tag)))));
         Set<Item> currentItems = map.computeIfAbsent(tag, k -> new HashSet<>());
         currentItems.addAll(items);
         map.put(tag, currentItems);
@@ -88,7 +88,7 @@ public class FilterInsulationItemsTab
 
     private static void mapRemove(Map<TagKey<Item>, Set<Item>> map, TagKey<Item> tag)
     {
-        Set<Item> items = map.computeIfAbsent(tag, k -> new HashSet<>(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ITEM, new NegatableList<>(Either.left(tag)))));
+        Set<Item> items = map.computeIfAbsent(tag, k -> new HashSet<>(RegistryHelper.mapRegistryTagList(BuiltInRegistries.ITEM, new NegatableList<>(Either.left(tag)))));
         for (Set<Item> itemSet : map.values())
         {   itemSet.removeAll(items);
         }

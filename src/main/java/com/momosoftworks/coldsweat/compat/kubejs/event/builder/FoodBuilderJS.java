@@ -38,7 +38,7 @@ public class FoodBuilderJS
 
     public FoodBuilderJS items(String... items)
     {
-        List<Item> itemList = RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.ITEM, ConfigHelper.getItems(items));
+        List<Item> itemList = RegistryHelper.mapRegistryTagList(BuiltInRegistries.ITEM, ConfigHelper.getItems(items));
         if (itemList.isEmpty() && items.length != 0)
         {   this.itemPredicate.add(ItemRequirement.NONE, true);
         }

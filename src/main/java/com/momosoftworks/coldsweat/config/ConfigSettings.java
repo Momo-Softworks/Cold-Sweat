@@ -487,7 +487,7 @@ public class ConfigSettings
         SLEEP_CHECK_IGNORE_BLOCKS = addSyncedSetting(ColdSweat.createKey("sleep_check_override_blocks"), ArrayList::new, holder ->
         {
             var blocks = ConfigHelper.getBlocks(WorldSettingsConfig.SLEEPING_OVERRIDE_BLOCKS.get().toArray(new String[0]));
-            holder.get().addAll(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.BLOCK, blocks));
+            holder.get().addAll(RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, blocks));
             holder.get().addAll(getTagged(BuiltInRegistries.BLOCK, ModBlockTags.IGNORE_SLEEP_CHECK, "sleep check override blocks"));
         },
         BuiltInRegistries.BLOCK.byNameCodec().listOf(),
@@ -602,7 +602,7 @@ public class ConfigSettings
         THERMAL_SOURCE_SPREAD_WHITELIST = addSyncedSetting(ColdSweat.createKey("hearth_spread_whitelist"), HashSet::new, holder ->
         {
             var blocks = ConfigHelper.getBlocks(WorldSettingsConfig.SOURCE_SPREAD_WHITELIST.get().toArray(new String[0]));
-            holder.get().addAll(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.BLOCK, blocks));
+            holder.get().addAll(RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, blocks));
             holder.get().addAll(getTagged(BuiltInRegistries.BLOCK, ModBlockTags.HEARTH_SPREAD_WHITELIST, "hearth spread whitelist"));
         },
         ExtraCodecs.setOf(BuiltInRegistries.BLOCK.byNameCodec()),
@@ -612,7 +612,7 @@ public class ConfigSettings
         THERMAL_SOURCE_SPREAD_BLACKLIST = addSyncedSetting(ColdSweat.createKey("hearth_spread_blacklist"), HashSet::new, holder ->
         {
             var blocks = ConfigHelper.getBlocks(WorldSettingsConfig.SOURCE_SPREAD_BLACKLIST.get().toArray(new String[0]));
-            holder.get().addAll(RegistryHelper.mapBuiltinRegistryTagList(BuiltInRegistries.BLOCK, blocks));
+            holder.get().addAll(RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, blocks));
             holder.get().addAll(getTagged(BuiltInRegistries.BLOCK, ModBlockTags.HEARTH_SPREAD_BLACKLIST, "hearth spread blacklist"));
         },
         ExtraCodecs.setOf(BuiltInRegistries.BLOCK.byNameCodec()),

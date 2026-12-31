@@ -110,6 +110,13 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
     }
 
     /**
+     * @return Whether the other entry could be used instead of this one, if they are for the same item or block
+     */
+    protected boolean canOverride(T other)
+    {   return true;
+    }
+
+    /**
      * @return The tooltip to show next to the item or block, if any
      */
     protected List<ClientTooltipComponent> getPreviewTooltip()
@@ -302,7 +309,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
     private void pickElement(Consumer<E> onPicked)
     {
         // Air can't be selected
-        List<E> options = elementRegistry.stream().filter(element -> element != registry.elementRegistry().get(ResourceLocation.parse("air")))
+        List<E> options = elementRegistry.stream().filter(element -> !ResourceLocation.parse("air").equals(elementRegistry.getKey(element)))
                                                     .filter(element -> !(element instanceof Block && ((Block) element).defaultBlockState().isAir())).toList();
         this.minecraft.setScreen(new ElementPickerScreen<>(this, Component.translatable("cold_sweat.config.editor.pick_" + this.getElementName()),
                                                            elementRegistry, options, parentPage.renderer, onPicked));
@@ -326,9 +333,9 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         return elements;
     }
 
-    private void updatePreview()
+    protected void updatePreview()
     {
-        this.previewElements = RegistryHelper.mapBuiltinRegistryTagList(elementRegistry, this.getTargets()).stream().filter(Objects::nonNull).toList();
+        this.previewElements = RegistryHelper.mapRegistryTagList(elementRegistry, this.getTargets()).stream().filter(Objects::nonNull).toList();
         if (!this.usesFirstMatch()) return;
         this.tomlOverrides = registry.entries().stream().filter(this::overridesToml).map(other -> other.data().sourceId()).toList();
         // New entries are stored as TOML unless they would have no effect
@@ -344,7 +351,7 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         if (data.source() == ConfigData.Source.TOML || data.source() == ConfigData.Source.CODE && data.sourceId().startsWith("java/")) return false;
         // The entry being edited will be replaced
         if (entry != null && data.source() == entry.data().source() && data.sourceId().equals(entry.data().sourceId())) return false;
-        return other.loaded().map(loaded -> !Collections.disjoint(previewElements, RegistryHelper.mapBuiltinRegistryTagList(elementRegistry, registry.<E>getElements(loaded)))).orElse(false);
+        return other.loaded().filter(this::canOverride).map(loaded -> !Collections.disjoint(previewElements, RegistryHelper.mapRegistryTagList(elementRegistry, registry.<E>getElements(loaded)))).orElse(false);
     }
 
     /**
@@ -413,6 +420,15 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
             Optional<ValueGetter<N>> parsed = codec.parse(JsonOps.INSTANCE, json).result();
             // Integers can't have decimals
             return parsed.isPresent() && (isFormula || parsed.get().get(Map.of()).doubleValue() == json.getAsDouble()) && onEdited.test(parsed.get());
+        });
+    }
+
+    protected <N extends Number> void addNumberInput(String id, String translationKey, N value, Codec<N> codec, int width, Predicate<N> onEdited)
+    {
+        this.addValidatedInput(id, translationKey, formatNumber(value.doubleValue()), width, true, text ->
+        {
+            Optional<N> parsed = codec.parse(JsonOps.INSTANCE, new JsonPrimitive(parseNumber(text))).result();
+            return parsed.isPresent() && onEdited.test(parsed.get());
         });
     }
 
