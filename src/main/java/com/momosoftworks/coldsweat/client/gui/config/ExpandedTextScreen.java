@@ -5,7 +5,7 @@ import org.lwjgl.glfw.GLFW;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.client.Minecraft;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
-import net.minecraft.client.gui.widget.button.ImageButton;
+import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.DialogTexts;
 
@@ -44,7 +44,7 @@ public class ExpandedTextScreen extends Screen
             this.textBox.setTextColor(source.getTextColor());
         });
         this.addButton(textBox);
-        this.addButton(new ImageButton(left + panelWidth - 22, source.y - 1, 20, 20, 40, 168, 20, AbstractConfigPage.TEXTURE, 256, 256,
+        this.addButton(new ImageButton(left + panelWidth - 22, source.y - 1, 20, 20, 188, 0, 20, AbstractConfigPage.TEXTURE, 256, 256,
                                                  button -> this.onClose(), DialogTexts.GUI_DONE));
         this.setInitialFocus(textBox);
     }

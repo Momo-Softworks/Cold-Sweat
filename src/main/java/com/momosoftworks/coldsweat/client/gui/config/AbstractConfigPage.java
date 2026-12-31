@@ -8,10 +8,10 @@ import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.client.Minecraft;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
 import net.minecraft.client.gui.widget.Widget;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.button.ImageButton;
 import net.minecraft.client.gui.IRenderable;
 import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.screen.Screen;
@@ -298,7 +298,7 @@ public abstract class AbstractConfigPage extends Screen
         List<Widget> widgetList = new ArrayList<>(widgets);
         List<ITextComponent> tooltipList = new ArrayList<>(Arrays.asList(tooltip));
         if (clientside)
-        {   widgetList.add(new ConfigImage(TEXTURE, -16, 4, 12, 12, 0, 144));
+        {   widgetList.add(new ConfigImage(TEXTURE, -16, 4, 12, 12, 0, 76));
             tooltipList.add(new TranslationTextComponent("cold_sweat.config.clientside_warning").withStyle(TextFormatting.DARK_GRAY));
         }
         return this.addElement(id, side, height, enabled, widgetList, tooltipList.toArray(new ITextComponent[0]));
@@ -521,20 +521,8 @@ public abstract class AbstractConfigPage extends Screen
      */
     protected Button createExpandButton(ConfigTextBox textBox, int y)
     {
-        return new ImageButton(0, y, EXPAND_BUTTON_WIDTH, 20, 60, 168, 20, TEXTURE, 256, 256, button -> this.minecraft.pushGuiLayer(new ExpandedTextScreen(textBox)),
-                               new TranslationTextComponent("cold_sweat.config.editor.expand"))
-        {
-            // There is no texture for inactive buttons, so the normal one is darkened
-            @Override
-            public void renderButton(MatrixStack poseStack, int mouseX, int mouseY, float partialTick)
-            {
-                GuiGraphics graphics = new GuiGraphics(poseStack);
-                float brightness = this.active ? 1 : 0.5f;
-                graphics.setColor(brightness, brightness, brightness, 1);
-                graphics.blit(TEXTURE, this.x, this.y, 60, this.active && this.isHovered() ? 188 : 168, this.width, this.height);
-                graphics.setColor(1, 1, 1, 1);
-            }
-        };
+        return new ImageButton(0, y, EXPAND_BUTTON_WIDTH, 20, 208, 0, 20, TEXTURE, 256, 256, button -> this.minecraft.pushGuiLayer(new ExpandedTextScreen(textBox)),
+                               new TranslationTextComponent("cold_sweat.config.editor.expand"));
     }
 
     protected ConfigTextBox createTextBox(ITextComponent label, String value, int width, Predicate<String> onEdited)
@@ -723,10 +711,10 @@ public abstract class AbstractConfigPage extends Screen
         // Page buttons, at the right edge of the page's content
         this.pageButtonRight = this.getColumnX(Side.LEFT) + this.getColumnWidth();
         if (currentTab.getCurrentPage() < currentTab.getPageCount() - 1)
-        {   this.addButton(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 0, 88, 20, TEXTURE, button -> this.changePage(1)));
+        {   this.addButton(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 108, 0, 20, TEXTURE, button -> this.changePage(1)));
         }
         if (currentTab.getCurrentPage() > 0)
-        {   this.addButton(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 20, 88, 20, TEXTURE, button -> this.changePage(-1)));
+        {   this.addButton(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 128, 0, 20, TEXTURE, button -> this.changePage(-1)));
         }
     }
 
@@ -817,7 +805,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             graphics.enableScissor(0, this.isStacked() ? viewTop : 0, this.width, this.getViewBottom());
             graphics.drawString(this.font, title, columnX - 25, contentTop - 20 - stackedScroll, 0xFFFFFF, true);
-            graphics.blit(TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 255, 0, 1, 154, 256, 256);
+            graphics.blit(TEXTURE, columnX - 23, contentTop - 8 - stackedScroll, 1, this.getContentBottom(side) - contentTop + 8, 255, 42, 1, 112, 256, 256);
             graphics.disableScissor();
         }
 
@@ -939,9 +927,9 @@ public abstract class AbstractConfigPage extends Screen
         RIGHT
     }
 
-    public static void setButtonImageX(ImageButton button, int x)
+    public static void setButtonImageX(net.minecraft.client.gui.widget.button.ImageButton button, int x)
     {
-        Field imageX = ObfuscationReflectionHelper.findField(ImageButton.class, "field_191747_p");
+        Field imageX = ObfuscationReflectionHelper.findField(net.minecraft.client.gui.widget.button.ImageButton.class, "field_191747_p");
         imageX.setAccessible(true);
         try
         {   imageX.set(button, x);
