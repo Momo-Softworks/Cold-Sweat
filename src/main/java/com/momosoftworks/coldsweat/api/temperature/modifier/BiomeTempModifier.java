@@ -20,6 +20,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.neoforge.common.Tags;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -67,15 +68,15 @@ public class BiomeTempModifier extends TempModifier
             if (holder.is(Tags.Biomes.IS_UNDERGROUND)) continue;
             if (holder.unwrapKey().isEmpty()) continue;
 
-            BiomeTempData biomeTempData = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(holder);
-            if (biomeTempData != null && biomeTempData.isDisabled())
+            Collection<BiomeTempData> biomeConfigs = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(holder);
+            if (BiomeTempData.isBiomeDisabled(biomeConfigs))
             {   continue;
             }
             // Biome temp with time of day
             double biomeTemp = WorldHelper.getBiomeTemperature(level, holder);
 
-            // Primal Winter compat for configured dimensions
-            if (biomeTempData != null)
+            // Primal Winter compat for configured biomes
+            if (BiomeTempData.getFirst(biomeConfigs, BiomeTempData::getTemps).isPresent())
             {
                 if (CompatManager.isColderPrimalWinterLoaded())
                 {   if (ServerConfig.isWinterDimension(level.dimension())) biomeTemp = -0.5;
