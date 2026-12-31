@@ -54,6 +54,17 @@ public record IntegerBounds(int min, int max)
         return CSMath.clamp(value, realMin, realMax);
     }
 
+    /**
+     * @return The bounds as text, such as 1:7, 2:, or 5. Blank if there are no limits
+     */
+    public String toRangeString()
+    {
+        if (min == max) return String.valueOf(min);
+        String minText = min == NONE.min ? "" : String.valueOf(min);
+        String maxText = max == NONE.max ? "" : String.valueOf(max);
+        return minText.isEmpty() && maxText.isEmpty() ? "" : minText + ":" + maxText;
+    }
+
     public String toString()
     {   return String.format("[%d~%d]", this.min, this.max);
     }

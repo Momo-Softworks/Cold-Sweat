@@ -58,7 +58,7 @@
   "tooltip.cold_sweat.section.used":        "Al usarse:",
 
   "tooltip.cold_sweat.slot_type.head":      "Cabeza",
-  "tooltip.cold_sweat.slot_type.body":      "Cuerpo",
+  "tooltip.cold_sweat.slot_type.chest":     "Cuerpo",
   "tooltip.cold_sweat.slot_type.legs":      "Piernas",
   "tooltip.cold_sweat.slot_type.feet":      "Pies",
   "tooltip.cold_sweat.slot_type.hand":      "Mano",

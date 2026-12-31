@@ -29,6 +29,14 @@ public record ValueGetter<T>(Type type, String path, Function<Map<String, Object
     {   return getter.apply(sources);
     }
 
+    /**
+     * Returns the value of this ValueGetter if it is a constant, or throws an exception if it is not.<br>
+     */
+    public T get()
+    {   if (type == Type.CONSTANT) return getter.apply(Map.of());
+        else throw new IllegalStateException("Cannot get value without sources for non-constant ValueGetter");
+    }
+
     public boolean isConstant()
     {   return type == Type.CONSTANT;
     }
