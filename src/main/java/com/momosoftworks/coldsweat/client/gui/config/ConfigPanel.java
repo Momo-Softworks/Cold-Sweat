@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class ConfigPanel extends AbstractWidget
 {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("cold_sweat:textures/gui/screen/config_tabs.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation("cold_sweat:textures/gui/screen/config_panes.png");
     private static final int TEXTURE_WIDTH = 64;
     private static final int EDGE_WIDTH = 4;
     public static final int HEIGHT = 24;
@@ -28,9 +28,13 @@ public class ConfigPanel extends AbstractWidget
     }
 
     public static void render(GuiGraphics graphics, int x, int y, int width, int height)
+    {   render(graphics, Background.PANEL, x, y, width, height);
+    }
+
+    public static void render(GuiGraphics graphics, Background background, int x, int y, int width, int height)
     {
         RenderSystem.enableBlend();
-        graphics.blitNineSliced(TEXTURE, x, y, width, height, EDGE_WIDTH, EDGE_WIDTH, TEXTURE_WIDTH, HEIGHT, 0, 0);
+        graphics.blitNineSliced(TEXTURE, x, y, width, height, EDGE_WIDTH, EDGE_WIDTH, TEXTURE_WIDTH, HEIGHT, background.u, background.v);
         RenderSystem.disableBlend();
     }
 
@@ -43,4 +47,24 @@ public class ConfigPanel extends AbstractWidget
 
     @Override
     public void updateNarration(NarrationElementOutput narration) {}
+
+    public enum Background
+    {
+        PANEL(0, 0),
+        ENTRY(64, 0),
+        HOVERED_ENTRY(64, 24),
+        SCROLLBAR(64, 48),
+        SUGGESTIONS(128, 0),
+        SELECTED_SUGGESTION(128, 24),
+        SELECTED_SLOT(192, 0),
+        HOVERED_SLOT(192, 24);
+
+        private final int u;
+        private final int v;
+
+        Background(int u, int v)
+        {   this.u = u;
+            this.v = v;
+        }
+    }
 }

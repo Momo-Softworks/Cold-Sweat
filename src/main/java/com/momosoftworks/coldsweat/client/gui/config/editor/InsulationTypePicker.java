@@ -7,6 +7,7 @@ import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.client.Minecraft;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.util.Mth;
@@ -80,7 +81,7 @@ public class InsulationTypePicker extends Screen
             int x = left + i % columns * SLOT_SIZE;
             int y = top + i / columns * SLOT_SIZE;
             if (type == hovered || selected != null && type.getTypeId().equals(selected.getTypeId()))
-            {   graphics.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, type == hovered ? 0x80FFFFFF : 0x40FFFFFF);
+            {   ConfigPanel.render(graphics, type == hovered ? ConfigPanel.Background.HOVERED_SLOT : ConfigPanel.Background.SELECTED_SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
             }
             InsulationTooltipRenderer.renderIcon(graphics, type.withAmount(1), x + 2, y + 2, ICON_SIZE);
         }
