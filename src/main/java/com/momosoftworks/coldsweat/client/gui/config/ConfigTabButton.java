@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public class ConfigTabButton extends Button
 {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("cold_sweat:textures/gui/screen/config_tabs.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation("cold_sweat:textures/gui/screen/config_panes.png");
     private static final int TEXTURE_WIDTH = 64;
     private static final int EDGE_WIDTH = 4;
 
