@@ -18,10 +18,10 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.registries.ModEntities;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,7 +40,7 @@ public class ModRegistries
             .withToml(() -> List.of(new TomlSource<>("item", ItemSettingsConfig.INSULATION_ITEMS, InsulatorData.tomlCodec(Insulation.Slot.ITEM), data -> data.slot() == Insulation.Slot.ITEM),
                                     new TomlSource<>("armor", ItemSettingsConfig.INSULATING_ARMOR, InsulatorData.tomlCodec(Insulation.Slot.ARMOR), data -> data.slot() == Insulation.Slot.ARMOR),
                                     new TomlSource<>("curio", ItemSettingsConfig.INSULATING_CURIOS, InsulatorData.tomlCodec(Insulation.Slot.CURIO), data -> data.slot() == Insulation.Slot.CURIO)))
-            .withElements(ForgeRegistries.ITEMS, data -> data.item().merge(ItemRequirement::items))
+            .withElements(Registries.ITEM, data -> data.item().merge(ItemRequirement::items))
             .onLoad(InsulatorData::validate)
             .synced();
     public static final RegistryHolder<FuelData> FUEL_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/fuel"), FuelData.CODEC)
@@ -51,7 +51,7 @@ public class ModRegistries
             .synced();
     public static final RegistryHolder<FoodData> FOOD_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/food"), FoodData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("food", ItemSettingsConfig.FOOD_TEMPERATURES, FoodData.TOML_CODEC)))
-            .withElements(ForgeRegistries.ITEMS, data -> data.item().merge(ItemRequirement::items))
+            .withElements(Registries.ITEM, data -> data.item().merge(ItemRequirement::items))
             .synced();
     public static final RegistryHolder<ItemTempData> ITEM_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/item_temp"), ItemTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("item", ItemSettingsConfig.ITEM_TEMPERATURES, ItemTempData.TOML_CODEC)))
@@ -66,12 +66,13 @@ public class ModRegistries
     // World Registries
     public static final RegistryHolder<BlockTempData> BLOCK_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "block/block_temp"), BlockTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("block", WorldSettingsConfig.BLOCK_TEMPERATURES, BlockTempData.TOML_CODEC)))
-            .withElements(ForgeRegistries.BLOCKS, data -> data.block().merge(BlockRequirement::blocks))
+            .withElements(Registries.BLOCK, data -> data.block().merge(BlockRequirement::blocks))
             .onLoad(entries -> entries.forEach(entry -> entry.loaded().ifPresent(data -> BlockTempRegistry.register(new ConfiguredBlockTemp(data)))))
             .synced();
     public static final RegistryHolder<BiomeTempData> BIOME_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "world/biome_temp"), BiomeTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("temperature", WorldSettingsConfig.BIOME_TEMPERATURES, BiomeTempData.tomlCodec(false), data -> !data.isOffset()),
                                     new TomlSource<>("offset", WorldSettingsConfig.BIOME_TEMP_OFFSETS, BiomeTempData.tomlCodec(true), BiomeTempData::isOffset)))
+            .withElements(Registries.BIOME, BiomeTempData::getExistingBiomes)
             .synced();
     public static final RegistryHolder<DimensionTempData> DIMENSION_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "world/dimension_temp"), DimensionTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("temperature", WorldSettingsConfig.DIMENSION_TEMPERATURES, DimensionTempData.tomlCodec(false), data -> !data.isOffset()),
