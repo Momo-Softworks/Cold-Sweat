@@ -243,20 +243,12 @@ public record BlockRequirement(NegatableList<Either<TagKey<Block>, Block>> block
             Map<String, String> predicates = new TreeMap<>();
             properties.forEach((key, value) ->
             {
-                String predicate = value instanceof IntegerBounds bounds ? formatRange(bounds)
+                String predicate = value instanceof IntegerBounds bounds ? bounds.toRangeString()
                                  : value instanceof List<?> list ? list.stream().map(StateRequirement::getValueName).collect(Collectors.joining("|"))
                                  : getValueName(value);
                 if (!predicate.isEmpty()) predicates.put(key, predicate);
             });
             return predicates;
-        }
-
-        private static String formatRange(IntegerBounds bounds)
-        {
-            if (bounds.min() == bounds.max()) return String.valueOf(bounds.min());
-            String min = bounds.min() == IntegerBounds.NONE.min() ? "" : String.valueOf(bounds.min());
-            String max = bounds.max() == IntegerBounds.NONE.max() ? "" : String.valueOf(bounds.max());
-            return min.isEmpty() && max.isEmpty() ? "" : min + ":" + max;
         }
 
         @Override

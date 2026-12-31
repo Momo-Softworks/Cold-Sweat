@@ -1,21 +1,24 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
+import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractElementConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.BlockTempConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
+import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
+import com.momosoftworks.coldsweat.client.gui.config.editor.SummaryBuilder;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
 import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.Block;
 
 import javax.annotation.Nullable;
-import java.util.Map;
+import java.util.List;
 
 public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, Block>
 {
@@ -24,20 +27,28 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
     }
 
     @Override
-    protected void renderSummary(GuiGraphics graphics, BlockTempData data, int x, int y, int maxWidth, int color)
+    protected ConfigSummary getSummary(BlockTempData data)
     {
-        // Java block temps are 0, as their temperature is defined in code
-        MutableComponent summary = data.temperature().isConstant() && data.temperature().constantSign() != 0
-                                   ? Component.literal(AbstractElementConfigPage.formatNumber(data.temperature().get(Map.of())) + " ").append(data.units().getFormattedName())
-                                   : Component.translatable("cold_sweat.config.entries.varies");
-        if (!Double.isInfinite(data.range()))
-        {   summary.append(" \u2022 ").append(Component.translatable("cold_sweat.config.block_temp.range.summary", AbstractElementConfigPage.formatNumber(data.range())));
-        }
         String predicates = data.block().first().map(BlockRequirement::state).map(BlockTempConfigPage::formatPredicates).orElse("");
-        if (!predicates.isEmpty())
-        {   summary.append(" \u2022 [" + predicates + "]");
-        }
-        this.drawText(graphics, summary, x, y, maxWidth, color);
+        return SummaryBuilder.start()
+            // Static block temperature
+            .property("cold_sweat.config.block_temp.temp.summary",
+                      () -> Component.literal(AbstractElementConfigPage.formatNumber(data.temperature().get()) + " ").append(data.units().getFormattedName()),
+                      () -> data.temperature().constantSign() != 0)
+                // Block temp defined with code or expressions
+                .orElse(() -> Component.translatable("cold_sweat.config.entries.varies"))
+            .property("cold_sweat.config.block_temp.range.summary", data::range, () -> !Double.isInfinite(data.range()))
+            .property("cold_sweat.config.block_temp.state.summary", () -> Component.literal("[" + predicates + "]"), () -> !predicates.isEmpty())
+            .build();
+    }
+
+    // Shows the temperature in the player's preferred units
+    @Override
+    protected List<Component> getTooltip(BlockTempData data)
+    {
+        Temperature.Units units = ConfigSettings.UNITS.get();
+        if (data.units() == units || data.temperature().constantSign() == 0) return List.of();
+        return List.of(Component.literal(formatTemp(data.temperature().get(), data.units(), units, false) + " ").append(units.getFormattedName()).withStyle(ChatFormatting.GRAY));
     }
 
     @Override
