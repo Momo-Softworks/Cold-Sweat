@@ -13,7 +13,6 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class ConfigPanel extends AbstractWidget
 {
-    private static final ResourceLocation SPRITE = ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "config/panel");
     public static final int HEIGHT = 24;
 
     public ConfigPanel()
@@ -26,9 +25,13 @@ public class ConfigPanel extends AbstractWidget
     }
 
     public static void render(GuiGraphics graphics, int x, int y, int width, int height)
+    {   render(graphics, Background.PANEL, x, y, width, height);
+    }
+
+    public static void render(GuiGraphics graphics, Background background, int x, int y, int width, int height)
     {
         RenderSystem.enableBlend();
-        graphics.blitSprite(SPRITE, x, y, width, height);
+        graphics.blitSprite(background.sprite, x, y, width, height);
         RenderSystem.disableBlend();
     }
 
@@ -39,4 +42,22 @@ public class ConfigPanel extends AbstractWidget
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput narration) {}
+
+    public enum Background
+    {
+        PANEL("panel"),
+        ENTRY("entry"),
+        HOVERED_ENTRY("entry_focus"),
+        SCROLLBAR("scrollbar"),
+        SUGGESTIONS("suggestions"),
+        SELECTED_SUGGESTION("suggestion_selected"),
+        SELECTED_SLOT("slot_selected"),
+        HOVERED_SLOT("slot_focus");
+
+        private final ResourceLocation sprite;
+
+        Background(String sprite)
+        {   this.sprite = ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "config/" + sprite);
+        }
+    }
 }

@@ -37,8 +37,10 @@ import net.minecraft.core.Registry;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -295,6 +297,15 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
         // Unfinished tags are kept when the screen is refreshed
         textBox.setTextColor(onEdited.test(target.tag) ? EditBox.DEFAULT_TEXT_COLOR : 0xFF5555);
         textBox.setPosition(3, 3);
+        textBox.setSuggestions(text ->
+        {
+            String query = text.replaceFirst("^!?#?", "").toLowerCase(Locale.ROOT).trim();
+            // Tags that start with the text come first
+            return elementRegistry.getTagNames().map(TagKey::location).filter(tag -> tag.toString().contains(query))
+                                  .sorted(Comparator.<ResourceLocation, Boolean>comparing(tag -> !tag.getPath().startsWith(query) && !tag.toString().startsWith(query))
+                                                    .thenComparing(ResourceLocation::toString))
+                                  .map(tag -> (text.startsWith("!") ? "!#" : "#") + tag).toList();
+        });
         Button expandButton = this.createExpandButton(textBox, 2);
         Button removeButton = this.createRemoveButton(() -> targets.remove(target));
 
