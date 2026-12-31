@@ -85,12 +85,8 @@ public class ItemTempConfigPage extends AbstractElementConfigPage<ItemTempData, 
             return true;
         });
 
-        this.addButton("trait", Side.LEFT, () -> new TranslatableComponent("cold_sweat.config.item_temp.trait").append(": " + trait.getFormattedName()),
-                       button ->
-                       {
-                           do trait = this.getNextCycle(trait);
-                           while (!trait.isForModifiers());
-                       }, false, false, false, new TranslatableComponent("cold_sweat.config.item_temp.trait.desc"));
+        this.addDropdown("trait", "cold_sweat.config.item_temp.trait", Arrays.stream(Temperature.Trait.values()).filter(Temperature.Trait::isForModifiers).toList(),
+                         trait, Temperature.Trait::getFormattedName, value -> trait = value);
 
         this.addValidatedInput("slots", "cold_sweat.config.item_temp.slots", slots.stream().map(slot -> slot.map(IntegerBounds::toRangeString, SlotType::getSerializedName)).collect(Collectors.joining(",")), 100, true, text ->
         {
