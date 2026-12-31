@@ -11,6 +11,7 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -25,8 +26,12 @@ public class WidgetTooltip
     private static final Map<AbstractWidget, Component> TOOLTIPS = new WeakHashMap<>();
     private static List<FormattedCharSequence> NEXT_TOOLTIP = List.of();
 
-    public static void set(AbstractWidget widget, Component tooltip)
-    {   TOOLTIPS.put(widget, tooltip);
+    /**
+     * @param tooltip Null to remove the current tooltip
+     */
+    public static void set(AbstractWidget widget, @Nullable Component tooltip)
+    {   if (tooltip == null) TOOLTIPS.remove(widget);
+        else TOOLTIPS.put(widget, tooltip);
     }
 
     /**
