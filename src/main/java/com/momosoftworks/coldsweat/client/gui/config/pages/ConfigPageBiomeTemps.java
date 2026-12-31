@@ -2,7 +2,7 @@ package com.momosoftworks.coldsweat.client.gui.config.pages;
 
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
-import com.momosoftworks.coldsweat.client.gui.config.editor.BiomeTempConfigPage;
+import com.momosoftworks.coldsweat.client.gui.config.editor.BiomeTempEditorPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
 import com.momosoftworks.coldsweat.client.gui.config.editor.SummaryBuilder;
@@ -59,6 +59,6 @@ public class ConfigPageBiomeTemps extends AbstractConfigListPage<BiomeTempData, 
 
     @Override
     protected Screen createEditor(@Nullable ConfigEntry<BiomeTempData> entry)
-    {   return new BiomeTempConfigPage(this, entry, entry != null ? entry.data() : null);
+    {   return new BiomeTempEditorPage(this, entry, entry != null ? entry.data() : null);
     }
 }

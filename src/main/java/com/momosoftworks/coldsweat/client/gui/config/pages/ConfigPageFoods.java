@@ -1,9 +1,9 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
+import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigEditorPage;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.network.chat.TextComponent;
 import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractConfigListPage;
-import com.momosoftworks.coldsweat.client.gui.config.editor.AbstractElementConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigElementRenderer;
 import com.momosoftworks.coldsweat.client.gui.config.editor.ConfigSummary;
 import com.momosoftworks.coldsweat.client.gui.config.editor.FoodConfigPage;
@@ -38,7 +38,7 @@ public class ConfigPageFoods extends AbstractConfigListPage<FoodData, Item>
         ValueGetter<Integer> stackLimit = data.stackLimit();
         return SummaryBuilder.start()
             .property("cold_sweat.config.food.temp.summary",
-                      () -> (temperature.constantSign() > 0 ? "+" : "") + AbstractElementConfigPage.formatNumber(temperature.get()), temperature::isConstant)
+                      () -> (temperature.constantSign() > 0 ? "+" : "") + AbstractConfigEditorPage.formatNumber(temperature.get()), temperature::isConstant)
                 .orElse(() -> temperature)
             .property("cold_sweat.config.food.duration.summary", () -> StringUtil.formatTickDuration(duration.get()), () -> duration.constantSign() > 0)
                 .orElse(() -> duration, () -> !duration.isConstant())

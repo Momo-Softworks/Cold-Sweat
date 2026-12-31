@@ -1,6 +1,5 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import net.minecraft.network.chat.TranslatableComponent;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.momosoftworks.coldsweat.api.util.Temperature;
@@ -8,8 +7,8 @@ import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
-import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement.StateRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.WorldTempRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
@@ -18,6 +17,7 @@ import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -32,7 +32,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData, Block>
+public class BlockTempEditorPage extends AbstractConfigEditorPage<BlockTempData, Block>
 {
     private static final Codec<ValueGetter<Double>> TEMPERATURE_CODEC = ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0);
     private static final BlockTempData DEFAULT = new BlockTempData(new NegatableList<>(), ValueGetter.constant(10.0), 7, Double.POSITIVE_INFINITY, true,
@@ -50,7 +50,7 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
     private boolean logarithmic;
     private final List<StateInput> states = new ArrayList<>();
 
-    public BlockTempConfigPage(AbstractConfigListPage<BlockTempData, Block> parentPage, @Nullable ConfigEntry<BlockTempData> entry, @Nullable BlockTempData data)
+    public BlockTempEditorPage(AbstractConfigListPage<BlockTempData, Block> parentPage, @Nullable ConfigEntry<BlockTempData> entry, @Nullable BlockTempData data)
     {
         super(parentPage, new TranslatableComponent("cold_sweat.config.block_temp.title"), entry,
               data == null ? new NegatableList<>() : data.block().merge(BlockRequirement::blocks),
@@ -203,7 +203,7 @@ public class BlockTempConfigPage extends AbstractElementConfigPage<BlockTempData
     }
 
     private static String formatLimit(WorldTempRequirement limit)
-    {   return limit.temperature().map(AbstractElementConfigPage::formatNumber, variable -> variable);
+    {   return limit.temperature().map(AbstractConfigEditorPage::formatNumber, variable -> variable);
     }
 
     private static WorldTempRequirement parseLimit(String text, WorldTempRequirement noLimit)
