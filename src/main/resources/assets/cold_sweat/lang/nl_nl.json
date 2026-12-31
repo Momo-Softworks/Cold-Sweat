@@ -56,7 +56,7 @@
   "tooltip.cold_sweat.section.used":        "Wanneer Gebruikt:",
 
   "tooltip.cold_sweat.slot_type.head":      "Hoofd",
-  "tooltip.cold_sweat.slot_type.body":      "Lichaam",
+  "tooltip.cold_sweat.slot_type.chest":     "Lichaam",
   "tooltip.cold_sweat.slot_type.legs":      "Benen",
   "tooltip.cold_sweat.slot_type.feet":      "Voeten",
   "tooltip.cold_sweat.slot_type.hand":      "Hand",

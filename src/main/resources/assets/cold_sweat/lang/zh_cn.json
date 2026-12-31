@@ -56,7 +56,7 @@
   "tooltip.cold_sweat.section.used":        "使用时：",
 
   "tooltip.cold_sweat.slot_type.head":      "头部",
-  "tooltip.cold_sweat.slot_type.body":      "躯干",
+  "tooltip.cold_sweat.slot_type.chest":     "躯干",
   "tooltip.cold_sweat.slot_type.legs":      "腿部",
   "tooltip.cold_sweat.slot_type.feet":      "脚部",
   "tooltip.cold_sweat.slot_type.hand":      "手部",

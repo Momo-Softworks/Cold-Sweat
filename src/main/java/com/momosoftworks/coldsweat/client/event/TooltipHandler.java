@@ -376,6 +376,32 @@ public class TooltipHandler
         return tooltip;
     }
 
+    public static IFormattableTextComponent getItemTempSectionTitle(List<Either<IntegerBounds, ItemTempData.SlotType>> slots)
+    {
+        IFormattableTextComponent title = slots.size() == 1
+                                 ? slots.get(0).map(bounds -> new TranslationTextComponent("tooltip.cold_sweat.section.slot_range", bounds.min(), bounds.max()),
+                                                    slotType -> new TranslationTextComponent("tooltip.cold_sweat.section.slot_single", slotType.getFormattedName()))
+                                 : new TranslationTextComponent("tooltip.cold_sweat.section.slots_list",
+                                                          slots.stream().map(either -> either.map(IntegerBounds::toString, ItemTempData.SlotType::getFormattedName)).collect(Collectors.toList()));
+        return title.withStyle(TextFormatting.GRAY);
+    }
+
+    public static IFormattableTextComponent getItemTempTooltip(double temp, Temperature.Trait trait)
+    {
+        // Core temperature is applied every tick
+        double effect = trait == Temperature.Trait.CORE ? temp * 20
+                      : Temperature.convertIfNeeded(temp, trait, ConfigSettings.UNITS.get(), false);
+        String effectText = (effect > 0 ? "+" : "") + CSMath.formatDoubleOrInt(CSMath.round(effect, 2));
+        IFormattableTextComponent tooltip = new TranslationTextComponent("tooltip.cold_sweat.temperature_effect", effectText, trait.getFormattedName());
+        if (trait == Temperature.Trait.CORE)
+        {   tooltip = new TranslationTextComponent("tooltip.cold_sweat.per_second", tooltip);
+        }
+        if (trait.isProportional())
+        {   return tooltip.withStyle(effect < 0 == trait.isNegativeValueGood() ? TextFormatting.BLUE : TextFormatting.RED);
+        }
+        return effect == 0 ? tooltip : tooltip.withStyle(effect > 0 ? HOT : COLD);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void addSimpleTooltips(ItemTooltipEvent event)
     {
@@ -675,60 +701,18 @@ public class TooltipHandler
             List<Either<IntegerBounds, ItemTempData.SlotType>> slots = entry.getValue();
             if (!createdSections.contains(slots))
             {
-                if (slots.size() == 1)
-                {
-                    Either<IntegerBounds, ItemTempData.SlotType> slot = slots.get(0);
-                    IFormattableTextComponent sectionTitle = slot.map(bounds -> new TranslationTextComponent("tooltip.cold_sweat.section.slot_range", bounds.min(), bounds.max()),
-                                                                  slotType -> new TranslationTextComponent("tooltip.cold_sweat.section.slot_single", slotType.getFormattedName()));
-                    elements.add(index, sectionTitle.withStyle(TextFormatting.GRAY));
-                }
-                else
-                {
-                    slots.sort(Comparator.comparing(slot -> slot.map(bounds -> 1, slotType -> 0)));
-                    List<String> slotNames = slots.stream().map(either -> either.map(IntegerBounds::toString, ItemTempData.SlotType::getFormattedName)).collect(Collectors.toList());
-                    IFormattableTextComponent sectionTitle = new TranslationTextComponent("tooltip.cold_sweat.section.slots_list", slotNames);
-                    elements.add(index, sectionTitle.withStyle(TextFormatting.GRAY));
-                }
+                slots.sort(Comparator.comparing(slot -> slot.map(bounds -> 1, slotType -> 0)));
+                elements.add(index, getItemTempSectionTitle(slots));
             }
             createdSections.add(slots);
             index++;
             for (Map.Entry<Temperature.Trait, Double> tempEntry : traitTempMap.entrySet())
             {
-                Temperature.Trait trait = tempEntry.getKey();
-                double effect = tempEntry.getValue();
-                if (trait == Temperature.Trait.CORE)
-                {   effect *= 20;
-                }
-                double tempNum = trait.isForWorld() ? Temperature.convert(effect, Temperature.Units.MC, ConfigSettings.UNITS.get(), false) : effect;
-                IFormattableTextComponent tempText = new StringTextComponent((tempNum > 0 ? "+" : "") + CSMath.formatDoubleOrInt(CSMath.round(tempNum, 2)));
-
-                Style style;
-                int sign = Double.compare(tempNum, 0);
-                if (trait.isProportional())
-                {
-                    if (sign < 0 == trait.isNegativeValueGood())
-                    {   style = Style.EMPTY.withColor(TextFormatting.BLUE);
-                    }
-                    else style = Style.EMPTY.withColor(TextFormatting.RED);
-                }
-                else
-                {
-                    if (sign > 0)
-                    {   style = HOT;
-                    }
-                    else if (sign < 0)
-                    {   style = COLD;
-                    }
-                    else style = Style.EMPTY;
-                }
-                IFormattableTextComponent tooltipText = new TranslationTextComponent("tooltip.cold_sweat.temperature_effect", tempText, trait.getFormattedName());
-                if (trait == Temperature.Trait.CORE)
-                {   tooltipText = new TranslationTextComponent("tooltip.cold_sweat.per_second", tooltipText);
-                }
+                IFormattableTextComponent tooltipText = getItemTempTooltip(tempEntry.getValue(), tempEntry.getKey());
                 if (unmetTempMap.entrySet().contains(entry))
-                {   addTooltip(index, new ClientConditionalTooltip(tooltipText, Minecraft.getInstance().font, true, null), elements);
+                {   addTooltip(index, new ClientConditionalTooltip(tooltipText.setStyle(Style.EMPTY), Minecraft.getInstance().font, true, null), elements);
                 }
-                else elements.add(index, tooltipText.withStyle(style));
+                else elements.add(index, tooltipText);
             }
         }
     }

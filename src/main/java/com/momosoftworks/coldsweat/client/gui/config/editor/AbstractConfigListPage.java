@@ -6,6 +6,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.util.text.StringTextComponent;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
 import com.mojang.blaze3d.matrix.MatrixStack;
+import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigScreen;
@@ -48,6 +49,7 @@ import java.util.stream.Stream;
 public abstract class AbstractConfigListPage<T extends ConfigData, E extends IForgeRegistryEntry<E>> extends AbstractConfigPage
 {
     private static final int ROW_HEIGHT = 28;
+    private static final int ROW_TEXT_X = 27;
     private static final int TOOLTIP_WIDTH = 300;
     private static final int PAGE_NAME_Y = PAGE_HEADER_Y + 6;
     private static final int HEADER_Y = PAGE_HEADER_Y + 28;
@@ -70,9 +72,9 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     }
 
     /**
-     * Displays the entry's most important properties on a single line, using {@link #drawText}
+     * @return The entry's most important properties, which wrap onto multiple lines if they are too long
      */
-    protected abstract void renderSummary(GuiGraphics graphics, T data, int x, int y, int maxWidth, int color);
+    protected abstract ConfigSummary getSummary(T data);
 
     /**
      * @return Details that don't fit in the summary
@@ -82,20 +84,24 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     }
 
     /**
-     * Draws text that is cut off if it is too long
-     * @return The X position of the end of the text
+     * Converts a temperature to the given units. Only converted temperatures are rounded.
+     * @param absolute See {@link Temperature#convert}
      */
-    protected int drawText(GuiGraphics graphics, ITextComponent text, int x, int y, int maxWidth, int color)
+    protected static String formatTemp(double temp, Temperature.Units from, Temperature.Units to, boolean absolute)
+    {   return AbstractElementConfigPage.formatNumber(from == to ? temp : Math.round(Temperature.convert(temp, from, to, absolute) * 100) / 100.0);
+    }
+
+    // Draws text that is cut off if it is too long
+    private void drawText(GuiGraphics graphics, ITextComponent text, int x, int y, int maxWidth, int color)
     {
         if (font.width(text) <= maxWidth)
         {   graphics.drawString(font, text, x, y, color);
-            return x + font.width(text);
+            return;
         }
         if (maxWidth >= font.width("..."))
         {   ITextProperties line = ITextProperties.composite(font.substrByWidth(text, maxWidth - font.width("...")), ITextProperties.of("..."));
             graphics.drawString(font, LanguageMap.getInstance().getVisualOrder(line), x, y, color);
         }
-        return x + maxWidth;
     }
 
     /**
@@ -211,11 +217,15 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             {   buttons.add(this.createButton(188, "enable", () -> this.sendEdit(new EditConfigEntryMessage(Action.ENABLE, entry))));
             }
         }
-        RowWidget rowWidget = new RowWidget(row);
+        int rowWidth = this.getColumnWidth() - 22 * buttons.size() - 3;
+        ConfigSummary.Wrapped summary = row.summary().wrap(font, rowWidth - ROW_TEXT_X - 4);
+        int height = ROW_HEIGHT + (summary.lines() - 1) * ConfigSummary.LINE_HEIGHT;
+        buttons.forEach(button -> button.y = (height - 2 - button.getHeight()) / 2);
+        RowWidget rowWidget = new RowWidget(row, summary, height - 2);
         // The row's background is drawn behind the buttons
         List<Widget> widgets = new ArrayList<>(Arrays.asList(rowWidget));
         widgets.addAll(buttons);
-        this.addElement("entry", Side.LEFT, ROW_HEIGHT, true, widgets).onResize(width ->
+        this.addElement("entry", Side.LEFT, height, true, widgets).onResize(width ->
         {
             for (int i = 0; i < buttons.size(); i++)
             {   buttons.get(i).x = width - 22 * (i + 1) - 1;
@@ -309,20 +319,22 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         String searchText = Stream.concat(names.stream().map(ITextComponent::getString),
                                           icons.stream().map(icon -> renderer.getName(icon).getString() + "\n" + elementRegistry.getKey(icon)))
                                   .collect(Collectors.joining("\n")).toLowerCase(Locale.ROOT);
-        return new Row<>(entry, name, icons, searchText, tooltip.stream().reduce((a, b) -> a.copy().append("\n").append(b)).get());
+        return new Row<>(entry, name, this.getSummary(data), icons, searchText, tooltip.stream().reduce((a, b) -> a.copy().append("\n").append(b)).get());
     }
 
     private static class Row<T extends ConfigData, E>
     {
         private final ConfigEntry<T> entry;
         private final ITextComponent name;
+        private final ConfigSummary summary;
         private final List<E> icons;
         private final String searchText;
         private final ITextComponent tooltip;
 
-        Row(ConfigEntry<T> entry, ITextComponent name, List<E> icons, String searchText, ITextComponent tooltip)
+        Row(ConfigEntry<T> entry, ITextComponent name, ConfigSummary summary, List<E> icons, String searchText, ITextComponent tooltip)
         {   this.entry = entry;
             this.name = name;
+            this.summary = summary;
             this.icons = icons;
             this.searchText = searchText;
             this.tooltip = tooltip;
@@ -333,6 +345,9 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         }
         public ITextComponent name()
         {   return name;
+        }
+        public ConfigSummary summary()
+        {   return summary;
         }
         public List<E> icons()
         {   return icons;
@@ -348,12 +363,14 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     private class RowWidget extends Widget
     {
         private final Row<T, E> row;
+        private final ConfigSummary.Wrapped summary;
         private int panelWidth = 0;
 
-        RowWidget(Row<T, E> row)
+        RowWidget(Row<T, E> row, ConfigSummary.Wrapped summary, int height)
         {
-            super(0, 0, 0, ROW_HEIGHT - 2, row.name);
+            super(0, 0, 0, height, row.name);
             this.row = row;
+            this.summary = summary;
             this.active = false;
         }
 
@@ -369,11 +386,12 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             graphics.setColor(1, 1, 1, disabled ? 0.5f : 1);
             ConfigPanel.render(graphics, this.x, this.y, panelWidth, this.height);
             graphics.setColor(1, 1, 1, 1);
-            renderer.render(graphics, row.icons, this.x + 5, this.y + 5);
+            int iconY = this.y + (this.height - 16) / 2;
+            renderer.render(graphics, row.icons, this.x + 5, iconY);
             if (disabled)
             {   graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 200);
-                graphics.fill(this.x + 5, this.y + 5, this.x + 21, this.y + 21, 0xA0202020);
+                graphics.fill(this.x + 5, iconY, this.x + 21, iconY + 16, 0xA0202020);
                 graphics.pose().popPose();
             }
 
@@ -384,8 +402,8 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             else if (state == State.EDITED)
             {   name.append(" ").append(new TranslationTextComponent("cold_sweat.config.entries.state.edited").withStyle(TextFormatting.YELLOW));
             }
-            drawText(graphics, name, this.x + 27, this.y + 4, this.width - 31, disabled ? 0x808080 : 0xFFFFFF);
-            renderSummary(graphics, row.entry.data(), this.x + 27, this.y + 14, this.width - 31, disabled ? 0x606060 : 0xA0A0A0);
+            drawText(graphics, name, this.x + ROW_TEXT_X, this.y + 4, this.width - ROW_TEXT_X - 4, disabled ? 0x808080 : 0xFFFFFF);
+            summary.render(graphics, font, this.x + ROW_TEXT_X, this.y + 14, disabled);
 
             // Widget tooltips are too narrow for long IDs
             if (this.isHovered)

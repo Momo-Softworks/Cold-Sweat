@@ -283,20 +283,12 @@ public class BlockRequirement
             Map<String, String> predicates = new TreeMap<>();
             properties.forEach((key, value) ->
             {
-                String predicate = value instanceof IntegerBounds ? formatRange((IntegerBounds) value)
+                String predicate = value instanceof IntegerBounds ? ((IntegerBounds) value).toRangeString()
                                  : value instanceof List ? ((List<?>) value).stream().map(StateRequirement::getValueName).collect(Collectors.joining("|"))
                                  : getValueName(value);
                 if (!predicate.isEmpty()) predicates.put(key, predicate);
             });
             return predicates;
-        }
-
-        private static String formatRange(IntegerBounds bounds)
-        {
-            if (bounds.min() == bounds.max()) return String.valueOf(bounds.min());
-            String min = bounds.min() == IntegerBounds.NONE.min() ? "" : String.valueOf(bounds.min());
-            String max = bounds.max() == IntegerBounds.NONE.max() ? "" : String.valueOf(bounds.max());
-            return min.isEmpty() && max.isEmpty() ? "" : min + ":" + max;
         }
 
         @Override
