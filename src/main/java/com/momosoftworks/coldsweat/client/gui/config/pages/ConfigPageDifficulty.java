@@ -178,9 +178,9 @@ public class ConfigPageDifficulty extends AbstractConfigPage
         {
             boolean highlighted = this.active && this.isHighlighted();
             // Bar
-            graphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + 2, this.getY() + 5, 12, highlighted ? 134 : 128, 152, 6, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + 2, this.getY() + 5, 12, highlighted ? 66 : 60, 152, 6, 256, 256);
             // Head
-            graphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + difficulty.ordinal() * 37, this.getY(), highlighted ? 0 : 6, 128, 6, 16, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTONS_LOCATION, this.getX() + difficulty.ordinal() * 37, this.getY(), highlighted ? 0 : 6, 60, 6, 16, 256, 256);
         }
 
         @Override
