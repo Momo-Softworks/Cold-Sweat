@@ -1,6 +1,8 @@
 package com.momosoftworks.coldsweat.common.capability.handler;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.LinkedHashMultimap;
+import com.google.common.collect.Multimap;
 import com.mojang.datafixers.util.Pair;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent;
@@ -441,7 +443,7 @@ public class EntityTempManager
                 if (entity instanceof Player player)
                 {
                     // Get immunities from inventory items
-                    for (Map.Entry<ItemStack, ItemTempData> entry : getItemTemperaturesOnEntity(player).entrySet())
+                    for (Map.Entry<ItemStack, ItemTempData> entry : getItemTemperaturesOnEntity(player).entries())
                     {   immunities.putAll(entry.getValue().immuneTempModifiers(entry.getKey(), player));
                     }
                     // Get immunities from mount
@@ -838,9 +840,10 @@ public class EntityTempManager
         return insulators;
     }
 
-    public static Map<ItemStack, ItemTempData> getItemTemperaturesOnEntity(LivingEntity entity)
+    public static Multimap<ItemStack, ItemTempData> getItemTemperaturesOnEntity(LivingEntity entity)
     {
-        Map<ItemStack, ItemTempData> tempItems = new HashMap<>();
+        // Items can match an entry in more than one way (i.e. hand and hotbar), but it is only added once
+        Multimap<ItemStack, ItemTempData> tempItems = LinkedHashMultimap.create();
         /*
          Inventory items
          */
