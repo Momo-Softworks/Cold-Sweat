@@ -87,7 +87,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
      * @param absolute See {@link Temperature#convert}
      */
     protected static String formatTemp(double temp, Temperature.Units from, Temperature.Units to, boolean absolute)
-    {   return AbstractElementConfigPage.formatNumber(from == to ? temp : Math.round(Temperature.convert(temp, from, to, absolute) * 100) / 100.0);
+    {   return AbstractConfigEditorPage.formatNumber(from == to ? temp : Math.round(Temperature.convert(temp, from, to, absolute) * 100) / 100.0);
     }
 
     // Draws text that is cut off if it is too long
