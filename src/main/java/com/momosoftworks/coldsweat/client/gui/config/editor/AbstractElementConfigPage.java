@@ -502,9 +502,12 @@ public abstract class AbstractElementConfigPage<T extends ConfigData, E> extends
             {   tooltip.append("\n").append(Component.translatable("cold_sweat.config.editor.format.datapack").withStyle(ChatFormatting.GRAY));
             }
         }
+        // The config itself may be incomplete, no matter the format
+        Optional<String> error = registry.toJson(data, RegistryHelper.getRegistryAccess()).error().map(DataResult.PartialResult::message);
+        bottomButton.setTooltip(error.map(message -> Tooltip.create(Component.literal(message).withStyle(ChatFormatting.RED))).orElse(null));
         formatButton.setMessage(this.getFormatText().copy().withStyle(color));
         formatButton.setTooltip(Tooltip.create(tooltip));
-        bottomButton.active = canSave;
+        bottomButton.active = canSave && error.isEmpty();
     }
 
     public static String formatNumber(double number)
