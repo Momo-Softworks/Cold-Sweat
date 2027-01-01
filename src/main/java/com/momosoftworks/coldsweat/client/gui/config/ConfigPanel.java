@@ -52,6 +52,7 @@ public class ConfigPanel extends Widget
         SCROLLBAR(64, 48),
         SUGGESTIONS(128, 0),
         SELECTED_SUGGESTION(128, 24),
+        HOVERED_PANEL(128, 48),
         SELECTED_SLOT(192, 0),
         HOVERED_SLOT(192, 24);
 

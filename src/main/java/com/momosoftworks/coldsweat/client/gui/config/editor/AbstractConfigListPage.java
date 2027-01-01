@@ -6,6 +6,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.util.text.StringTextComponent;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigTextBox;
 import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.AbstractConfigPage;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
@@ -27,6 +28,7 @@ import net.minecraft.client.gui.widget.Widget;
 import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.button.AbstractButton;
 import net.minecraft.util.text.LanguageMap;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.ITextProperties;
@@ -37,9 +39,12 @@ import net.minecraft.util.registry.Registry;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -63,12 +68,18 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     @Nullable
     private String error = null;
     private String search = "";
+    // If present, only this entry and those that override it are shown
+    @Nullable
+    private ConfigEntry<T> filter = null;
+    private ITextComponent header;
+    private ImageButton clearFilterButton;
 
     public AbstractConfigListPage(Screen parentScreen, ITextComponent title, RegistryHolder<T> registry, ConfigElementRenderer<E> renderer)
     {
         super(parentScreen, title);
         this.registry = registry;
         this.renderer = renderer;
+        this.header = title;
     }
 
     /**
@@ -81,6 +92,21 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
      */
     protected List<ITextComponent> getTooltip(T data)
     {   return Arrays.asList();
+    }
+
+    /**
+     * @param loaded The entry as it is used in the game
+     * @return The entries that are used instead of this one for some of its items or blocks
+     */
+    protected List<EntryOverride<T, E>> getOverrides(T loaded)
+    {   return Arrays.asList();
+    }
+
+    /**
+     * @return Whether later entries in a TOML list are used over earlier ones
+     */
+    protected boolean prefersLastToml()
+    {   return false;
     }
 
     /**
@@ -135,7 +161,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     protected void init()
     {
         super.init();
-        this.addRenderableOnly((poseStack, mouseX, mouseY, partialTick) -> new GuiGraphics(poseStack).drawString(font, this.title, this.getColumnX(Side.LEFT), PAGE_NAME_Y, 0xFFFFFF));
+        this.addRenderableOnly((poseStack, mouseX, mouseY, partialTick) -> this.drawText(new GuiGraphics(poseStack), header, this.getColumnX(Side.LEFT), PAGE_NAME_Y, this.getHeaderWidth(), 0xFFFFFF));
         if (this.minecraft.player == null)
         {   this.addMessage("no_world", new TranslationTextComponent("cold_sweat.config.entries.no_world"));
             return;
@@ -154,10 +180,14 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         searchBox.setValue(search);
         searchBox.setResponder(text ->
         {   search = text;
+            filter = null;
             this.updateEntries();
             this.setScroll(Side.LEFT, 0);
         });
         this.addButton(searchBox);
+
+        this.clearFilterButton = this.addButton(new ImageButton(left + width - 20, PAGE_HEADER_Y, 20, 20, 168, 0, 20, TEXTURE, button -> this.setFilter(null)));
+        WidgetTooltip.set(clearFilterButton, new TranslationTextComponent("cold_sweat.config.entries.overrides.clear"));
 
         Button addButton = new Button(left + width - ADD_BUTTON_WIDTH, HEADER_Y, ADD_BUTTON_WIDTH, 20, new TranslationTextComponent("cold_sweat.config.entries.add"), button ->
         {   if (!waiting) this.minecraft.setScreen(this.createEditor(null));
@@ -167,6 +197,36 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         {   WidgetTooltip.set(addButton, new TranslationTextComponent("cold_sweat.config.require_op"));
         }
         this.addButton(addButton);
+    }
+
+    // The filter's title takes the place of the page buttons
+    @Override
+    protected boolean showPageButtons()
+    {   return filter == null && super.showPageButtons();
+    }
+
+    // Leaves room for the page buttons, or the button that clears the filter
+    private int getHeaderWidth()
+    {   return this.getColumnWidth() - (this.showPageButtons() ? 68 : 24);
+    }
+
+    /**
+     * Only shows the given entry and those that override it, or shows all entries if null
+     */
+    private void setFilter(@Nullable ConfigEntry<T> entry)
+    {
+        this.search = "";
+        this.filter = entry;
+        this.init(this.minecraft, this.width, this.height);
+        this.setScroll(Side.LEFT, 0);
+    }
+
+    // Entries with lower values are used first
+    private int getPriority(ConfigEntry<T> entry)
+    {
+        int index = registry.entries().indexOf(entry);
+        // TOML entries stay below all others
+        return this.prefersLastToml() && entry.data().source() == Source.TOML ? registry.entries().size() * 2 - index : index;
     }
 
     private void updateEntries()
@@ -181,6 +241,14 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         }
         String query = search.toLowerCase(Locale.ROOT).trim();
         List<Row<T, E>> results = rows.stream().filter(row -> row.searchText().contains(query)).collect(Collectors.toList());
+        Row<T, E> filterRow = rows.stream().filter(row -> row.entry() == filter).findFirst().orElse(null);
+        if (filterRow != null)
+        {   // The entry that is used comes first
+            results = rows.stream().filter(row -> row == filterRow || filterRow.overrides().stream().anyMatch(override -> override.by() == row.entry().loaded().orElse(null)))
+                                   .sorted(Comparator.comparingInt(row -> this.getPriority(row.entry()))).collect(Collectors.toList());
+        }
+        this.header = filterRow != null ? new TranslationTextComponent("cold_sweat.config.entries.overrides.title", filterRow.name()) : title;
+        clearFilterButton.visible = filterRow != null;
         if (results.isEmpty() && !rows.isEmpty())
         {   this.addMessage("no_results", new TranslationTextComponent("cold_sweat.config.entries.no_results"));
         }
@@ -247,7 +315,10 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
 
     private void remove(Row<T, E> row)
     {
-        Runnable remove = () -> this.sendEdit(new EditConfigEntryMessage(Action.REMOVE, row.entry()));
+        Runnable remove = () ->
+        {   if (row.entry() == filter) this.setFilter(null);
+            this.sendEdit(new EditConfigEntryMessage(Action.REMOVE, row.entry()));
+        };
         if (row.entry().data().source() == Source.DATAPACK)
         {   remove.run();
             return;
@@ -282,13 +353,27 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
 
     private void updateRows()
     {
+        ConfigEntry<T> filter = this.filter != null ? this.findCurrent(this.filter) : null;
         this.rows.clear();
         registry.entries().stream()
                 // User-defined TOML entries keep the order of the config
                 .sorted(Comparator.<ConfigEntry<T>, Source>comparing(entry -> entry.data().source())
                                   .thenComparing(entry -> entry.data().source() == Source.JSON || entry.data().source() == Source.DATAPACK ? entry.data().sourceId() : ""))
                 .forEach(entry -> rows.add(this.createRow(entry)));
+        // Show all entries once nothing overrides this one
+        this.filter = rows.stream().filter(row -> row.entry() == filter && !row.overrides().isEmpty()).map(Row::entry).findFirst().orElse(null);
         this.updateEntries();
+    }
+
+    // Finds the entry after configs are reloaded. TOML entries' IDs change if an earlier one is removed, so unchanged entries are preferred
+    @Nullable
+    private ConfigEntry<T> findCurrent(ConfigEntry<T> entry)
+    {
+        int hash = entry.hash(RegistryHelper.getDynamicRegistries());
+        Predicate<ConfigEntry<T>> sameId = other -> other.data().sourceId().equals(entry.data().sourceId());
+        List<ConfigEntry<T>> sameSource = registry.entries().stream().filter(other -> other.data().source() == entry.data().source()).collect(Collectors.toList());
+        List<ConfigEntry<T>> unchanged = sameSource.stream().filter(other -> other.hash(RegistryHelper.getDynamicRegistries()) == hash).collect(Collectors.toList());
+        return Stream.of(unchanged.stream().filter(sameId), unchanged.stream(), sameSource.stream().filter(sameId)).flatMap(entries -> entries).findFirst().orElse(null);
     }
 
     private Row<T, E> createRow(ConfigEntry<T> entry)
@@ -307,6 +392,15 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         {   tooltip.add(new StringTextComponent("..."));
         }
         tooltip.addAll(this.getTooltip(data));
+        List<EntryOverride<T, E>> overrides = entry.loaded().map(this::getOverrides).orElse(Arrays.asList());
+        Map<E, OverrideType> overridden = new LinkedHashMap<>();
+        overrides.forEach(override -> overridden.merge(override.element(), override.type(), (a, b) -> a.compareTo(b) < 0 ? a : b));
+        for (OverrideType type : OverrideType.values())
+        {   this.addOverrideWarning(tooltip, overridden, type);
+        }
+        if (!overrides.isEmpty())
+        {   tooltip.add(new TranslationTextComponent("cold_sweat.config.entries.overrides.show").withStyle(TextFormatting.GRAY));
+        }
         tooltip.add(new TranslationTextComponent("cold_sweat.config.entries.source." + data.source().getSerializedName(), data.sourceId()).withStyle(TextFormatting.GRAY));
         if (entry.state() == State.LOCKED)
         {   tooltip.add(new TranslationTextComponent("cold_sweat.config.entries.source.locked").withStyle(TextFormatting.RED));
@@ -319,7 +413,20 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         String searchText = Stream.concat(names.stream().map(ITextComponent::getString),
                                           icons.stream().map(icon -> renderer.getName(icon).getString() + "\n" + elementRegistry.getKey(icon)))
                                   .collect(Collectors.joining("\n")).toLowerCase(Locale.ROOT);
-        return new Row<>(entry, name, this.getSummary(data), icons, searchText, tooltip.stream().reduce((a, b) -> a.copy().append("\n").append(b)).get());
+        return new Row<>(entry, name, this.getSummary(data), icons, overrides, searchText, tooltip.stream().reduce((a, b) -> a.copy().append("\n").append(b)).get());
+    }
+
+    private void addOverrideWarning(List<ITextComponent> tooltip, Map<E, OverrideType> overridden, OverrideType type)
+    {
+        List<String> names = overridden.keySet().stream().filter(element -> overridden.get(element) == type)
+                                       .map(element -> renderer.getName(Either.right(element), registry.elementRegistry()).getString()).collect(Collectors.toList());
+        if (names.isEmpty()) return;
+        ITextComponent name = new StringTextComponent(String.join(", ", names.subList(0, Math.min(names.size(), 3))));
+        if (names.size() > 3)
+        {   name = new TranslationTextComponent("cold_sweat.config.entries.more", name, names.size() - 3);
+        }
+        String key = type.name().toLowerCase(Locale.ROOT) + (names.size() == 1 ? ".single" : ".multiple");
+        tooltip.add(new TranslationTextComponent("cold_sweat.config.entries.overridden." + key, name).withStyle(TextFormatting.YELLOW));
     }
 
     private static class Row<T extends ConfigData, E>
@@ -328,14 +435,16 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         private final ITextComponent name;
         private final ConfigSummary summary;
         private final List<E> icons;
+        private final List<EntryOverride<T, E>> overrides;
         private final String searchText;
         private final ITextComponent tooltip;
 
-        Row(ConfigEntry<T> entry, ITextComponent name, ConfigSummary summary, List<E> icons, String searchText, ITextComponent tooltip)
+        Row(ConfigEntry<T> entry, ITextComponent name, ConfigSummary summary, List<E> icons, List<EntryOverride<T, E>> overrides, String searchText, ITextComponent tooltip)
         {   this.entry = entry;
             this.name = name;
             this.summary = summary;
             this.icons = icons;
+            this.overrides = overrides;
             this.searchText = searchText;
             this.tooltip = tooltip;
         }
@@ -352,6 +461,9 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         public List<E> icons()
         {   return icons;
         }
+        public List<EntryOverride<T, E>> overrides()
+        {   return overrides;
+        }
         public String searchText()
         {   return searchText;
         }
@@ -360,7 +472,45 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         }
     }
 
-    private class RowWidget extends Widget
+    /**
+     * @param element The item or block that is affected
+     * @param by The entry that is used instead
+     */
+    public static class EntryOverride<T extends ConfigData, E>
+    {
+        private final E element;
+        private final T by;
+        private final OverrideType type;
+
+        public EntryOverride(E element, T by, OverrideType type)
+        {   this.element = element;
+            this.by = by;
+            this.type = type;
+        }
+
+        public E element()
+        {   return element;
+        }
+        public T by()
+        {   return by;
+        }
+        public OverrideType type()
+        {   return type;
+        }
+    }
+
+    // Ordered from most to least important
+    public enum OverrideType
+    {
+        FULL,
+        // Only some of the entry's values are overridden
+        PARTIAL,
+        // Depends on other conditions, like NBT
+        CONDITIONAL
+    }
+
+    // Entries that are overridden can be clicked
+    private class RowWidget extends AbstractButton
     {
         private final Row<T, E> row;
         private final ConfigSummary.Wrapped summary;
@@ -371,7 +521,12 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             super(0, 0, 0, height, row.name);
             this.row = row;
             this.summary = summary;
-            this.active = false;
+            this.active = !row.overrides.isEmpty();
+        }
+
+        @Override
+        public void onPress()
+        {   setFilter(row.entry);
         }
 
         @Override
@@ -384,7 +539,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             boolean disabled = state == State.DISABLED || state == State.LOCKED;
 
             graphics.setColor(1, 1, 1, disabled ? 0.5f : 1);
-            ConfigPanel.render(graphics, this.x, this.y, panelWidth, this.height);
+            ConfigPanel.render(graphics, this.active && this.isHovered() ? ConfigPanel.Background.HOVERED_PANEL : ConfigPanel.Background.PANEL, this.x, this.y, panelWidth, this.height);
             graphics.setColor(1, 1, 1, 1);
             int iconY = this.y + (this.height - 16) / 2;
             renderer.render(graphics, row.icons, this.x + 5, iconY);
@@ -392,6 +547,12 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             {   graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 200);
                 graphics.fill(this.x + 5, iconY, this.x + 21, iconY + 16, 0xA0202020);
+                graphics.pose().popPose();
+            }
+            if (!row.overrides.isEmpty())
+            {   graphics.pose().pushPose();
+                graphics.pose().translate(0, 0, 200);
+                graphics.drawString(font, "!", this.x + 21 - font.width("!"), iconY + 9, 0xFFFF55);
                 graphics.pose().popPose();
             }
 

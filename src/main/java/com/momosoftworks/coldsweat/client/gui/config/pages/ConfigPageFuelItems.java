@@ -1,18 +1,29 @@
 package com.momosoftworks.coldsweat.client.gui.config.pages;
 
+import com.google.common.collect.Multimap;
 import com.momosoftworks.coldsweat.client.gui.config.editor.*;
 import com.momosoftworks.coldsweat.client.gui.tooltip.Icon;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData.FuelType;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
+import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
+import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
+import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TranslationTextComponent;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
 
 public class ConfigPageFuelItems extends AbstractConfigListPage<FuelData, Item>
 {
@@ -39,6 +50,35 @@ public class ConfigPageFuelItems extends AbstractConfigListPage<FuelData, Item>
         Icon icon = type.isCold(amount) ? COLD_ICON : HOT_ICON;
         return summary.icon(new TranslationTextComponent("cold_sweat.config.fuel.amount.summary", ""), icon.width() + 3, (graphics, x, y) -> icon.render(graphics, x, y, 0),
                             type == FuelType.HEARTH ? Math.abs(amount) : fuel).build();
+    }
+
+    // Items use the first fuel entry that matches them
+    @Override
+    protected List<EntryOverride<FuelData, Item>> getOverrides(FuelData loaded)
+    {
+        FuelType type = loaded.fuelType();
+        Multimap<Item, FuelData> fuels = (type == FuelType.BOILER ? ConfigSettings.BOILER_FUEL
+                                        : type == FuelType.ICEBOX ? ConfigSettings.ICEBOX_FUEL
+                                        : type == FuelType.HEARTH ? ConfigSettings.HEARTH_FUEL
+                                        : ConfigSettings.SOULSPRING_LAMP_FUEL).get();
+        List<EntryOverride<FuelData, Item>> overrides = new ArrayList<>();
+        for (Item item : new LinkedHashSet<>(RegistryHelper.getItems(loaded.item())))
+        {
+            for (FuelData fuel : fuels.get(item))
+            {
+                if (fuel == loaded) break;
+                overrides.add(new EntryOverride<>(item, fuel, fuel.item().equals(loaded.item()) || matchesAnyStack(fuel) ? OverrideType.FULL : OverrideType.CONDITIONAL));
+            }
+        }
+        return overrides;
+    }
+
+    // Whether the entry only depends on the type of item. Count is ignored for fuel
+    private static boolean matchesAnyStack(FuelData data)
+    {
+        return data.item().exclusions().isEmpty()
+            && data.item().requirements().stream().allMatch(item -> item.equals(new ItemRequirement(item.items(), item.count(), IntegerBounds.NONE,
+                                                                                                    new NegatableList<>(), Optional.empty(), NbtRequirement.NONE)));
     }
 
     @Override

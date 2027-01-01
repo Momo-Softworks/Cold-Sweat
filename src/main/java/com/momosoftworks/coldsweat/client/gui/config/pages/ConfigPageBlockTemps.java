@@ -14,14 +14,25 @@ import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
 import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.LocationRequirement;
+import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.RegistryKey;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, Block>
 {
@@ -52,6 +63,56 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
         Temperature.Units units = ConfigSettings.UNITS.get();
         if (data.units() == units || data.temperature().constantSign() == 0) return Arrays.asList();
         return Arrays.asList(new StringTextComponent(formatTemp(data.temperature().get(), data.units(), units, false) + " ").append(units.getFormattedName()).withStyle(TextFormatting.GRAY));
+    }
+
+    // Blocks use the first entry that matches them and has a temperature
+    @Override
+    protected List<EntryOverride<BlockTempData, Block>> getOverrides(BlockTempData loaded)
+    {
+        List<EntryOverride<BlockTempData, Block>> overrides = new ArrayList<>();
+        Map<Block, List<BlockState>> states = new LinkedHashMap<>();
+        for (Block block : RegistryHelper.mapTaggableList(loaded.block().flatten(BlockRequirement::blocks)))
+        {   states.computeIfAbsent(block, b -> b.getStateDefinition().getPossibleStates().stream().filter(state -> matchesState(loaded, state)).collect(Collectors.toList()));
+        }
+        for (BlockTempData other : this.getRegistry().getLoaded(null))
+        {
+            if (other == loaded) break;
+            ValueGetter<Double> temperature = other.temperature();
+            // This also skips Java BlockTemps, whose temperatures aren't known
+            if (temperature.isConstant() && temperature.get() == 0 || !this.canShareDimension(other, loaded)) continue;
+            boolean sameConditions = other.location().equals(loaded.location()) && other.entity().equals(loaded.entity()) && other.block().equals(loaded.block());
+            boolean alwaysMatches = temperature.isConstant() && (sameConditions || onlyDependsOnState(other));
+            states.forEach((block, blockStates) ->
+            {
+                long matching = blockStates.stream().filter(state -> matchesState(other, state)).count();
+                if (matching > 0)
+                {   overrides.add(new EntryOverride<>(block, other, alwaysMatches && matching == blockStates.size() ? OverrideType.FULL : OverrideType.CONDITIONAL));
+                }
+            });
+        }
+        return overrides;
+    }
+
+    private static boolean matchesState(BlockTempData data, BlockState state)
+    {   return data.block().test(block -> block.blocks().test(either -> either.map(state::is, state::is)) && block.state().test(state));
+    }
+
+    private static boolean onlyDependsOnState(BlockTempData data)
+    {
+        return data.location().isEmpty() && data.entity().isEmpty()
+            && Stream.concat(data.block().requirements().stream(), data.block().exclusions().stream())
+                     .allMatch(block -> block.nbt().isEmpty() && block.sturdyFaces().isEmpty() && !block.replaceable().isPresent());
+    }
+
+    // Entries for different dimensions don't affect each other
+    private boolean canShareDimension(BlockTempData data, BlockTempData other)
+    {   return this.minecraft.getConnection().levels().stream().anyMatch(level -> canBeInDimension(data, level) && canBeInDimension(other, level));
+    }
+
+    private static boolean canBeInDimension(BlockTempData data, RegistryKey<World> level)
+    {
+        return data.location().requirements().isEmpty()
+            || data.location().requirements().stream().map(LocationRequirement::dimension).anyMatch(dimension -> dimension.test(level::equals));
     }
 
     @Override
