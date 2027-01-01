@@ -147,11 +147,11 @@ public class EditConfigEntryMessage
             // Sends the new entries to all players on the next tick
             ConfigLoadingHandler.loadConfigs(registryAccess);
             // Singleplayer servers don't tick while the config menu is open, so update the player's menu now
-            ColdSweatPacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new SyncConfigSettingsMessage(registryAccess));
+            ColdSweatPacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), SyncConfigSettingsMessage.editResponse(null, registryAccess));
         }
         catch (Exception e)
         {   ColdSweat.LOGGER.error("Error changing {} config", registry.id(), e);
-            ColdSweatPacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), SyncConfigSettingsMessage.error(String.valueOf(e.getMessage()), registryAccess));
+            ColdSweatPacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), SyncConfigSettingsMessage.editResponse(String.valueOf(e.getMessage()), registryAccess));
         }
     }
 
