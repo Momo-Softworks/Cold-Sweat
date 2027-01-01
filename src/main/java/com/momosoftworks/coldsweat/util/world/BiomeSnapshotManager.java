@@ -123,7 +123,7 @@ public class BiomeSnapshotManager
         {
             BiomeSnapshot icon = result.orElse(manager.missing);
             if (icon != null && !player.hasDisconnected())
-            {   ColdSweatPacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new SyncBiomeSnapshotMessage(biome, icon, result.isEmpty()));
+            {   ColdSweatPacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new SyncBiomeSnapshotMessage(biome, icon, !result.isPresent()));
             }
         }, manager.server);
     }
