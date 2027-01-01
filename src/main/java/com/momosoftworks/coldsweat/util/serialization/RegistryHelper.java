@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
@@ -40,7 +41,8 @@ public class RegistryHelper
     @Mod.EventBusSubscriber
     public static class GetAccessServer
     {
-        @SubscribeEvent
+        // Configs need this to load
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onServerLoading(ServerConfigsLoadedEvent event)
         {   REGISTRY_ACCESS = event.getServer().registryAccess();
         }

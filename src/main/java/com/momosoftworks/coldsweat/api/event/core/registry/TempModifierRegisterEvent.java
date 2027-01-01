@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 /**
  * Fired during the construction of the {@link TempModifierRegistry}. Register {@link TempModifier}s here.<br>
- * The event is fired during {@link net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent FMLCommonSetupEvent}. <br>
+ * The event is fired each time configs are about to load, and when a client joins a world. <br>
  * <br>
  * This event is NOT {@link net.minecraftforge.eventbus.api.Cancelable Cancelable}. <br>
  * <br>
