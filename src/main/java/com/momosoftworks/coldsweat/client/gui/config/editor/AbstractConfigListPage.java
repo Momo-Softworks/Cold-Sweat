@@ -21,11 +21,14 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData.Source;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.ChatFormatting;
 import com.momosoftworks.coldsweat.client.gui.GuiGraphics;
+import com.momosoftworks.coldsweat.client.gui.config.ConfigGuiElement;
 import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.AbstractWidget;
 import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.util.math.CSMath;
+import net.minecraft.Util;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -41,7 +44,6 @@ import net.minecraft.util.FormattedCharSequence;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -62,6 +64,10 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     private static final int PAGE_NAME_Y = PAGE_HEADER_Y + 6;
     private static final int HEADER_Y = PAGE_HEADER_Y + 28;
     private static final int ADD_BUTTON_WIDTH = 80;
+    // How far the mouse has to move to start dragging a row
+    private static final int DRAG_THRESHOLD = 4;
+    // Distance from the top and bottom where dragging a row scrolls the list
+    private static final int DRAG_SCROLL_MARGIN = 16;
 
     private final RegistryHolder<T> registry;
     protected final ConfigElementRenderer<E> renderer;
@@ -76,6 +82,13 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     private ConfigEntry<T> filter = null;
     private Component header;
     private ImageButton clearFilterButton;
+    private ImageButton resetOrderButton;
+    @Nullable
+    private RowWidget pressedRow = null;
+    private double pressedY = 0;
+    private boolean draggingRow = false;
+    private double dragScroll = 0;
+    private long lastDragTime = 0;
 
     public AbstractConfigListPage(Screen parentScreen, Component title, RegistryHolder<T> registry, ConfigElementRenderer<E> renderer)
     {
@@ -171,7 +184,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     {
         int left = this.getColumnX(Side.LEFT);
         int width = this.getColumnWidth();
-        ConfigTextBox searchBox = new ConfigTextBox(font, left + 1, HEADER_Y + 1, width - ADD_BUTTON_WIDTH - 5, 18, new TranslatableComponent("cold_sweat.config.editor.search"));
+        ConfigTextBox searchBox = new ConfigTextBox(font, left + 1, HEADER_Y + 1, width - ADD_BUTTON_WIDTH - 27, 18, new TranslatableComponent("cold_sweat.config.editor.search"));
         searchBox.setHint(new TranslatableComponent("cold_sweat.config.editor.search").withStyle(ChatFormatting.DARK_GRAY));
         searchBox.setValue(search);
         searchBox.setResponder(text ->
@@ -184,6 +197,9 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
 
         this.clearFilterButton = this.addRenderableWidget(new ImageButton(left + width - 20, PAGE_HEADER_Y, 20, 20, 168, 0, 20, TEXTURE, button -> this.setFilter(null)));
         WidgetTooltip.set(clearFilterButton, new TranslatableComponent("cold_sweat.config.entries.overrides.clear"));
+
+        this.resetOrderButton = this.addRenderableWidget(new ImageButton(left + width - ADD_BUTTON_WIDTH - 22, HEADER_Y, 20, 20, 48, 0, 20, TEXTURE, button -> this.resetOrder()));
+        WidgetTooltip.set(resetOrderButton, new TranslatableComponent("cold_sweat.config.entries.order.reset"));
 
         Button addButton = new Button(left + width - ADD_BUTTON_WIDTH, HEADER_Y, ADD_BUTTON_WIDTH, 20, new TranslatableComponent("cold_sweat.config.entries.add"), button ->
         {   if (!waiting) this.minecraft.setScreen(this.createEditor(null));
@@ -219,6 +235,8 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
 
     private void updateEntries()
     {
+        this.pressedRow = null;
+        this.draggingRow = false;
         List.copyOf(this.getElements(Side.LEFT)).forEach(element -> this.removeElement(element.id()));
 
         if (error != null)
@@ -232,11 +250,11 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         Row<T, E> filterRow = rows.stream().filter(row -> row.entry() == filter).findFirst().orElse(null);
         if (filterRow != null)
         {   // The entry that is used comes first
-            results = rows.stream().filter(row -> row == filterRow || filterRow.overrides().stream().anyMatch(override -> override.by() == row.entry().loaded().orElse(null)))
-                                   .sorted(Comparator.comparingInt(row -> registry.entries().indexOf(row.entry()))).toList();
+            results = rows.stream().filter(row -> row == filterRow || filterRow.overrides().stream().anyMatch(override -> override.by() == row.entry().loaded().orElse(null))).toList();
         }
         this.header = filterRow != null ? new TranslatableComponent("cold_sweat.config.entries.overrides.title", filterRow.name()) : title;
         clearFilterButton.visible = filterRow != null;
+        resetOrderButton.active = registry.isReordered() && hasPermission(true);
         if (results.isEmpty() && !rows.isEmpty())
         {   this.addMessage("no_results", new TranslatableComponent("cold_sweat.config.entries.no_results"));
         }
@@ -317,6 +335,107 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         }, new TranslatableComponent("cold_sweat.config.entries.delete.confirm"), new TranslatableComponent("cold_sweat.config.entries.delete.warning", row.name())));
     }
 
+    private void resetOrder()
+    {
+        if (waiting) return;
+        this.minecraft.setScreen(new ConfirmScreen(confirmed ->
+        {   this.minecraft.setScreen(this);
+            if (confirmed) this.sendEdit(EditConfigEntryMessage.resetOrder(registry));
+        }, new TranslatableComponent("cold_sweat.config.entries.order.reset.confirm"), new TranslatableComponent("cold_sweat.config.entries.order.reset.warning")));
+    }
+
+    // Rows can only be moved while all of them are shown
+    private boolean canReorder()
+    {   return !waiting && filter == null && search.isBlank() && rows.size() > 1 && hasPermission(true);
+    }
+
+    @Override
+    public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTicks)
+    {
+        GuiGraphics graphics = new GuiGraphics(poseStack);
+        if (draggingRow) this.dragRow(mouseY);
+        super.render(poseStack, mouseX, mouseY, partialTicks);
+    }
+
+    // Moves the pressed row toward the mouse
+    private void dragRow(int mouseY)
+    {
+        long time = Util.getMillis();
+        int top = this.getViewTop();
+        int bottom = this.getViewBottom();
+        // Scroll faster as the mouse gets closer to the edge
+        int overflow = Math.min(0, mouseY - top - DRAG_SCROLL_MARGIN) + Math.max(0, mouseY - bottom + DRAG_SCROLL_MARGIN);
+        this.dragScroll = overflow == 0 ? 0 : dragScroll + CSMath.clamp(overflow, -DRAG_SCROLL_MARGIN * 2, DRAG_SCROLL_MARGIN * 2) * (time - lastDragTime) / 100.0;
+        this.setScroll(Side.LEFT, this.getScroll(Side.LEFT) + (int) dragScroll);
+        this.dragScroll -= (int) dragScroll;
+        this.lastDragTime = time;
+
+        List<ConfigGuiElement> elements = this.getElements(Side.LEFT);
+        int index = 0;
+        int rowTop = this.getContentTop(Side.LEFT) - this.getScroll(Side.LEFT);
+        while (!elements.get(index).widgets().contains(pressedRow))
+        {   rowTop += elements.get(index++).height();
+        }
+        int height = elements.get(index).height();
+        int y = CSMath.clamp(mouseY, top, bottom - 1);
+        // Rows have different heights, so they only swap if the mouse would still be over the one being dragged
+        while (index + 1 < elements.size() && y >= rowTop + Math.max(height, elements.get(index + 1).height()))
+        {   rowTop += elements.get(index + 1).height();
+            this.moveElement(Side.LEFT, index, ++index);
+        }
+        while (index > 0 && isRow(elements.get(index - 1)) && y < rowTop - Math.max(0, elements.get(index - 1).height() - height))
+        {   rowTop -= elements.get(index - 1).height();
+            this.moveElement(Side.LEFT, index, --index);
+        }
+    }
+
+    // Messages can be displayed above the rows
+    private static boolean isRow(ConfigGuiElement element)
+    {   return element.id().equals("entry");
+    }
+
+    private void dropRow(Row<T, E> row)
+    {
+        List<Row<T, E>> order = this.getElements(Side.LEFT).stream().filter(AbstractConfigListPage::isRow).map(element -> ((RowWidget) element.widgets().get(0)).row).toList();
+        if (order.equals(rows)) return;
+        this.rows.clear();
+        this.rows.addAll(order);
+        int next = order.indexOf(row) + 1;
+        this.sendEdit(EditConfigEntryMessage.move(row.entry(), next < order.size() ? order.get(next).entry() : null));
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY)
+    {
+        if (pressedRow == null || button != 0) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        if (!draggingRow && Math.abs(mouseY - pressedY) >= DRAG_THRESHOLD && this.canReorder())
+        {   this.draggingRow = true;
+            this.dragScroll = 0;
+            this.lastDragTime = Util.getMillis();
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button)
+    {
+        RowWidget pressed = pressedRow;
+        if (pressed != null && button == 0)
+        {
+            boolean dragged = draggingRow;
+            this.pressedRow = null;
+            this.draggingRow = false;
+            this.setFocused(null);
+            if (dragged) this.dropRow(pressed.row);
+            // Rows are clicked once the mouse is released, in case they are dragged
+            else if (pressed.isMouseOver(mouseX, mouseY) && this.isInView(mouseY))
+            {   pressed.playDownSound(this.minecraft.getSoundManager());
+                pressed.onPress();
+            }
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
     /**
      * Sends a change to the server, which responds with the new entries
      */
@@ -343,11 +462,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     {
         ConfigEntry<T> filter = this.filter != null ? this.findCurrent(this.filter) : null;
         this.rows.clear();
-        registry.entries().stream()
-                // User-defined TOML entries keep the order of the config
-                .sorted(Comparator.<ConfigEntry<T>, Source>comparing(entry -> entry.data().source())
-                                  .thenComparing(entry -> entry.data().source() == Source.JSON || entry.data().source() == Source.DATAPACK ? entry.data().sourceId() : ""))
-                .forEach(entry -> rows.add(this.createRow(entry)));
+        registry.entries().forEach(entry -> rows.add(this.createRow(entry)));
         // Show all entries once nothing overrides this one
         this.filter = rows.stream().filter(row -> row.entry() == filter && !row.overrides().isEmpty()).map(Row::entry).findFirst().orElse(null);
         this.updateEntries();
@@ -452,7 +567,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         CONDITIONAL
     }
 
-    // Entries that are overridden can be clicked
+    // Entries can be dragged, and those that are overridden can be clicked
     private class RowWidget extends AbstractButton
     {
         private final Row<T, E> row;
@@ -473,6 +588,16 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         }
 
         @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button)
+        {
+            boolean isOver = mouseX >= this.x && mouseX < this.x + this.width && mouseY >= this.y && mouseY < this.y + this.height;
+            if (button != 0 || !isOver || !this.active && !canReorder()) return false;
+            pressedRow = this;
+            pressedY = mouseY;
+            return true;
+        }
+
+        @Override
         public void renderButton(PoseStack poseStack, int mouseX, int mouseY, float partialTick)
         {
             GuiGraphics graphics = new GuiGraphics(poseStack);
@@ -481,8 +606,9 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             State state = row.entry.state();
             boolean disabled = state == State.DISABLED || state == State.LOCKED;
 
+            boolean highlighted = draggingRow ? this == pressedRow : this.active && this.isHoveredOrFocused();
             graphics.setColor(1, 1, 1, disabled ? 0.5f : 1);
-            ConfigPanel.render(graphics, this.active && this.isHoveredOrFocused() ? ConfigPanel.Background.HOVERED_PANEL : ConfigPanel.Background.PANEL, this.x, this.y, panelWidth, this.height);
+            ConfigPanel.render(graphics, highlighted ? ConfigPanel.Background.HOVERED_PANEL : ConfigPanel.Background.PANEL, this.x, this.y, panelWidth, this.height);
             graphics.setColor(1, 1, 1, 1);
             int iconY = this.y + (this.height - 16) / 2;
             renderer.render(graphics, row.icons, row.missingIcons, this.x + 5, iconY);
@@ -510,8 +636,10 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             summary.render(graphics, font, this.x + ROW_TEXT_X, this.y + 14, disabled);
 
             // Widget tooltips are too narrow for long IDs
-            if (this.isHovered)
-            {   WidgetTooltip.setForNextRenderPass(font.split(row.tooltip, Math.min(TOOLTIP_WIDTH, AbstractConfigListPage.this.width - 20)));
+            if (this.isHovered && !draggingRow)
+            {   Component tooltip = !canReorder() ? row.tooltip
+                                  : row.tooltip.copy().append(CommonComponents.NEW_LINE).append(new TranslatableComponent("cold_sweat.config.entries.order.drag").withStyle(ChatFormatting.GRAY));
+                WidgetTooltip.setForNextRenderPass(font.split(tooltip, Math.min(TOOLTIP_WIDTH, AbstractConfigListPage.this.width - 20)));
             }
         }
 

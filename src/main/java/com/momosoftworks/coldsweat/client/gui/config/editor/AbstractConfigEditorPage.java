@@ -386,10 +386,12 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E extends I
     {
         T data = other.data();
         if (data.source() == ConfigData.Source.TOML) return false;
-        // Some entries from code have a lower priority than TOML
+        // Entries keep their place in a custom order, regardless of their format
+        if (entry != null && registry.isReordered()) return false;
+        // New entries are added after the last TOML entry, which some entries might have a lower priority than
         List<ConfigEntry<T>> entries = registry.entries();
         boolean hasToml = entries.stream().anyMatch(e -> e.data().source() == ConfigData.Source.TOML);
-        if (hasToml && entries.subList(0, entries.indexOf(other)).stream().anyMatch(e -> e.data().source() == ConfigData.Source.TOML)) return false;
+        if (hasToml && entries.subList(entries.indexOf(other), entries.size()).stream().noneMatch(e -> e.data().source() == ConfigData.Source.TOML)) return false;
         // The entry being edited will be replaced
         if (entry != null && data.source() == entry.data().source() && data.sourceId().equals(entry.data().sourceId())) return false;
         return other.loaded().filter(this::canOverride).map(loaded -> !Collections.disjoint(previewElements, RegistryHelper.mapRegistryTagList(elementRegistry, registry.<E>getElements(loaded)))).orElse(false);
