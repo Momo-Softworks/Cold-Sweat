@@ -168,8 +168,7 @@ public class EntitySettingsConfig
                                 () -> List.of("biomesoplenty:rainforest", 20),
                                 () -> List.of("biomesoplenty:rocky_rainforest", 15),
                                 () -> List.of("biomesoplenty:fungal_jungle", 10),
-                                () -> List.of("biomesoplenty:tropics", 8),
-                                () -> List.of("biomesoplenty:outback", 2))
+                                () -> List.of("biomesoplenty:tropics", 8))
                             .addIf(CompatManager.isBiomesYoullGoLoaded(),
                                 () -> List.of("byg:tropical_rainforest", 60),
                                 () -> List.of("byg:jacaranda_forest", 3),
