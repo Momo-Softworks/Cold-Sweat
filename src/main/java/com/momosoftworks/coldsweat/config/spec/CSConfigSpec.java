@@ -5,6 +5,7 @@ import com.google.common.base.Joiner;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Splitter;
 import com.google.common.collect.Lists;
+import com.momosoftworks.coldsweat.common.event.ConfigPostProcessor;
 import net.neoforged.fml.Logging;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
@@ -113,7 +114,10 @@ public class CSConfigSpec implements IConfigSpec
 
     public void save() {
         Preconditions.checkNotNull(loadedConfig, "Cannot save config value without assigned Config object present");
-        loadedConfig.save();
+        // Prevents the file from being formatted by another thread while it's being saved
+        synchronized (ConfigPostProcessor.class) {
+            loadedConfig.save();
+        }
     }
 
     public boolean isCorrect(UnmodifiableCommentedConfig config) {
