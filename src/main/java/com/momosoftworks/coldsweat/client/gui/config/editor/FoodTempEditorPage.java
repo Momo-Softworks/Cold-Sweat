@@ -1,7 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
 import com.google.gson.JsonPrimitive;
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
@@ -10,12 +9,12 @@ import com.momosoftworks.coldsweat.data.codec.configuration.FoodData;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -42,9 +41,7 @@ public class FoodTempEditorPage extends AbstractConfigEditorPage<FoodData, Item>
 
     public FoodTempEditorPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
     {
-        super(parentPage, Component.translatable("cold_sweat.config.food.title"), entry,
-              data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
-              data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
+        super(parentPage, Component.translatable("cold_sweat.config.food.title"), entry, data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
         this.original = data == null ? DEFAULT : data;
         this.temperature = original.temperature();
         this.duration = original.duration();
@@ -114,7 +111,7 @@ public class FoodTempEditorPage extends AbstractConfigEditorPage<FoodData, Item>
         if (this.hasSingleRequirement())
         {
             ItemRequirement requirement = item.first().orElse(ItemRequirement.NONE);
-            NegatableList<Either<TagKey<Item>, Item>> targets = this.getTargets();
+            RegistryList<Item> targets = this.getIds();
             item = targets.isEmpty() ? new NegatableList<>()
                  : new NegatableList<>(new ItemRequirement(targets, requirement.count(), requirement.durability(), requirement.enchantments(),
                                                            requirement.potion(), nbt, requirement.predicate()));

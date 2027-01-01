@@ -18,6 +18,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
@@ -175,7 +176,7 @@ public class InsulatorData extends ConfigData implements RequirementHolder
         Function<InsulatorData, Integer> cellGetter = data -> Collections.frequency(data.insulation(), insulationGetter.apply(data));
 
         Codec<InsulatorData> codec = TomlCodec.create(instance -> instance.group(
-                TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+                TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> RegistryList.merge(data.item(), ItemRequirement::ids)),
                 TomlCodec.element(ExtraCodecs.COLD_SWEAT_LOCATION, "type").forGetter(insulationGetter.andThen(ConfiguredInsulation::getTypeId)),
                 TomlCodec.element(ExtraCodecs.DOUBLE, "amount").forGetter(insulationGetter.andThen(ConfiguredInsulation::getAmount)),
                 TomlCodec.element(Codec.intRange(1, Integer.MAX_VALUE), "cells").forGetter(cellGetter),

@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
@@ -32,18 +33,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public record BlockRequirement(NegatableList<Either<TagKey<Block>, Block>> blocks, StateRequirement state,
+public record BlockRequirement(RegistryList<Block> ids, StateRequirement state,
                                NbtRequirement nbt, List<Direction> sturdyFaces,
                                Optional<Boolean> replaceable)
 {
-    public static final BlockRequirement NONE = new BlockRequirement(new NegatableList<>(), StateRequirement.NONE, NbtRequirement.NONE, List.of(),  Optional.empty());
+    public static final BlockRequirement NONE = new BlockRequirement(new RegistryList<>(), StateRequirement.NONE, NbtRequirement.NONE, List.of(), Optional.empty());
 
     public static final Codec<BlockRequirement> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            NegatableList.listCodec(ConfigHelper.tagOrBuiltinCodec(Registries.BLOCK, ForgeRegistries.BLOCKS)).optionalFieldOf("blocks", new NegatableList<>()).forGetter(predicate -> predicate.blocks),
-            StateRequirement.CODEC.optionalFieldOf("state", StateRequirement.NONE).forGetter(predicate -> predicate.state),
-            NbtRequirement.CODEC.optionalFieldOf("nbt", NbtRequirement.NONE).forGetter(predicate -> predicate.nbt),
-            Direction.CODEC.listOf().optionalFieldOf("sturdy_faces", List.of()).forGetter(predicate -> predicate.sturdyFaces),
-            Codec.BOOL.optionalFieldOf("replaceable").forGetter(predicate -> predicate.replaceable)
+        RegistryList.codec(Registries.BLOCK, ConfigHelper.tagOrBuiltinCodec(Registries.BLOCK, ForgeRegistries.BLOCKS)).optionalFieldOf("blocks", new RegistryList<>()).forGetter(predicate -> predicate.ids),
+        StateRequirement.CODEC.optionalFieldOf("state", StateRequirement.NONE).forGetter(predicate -> predicate.state),
+        NbtRequirement.CODEC.optionalFieldOf("nbt", NbtRequirement.NONE).forGetter(predicate -> predicate.nbt),
+        Direction.CODEC.listOf().optionalFieldOf("sturdy_faces", List.of()).forGetter(predicate -> predicate.sturdyFaces),
+        Codec.BOOL.optionalFieldOf("replaceable").forGetter(predicate -> predicate.replaceable)
     ).apply(instance, BlockRequirement::new));
 
     public BlockRequirement(List<Either<TagKey<Block>, Block>> blocks)
@@ -51,11 +52,22 @@ public record BlockRequirement(NegatableList<Either<TagKey<Block>, Block>> block
         this(new NegatableList<>(blocks), StateRequirement.NONE, NbtRequirement.NONE, List.of(), Optional.empty());
     }
 
+    public BlockRequirement(NegatableList<Either<TagKey<Block>, Block>> blocks, StateRequirement state,
+                            NbtRequirement nbt, List<Direction> sturdyFaces,
+                            Optional<Boolean> replaceable)
+    {
+        this(new RegistryList<>(blocks), state, nbt, sturdyFaces, replaceable);
+    }
+
+    public NegatableList<Either<TagKey<Block>, Block>> blocks()
+    {   return ids.entries();
+    }
+
     public boolean test(Level level, BlockPos pos, BlockState state)
     {
         if (!level.isLoaded(pos)) return true;
 
-        if (!this.blocks.test(either -> either.map(state::is, state::is)))
+        if (!this.ids.test(either -> either.map(state::is, state::is)))
         {   return false;
         }
         if (!this.state.test(state))
@@ -94,7 +106,7 @@ public record BlockRequirement(NegatableList<Either<TagKey<Block>, Block>> block
         if (obj == null || getClass() != obj.getClass()) return false;
 
         BlockRequirement that = (BlockRequirement) obj;
-        return blocks.equals(that.blocks)
+        return ids.equals(that.ids)
             && state.equals(that.state)
             && nbt.equals(that.nbt)
             && sturdyFaces.equals(that.sturdyFaces)

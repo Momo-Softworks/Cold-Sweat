@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -70,7 +72,6 @@ public class BiomeIconRenderer
     private static final int SAMPLES = 2;
     // Anything fainter than this can be cut off, so that the rest is bigger
     private static final float MIN_OPACITY = 0.15f;
-    private static final float QUESTION_MARK_SCALE = 1.35f;
     private static final float TILT = (float) Math.toRadians(30);
     private static final float TURN = (float) Math.toRadians(225);
 
@@ -82,9 +83,15 @@ public class BiomeIconRenderer
     private static final Map<ResourceKey<Biome>, Map<Integer, Optional<RenderTarget>>> ICONS = new HashMap<>();
 
     public static void render(GuiGraphics graphics, Biome biome, int x, int y)
+    {   RegistryHelper.getRegistry(Registries.BIOME).getResourceKey(biome).ifPresent(key -> render(graphics, key, x, y));
+    }
+
+    /**
+     * Draws a placeholder if the biome doesn't exist
+     */
+    public static void render(GuiGraphics graphics, ResourceKey<Biome> key, int x, int y)
     {
-        ResourceKey<Biome> key = RegistryHelper.getRegistry(Registries.BIOME).getResourceKey(biome).orElse(null);
-        if (key == null || Minecraft.getInstance().getConnection() == null) return;
+        if (Minecraft.getInstance().getConnection() == null) return;
         if (!SNAPSHOTS.containsKey(key))
         {   SNAPSHOTS.put(key, Optional.empty());
             ColdSweatPacketHandler.INSTANCE.sendToServer(new AskBiomeSnapshotMessage(key));
@@ -97,6 +104,8 @@ public class BiomeIconRenderer
         if (!icons.containsKey(size))
         {
             icons.put(size, Optional.empty());
+            Registry<Biome> registry = RegistryHelper.getRegistry(Registries.BIOME);
+            Biome biome = registry.getOptional(key).orElseGet(() -> registry.getOrThrow(Biomes.PLAINS));
             // Screens can limit the area that is drawn to, so wait until the next frame
             Minecraft.getInstance().tell(() ->
             {   if (ICONS.get(key) == icons) icons.put(size, Optional.of(createIcon(snapshot, biome, size)));
@@ -105,15 +114,7 @@ public class BiomeIconRenderer
         icons.get(size).ifPresent(icon ->
         {
             blit(graphics, icon, x - MARGIN, y - MARGIN);
-            if (!MISSING.contains(key)) return;
-            // Draw a question mark over the middle, with each of its pixels being the same size on the screen
-            float pixelSize = (float) ICON_SIZE / size;
-            float scale = Math.max(1, Math.round(QUESTION_MARK_SCALE / pixelSize)) * pixelSize;
-            graphics.pose().pushPose();
-            graphics.pose().translate(x + 8 - Math.round(2.5f * scale / pixelSize) * pixelSize, y + 8 - Math.round(3.5f * scale / pixelSize) * pixelSize, 0);
-            graphics.pose().scale(scale, scale, 1);
-            graphics.drawString(Minecraft.getInstance().font, "?", 0, 0, 0xFFFFFF, true);
-            graphics.pose().popPose();
+            if (MISSING.contains(key)) ConfigElementRenderer.renderQuestionMark(graphics, x, y);
         });
     }
 

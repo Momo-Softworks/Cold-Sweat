@@ -1,6 +1,5 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.client.gui.config.ConfigPanel;
@@ -11,6 +10,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement.StateRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.WorldTempRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
@@ -18,7 +18,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -52,9 +51,7 @@ public class BlockTempEditorPage extends AbstractConfigEditorPage<BlockTempData,
 
     public BlockTempEditorPage(AbstractConfigListPage<BlockTempData, Block> parentPage, @Nullable ConfigEntry<BlockTempData> entry, @Nullable BlockTempData data)
     {
-        super(parentPage, Component.translatable("cold_sweat.config.block_temp.title"), entry,
-              data == null ? new NegatableList<>() : data.block().merge(BlockRequirement::blocks),
-              data == null || data.block().exclusions().isEmpty() && data.block().requirements().size() <= 1);
+        super(parentPage, Component.translatable("cold_sweat.config.block_temp.title"), entry, data == null || data.block().exclusions().isEmpty() && data.block().requirements().size() <= 1);
         this.original = data == null ? DEFAULT : data;
         this.temperature = original.temperature();
         this.units = original.units();
@@ -221,7 +218,7 @@ public class BlockTempEditorPage extends AbstractConfigEditorPage<BlockTempData,
             Map<String, Object> properties = new HashMap<>();
             states.forEach(input -> properties.putAll(this.parseState(input)));
             StateRequirement state = new StateRequirement(properties);
-            NegatableList<Either<TagKey<Block>, Block>> targets = this.getTargets();
+            RegistryList<Block> targets = this.getIds();
             block = targets.isEmpty() ? new NegatableList<>()
                   : new NegatableList<>(new BlockRequirement(targets, state, requirement.nbt(), requirement.sturdyFaces(), requirement.replaceable()));
         }
