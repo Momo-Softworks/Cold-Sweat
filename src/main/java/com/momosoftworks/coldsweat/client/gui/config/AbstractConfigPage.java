@@ -81,6 +81,7 @@ public abstract class AbstractConfigPage extends Screen
     private final List<IRenderable> renderables = new ArrayList<>();
     @Nullable
     private Side draggedScrollbar = null;
+    private double scrollbarGrabOffset = 0;
     private int pageButtonRight = 0;
     private final List<ImageButton> pageButtons = new ArrayList<>();
     protected Button bottomButton;
@@ -822,7 +823,7 @@ public abstract class AbstractConfigPage extends Screen
         {
             int barX = this.getScrollbarX(side);
             int barHeight = this.getScrollbarHeight(side);
-            int barY = viewTop + (viewHeight - barHeight) * this.scroll.get(side) / this.getMaxScroll(side);
+            int barY = (int) this.getScrollbarY(side);
             boolean highlighted = this.draggedScrollbar == side || this.draggedScrollbar == null && ConfigScrollbar.isMouseOverHandle(mouseX, mouseY, barX, barY, barHeight);
             ConfigScrollbar.render(graphics, barX, viewTop, viewHeight, barY, barHeight, highlighted);
         }
@@ -830,6 +831,12 @@ public abstract class AbstractConfigPage extends Screen
 
     private int getScrollbarX(Side side)
     {   return Math.min(this.getColumnX(side) + this.getColumnWidth() + 6, this.width - ConfigScrollbar.WIDTH - 1);
+    }
+
+    private double getScrollbarY(Side side)
+    {
+        int trackHeight = this.getViewBottom() - this.getViewTop() - this.getScrollbarHeight(side);
+        return this.getViewTop() + (double) trackHeight * this.scroll.get(side) / this.getMaxScroll(side);
     }
 
     private int getScrollbarHeight(Side side)
@@ -879,6 +886,7 @@ public abstract class AbstractConfigPage extends Screen
                 int barX = this.getScrollbarX(side);
                 if (button == 0 && this.getMaxScroll(side) > 0 && mouseX >= barX - 1 && mouseX < barX + ConfigScrollbar.WIDTH + 1)
                 {   this.draggedScrollbar = side;
+                    this.scrollbarGrabOffset = ConfigScrollbar.getGrabOffset(mouseY, this.getScrollbarY(side), this.getScrollbarHeight(side));
                     this.dragScrollbar(mouseY);
                     return true;
                 }
@@ -922,9 +930,8 @@ public abstract class AbstractConfigPage extends Screen
 
     private void dragScrollbar(double mouseY)
     {
-        int barHeight = this.getScrollbarHeight(this.draggedScrollbar);
-        int trackTop = this.getViewTop() + barHeight / 2;
-        this.setScroll(this.draggedScrollbar, (int) CSMath.blend(0, this.getMaxScroll(this.draggedScrollbar), mouseY, trackTop, this.getViewBottom() - barHeight / 2.0));
+        int maxBarY = this.getViewBottom() - this.getScrollbarHeight(this.draggedScrollbar);
+        this.setScroll(this.draggedScrollbar, (int) Math.round(CSMath.blend(0, this.getMaxScroll(this.draggedScrollbar), mouseY - scrollbarGrabOffset, this.getViewTop(), maxBarY)));
     }
 
     @Override
