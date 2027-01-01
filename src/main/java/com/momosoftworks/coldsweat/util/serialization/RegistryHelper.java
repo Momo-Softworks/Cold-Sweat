@@ -117,7 +117,7 @@ public class RegistryHelper
     }
 
     public static <T> List<Holder<T>> getHolders(ResourceKey<Registry<T>> registry, NegatableList<Either<TagKey<T>, OptionalHolder<T>>> elements, @Nullable RegistryAccess registryAccess)
-    {   return mapVanillaRegistryTagList(registry, elements, registryAccess).stream().map(OptionalHolder::get).toList();
+    {   return mapVanillaRegistryTagList(registry, elements, registryAccess).stream().flatMap(holder -> holder.value().stream()).toList();
     }
 
     public static <T> Optional<T> getVanillaRegistryValue(ResourceKey<Registry<T>> registry, Identifier id)

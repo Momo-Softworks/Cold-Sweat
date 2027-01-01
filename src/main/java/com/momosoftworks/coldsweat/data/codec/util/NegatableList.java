@@ -204,6 +204,15 @@ public class NegatableList<T>
         return new NegatableList<>(requirements, exclusions, this.requireAll, this.excludeAll);
     }
 
+    /**
+     * Like {@link #map}, but leaves out empty results
+     */
+    public <N> NegatableList<N> filterMap(Function<T, Optional<N>> mapper)
+    {
+        return new NegatableList<>(this.requirements.stream().map(mapper).flatMap(Optional::stream).toList(),
+                                   this.exclusions.stream().map(mapper).flatMap(Optional::stream).toList(), this.requireAll, this.excludeAll);
+    }
+
     public <N> Optional<N> flatMap(Function<T, N> mapper, BinaryOperator<N> reducer, BiConsumer<N, N> remover)
     {
         // First map and reduce the requirements

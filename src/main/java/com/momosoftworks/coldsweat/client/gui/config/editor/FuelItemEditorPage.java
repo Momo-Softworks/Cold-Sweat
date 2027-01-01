@@ -1,16 +1,15 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.momosoftworks.coldsweat.client.gui.tooltip.ClientFuelTooltip;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,9 +27,7 @@ public class FuelItemEditorPage extends AbstractConfigEditorPage<FuelData, Item>
 
     public FuelItemEditorPage(AbstractConfigListPage<FuelData, Item> parentPage, @Nullable ConfigEntry<FuelData> entry, @Nullable FuelData data)
     {
-        super(parentPage, Component.translatable("cold_sweat.config.fuel.title"), entry,
-              data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
-              data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
+        super(parentPage, Component.translatable("cold_sweat.config.fuel.title"), entry, data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
         this.original = data == null ? DEFAULT : data;
         this.type = original.fuelType();
         this.fuel = original.fuel();
@@ -73,7 +70,7 @@ public class FuelItemEditorPage extends AbstractConfigEditorPage<FuelData, Item>
         if (this.hasSingleRequirement())
         {
             ItemRequirement requirement = item.first().orElse(ItemRequirement.NONE);
-            NegatableList<Either<TagKey<Item>, Item>> targets = this.getTargets();
+            RegistryList<Item> targets = this.getIds();
             item = targets.isEmpty() ? new NegatableList<>()
                  : new NegatableList<>(new ItemRequirement(targets, requirement.count(), requirement.durability(), requirement.enchantments(),
                                                            requirement.potion(), requirement.components(), requirement.predicate()));

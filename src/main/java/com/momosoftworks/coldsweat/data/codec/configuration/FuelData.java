@@ -8,6 +8,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemComponentsRequirem
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
@@ -49,7 +50,7 @@ public class FuelData extends ConfigData implements RequirementHolder
     public static Codec<FuelData> tomlCodec(FuelType fuelType)
     {
         return TomlCodec.create(instance -> instance.group(
-                TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+                TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> RegistryList.merge(data.item(), ItemRequirement::ids)),
                 TomlCodec.element(ValueGetter.codec(Codec.INT, 0), "amount").forGetter(FuelData::fuel),
                 TomlCodec.optionalElement(ItemComponentsRequirement.TOML_CODEC, "nbt", ItemComponentsRequirement.NONE).forGetter(data -> data.item().first().map(ItemRequirement::components).orElse(ItemComponentsRequirement.NONE))
         ).apply(instance, (items, fuel, nbt) -> new FuelData(new NegatableList<>(new ItemRequirement(items, nbt)), fuelType, fuel)));
