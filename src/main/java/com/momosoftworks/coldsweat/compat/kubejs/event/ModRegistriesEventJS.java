@@ -18,15 +18,18 @@ import com.momosoftworks.coldsweat.data.codec.configuration.*;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.LocationRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import dev.latvian.mods.kubejs.event.KubeStartupEvent;
+import dev.latvian.mods.kubejs.level.CachedLevelBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -73,23 +76,35 @@ public class ModRegistriesEventJS implements KubeStartupEvent
      Block Temperature
      */
 
-    public void addBlockTemperature(ConfigIdJS id, Consumer<BlockTempBuilderJS> builder, BlockTempBuilderJS.Function function)
+    /**
+     * @param temperature The temperature in the builder's units, or 0 if it isn't fixed
+     */
+    private void addBlockTemperature(ConfigIdJS id, double temperature, Consumer<BlockTempBuilderJS> builder, BlockTempBuilderJS.Function function)
     {
         BlockTempBuilderJS blockTempJS = new BlockTempBuilderJS();
         builder.accept(blockTempJS);
         BlockTemp blockTemp = blockTempJS.build(function);
         if (blockTemp.getAffectedBlocks().isEmpty()) return;
 
-        BlockTempData blockTempData = new BlockTempData(blockTemp, blockTempJS.blocks);
+        NegatableList<LocationRequirement> location = new NegatableList<>();
+        if (blockTempJS.predicate != null)
+        {   location.add(new LocationRequirement(block -> blockTempJS.predicate.test(new CachedLevelBlock((Level) block.getLevel(), block.getPos()))), false);
+        }
+        BlockTempData blockTempData = new BlockTempData(blockTemp, blockTempJS.blocks, location,
+                                                        Temperature.convert(temperature, blockTempJS.units, Temperature.Units.MC, false));
         blockTempData.setConfigType(ConfigData.Type.KUBEJS);
         this.addEntry(ModRegistries.BLOCK_TEMP_DATA, id, blockTempData);
         ColdSweat.LOGGER.info("Registered KubeJS block temperature for blocks: {}", blockTemp.getAffectedBlocks());
     }
 
+    public void addBlockTemperature(ConfigIdJS id, Consumer<BlockTempBuilderJS> builder, BlockTempBuilderJS.Function function)
+    {   addBlockTemperature(id, 0, builder, function);
+    }
+
     public void addBlockTemperature(ConfigIdJS id, Double temperature, String units, Consumer<BlockTempBuilderJS> builder)
     {
         builder = ((Consumer<BlockTempBuilderJS>) blockTemp -> blockTemp.units(Temperature.Units.fromID(units))).andThen(builder);
-        addBlockTemperature(id, builder, (level, entity, state, pos, distance) -> temperature);
+        addBlockTemperature(id, temperature, builder, (level, entity, state, pos, distance) -> temperature);
     }
 
     /**
