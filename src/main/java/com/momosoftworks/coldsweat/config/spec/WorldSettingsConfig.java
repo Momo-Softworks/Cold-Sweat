@@ -3,6 +3,7 @@ package com.momosoftworks.coldsweat.config.spec;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.compat.CompatManager;
 import com.momosoftworks.coldsweat.util.serialization.ListBuilder;
+import net.minecraft.item.DyeColor;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -252,14 +253,11 @@ public class WorldSettingsConfig
                             () -> Arrays.asList("biomesoplenty:fir_clearing", 56, 68, "F"),
                             () -> Arrays.asList("biomesoplenty:marsh", 76, 87, "F", 78),
                             () -> Arrays.asList("biomesoplenty:grassland_clover_patch", 56, 78, "F", 74),
-                            () -> Arrays.asList("biomesoplenty:grassland", 56, 78, "F"),
                             () -> Arrays.asList("biomesoplenty:wetland", 63, 74, "F"),
                             () -> Arrays.asList("biomesoplenty:ominous_woods", 65, 72, "F"),
                             () -> Arrays.asList("biomesoplenty:coniferous_forest", 44, 58, "F"),
                             () -> Arrays.asList("biomesoplenty:seasonal_forest", 52, 64, "F"),
                             () -> Arrays.asList("biomesoplenty:woodland", 67, 80, "F"),
-                            () -> Arrays.asList("biomesoplenty:mediterranean_forest", 64, 78, "F"),
-                            () -> Arrays.asList("biomesoplenty:dune_beach", 67, 78, "F"),
                             () -> Arrays.asList("biomesoplenty:rainforest_cliffs", 73, 86, "F"),
                             () -> Arrays.asList("biomesoplenty:fungal_jungle", 73, 86, "F"),
                             () -> Arrays.asList("biomesoplenty:highland", 57, 70, "F"),
@@ -308,7 +306,6 @@ public class WorldSettingsConfig
                             () -> Arrays.asList("atmospheric:rainforest", 68, 90, "F"),
                             () -> Arrays.asList("atmospheric:rainforest_mountains", 68, 90, "F"),
                             () -> Arrays.asList("atmospheric:rainforest_plateau", 68, 90, "F"),
-                            () -> Arrays.asList("atmospheric:rainforest_mountains", 68, 90, "F"),
                             () -> Arrays.asList("atmospheric:rainforest_basin", 68, 90, "F"),
                             () -> Arrays.asList("atmospheric:sparse_rainforest_plateau", 62, 83, "F"),
                             () -> Arrays.asList("atmospheric:sparse_rainforest_basin", 62, 83, "F"))
@@ -450,8 +447,8 @@ public class WorldSettingsConfig
                          " List of blocks that will allow the player to sleep on them, regardless of the \"Prevent Sleep When in Danger\" setting",
                          " Use this list if the player is not getting the temperature effect from sleeping on particular blocks")
                 .defineListAllowEmpty(Arrays.asList("Sleep Check Override Blocks"), () -> ListBuilder.<String>begin()
-                        .addIf(CompatManager.modLoaded("comforts"),
-                                () -> "#comforts:sleeping_bags")
+                        .addAllIf(CompatManager.modLoaded("comforts"),
+                                   Arrays.stream(DyeColor.values()).map(color -> "comforts:sleeping_bag_" + color.getName()).collect(Collectors.toList()))
                         .build(),
                 it -> it instanceof String);
 

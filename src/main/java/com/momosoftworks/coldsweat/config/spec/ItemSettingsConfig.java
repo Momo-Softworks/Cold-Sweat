@@ -227,15 +227,6 @@ public class ItemSettingsConfig
                                 Arrays.asList("cold_sweat:chameleon_chestplate", "adaptive", 1, 7),
                                 Arrays.asList("cold_sweat:chameleon_leggings",   "adaptive", 1, 6),
                                 Arrays.asList("cold_sweat:chameleon_boots",      "adaptive", 1, 5))
-                            .addIf(CompatManager.isToughAsNailsLoaded(),
-                                () -> Arrays.asList("toughasnails:leaf_helmet",      "heat", 0.5,  5),
-                                () -> Arrays.asList("toughasnails:leaf_chestplate",  "heat", 0.5,  7),
-                                () -> Arrays.asList("toughasnails:leaf_leggings",    "heat", 0.5,  6),
-                                () -> Arrays.asList("toughasnails:leaf_boots",       "heat", 0.5,  5),
-                                () -> Arrays.asList("toughasnails:wool_helmet",      "cold", 0.75, 5),
-                                () -> Arrays.asList("toughasnails:wool_chestplate",  "cold", 0.75, 7),
-                                () -> Arrays.asList("toughasnails:wool_leggings",    "cold", 0.75, 6),
-                                () -> Arrays.asList("toughasnails:wool_boots",       "cold", 0.75, 5))
                             .build(),
                         it -> it instanceof List<?>);
 

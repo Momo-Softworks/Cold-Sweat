@@ -169,8 +169,7 @@ public class EntitySettingsConfig
                                 () -> Arrays.asList("biomesoplenty:rainforest_cliffs", 15),
                                 () -> Arrays.asList("biomesoplenty:rainforest_floodplain", 7),
                                 () -> Arrays.asList("biomesoplenty:fungal_jungle", 10),
-                                () -> Arrays.asList("biomesoplenty:tropics", 8),
-                                () -> Arrays.asList("biomesoplenty:outback", 2))
+                                () -> Arrays.asList("biomesoplenty:tropics", 8))
                             .addIf(CompatManager.isBiomesYoullGoLoaded(),
                                 () -> Arrays.asList("byg:tropical_rainforest", 60),
                                 () -> Arrays.asList("byg:jacaranda_forest", 3),
@@ -209,7 +208,6 @@ public class EntitySettingsConfig
                                 Arrays.asList("minecraft:taiga_mountains", 10),
                                 Arrays.asList("minecraft:gravelly_mountains", 8))
                             .addIf(CompatManager.isBiomesOPlentyLoaded(),
-                                () -> Arrays.asList("biomesoplenty:boreal_forest", 5),
                                 () -> Arrays.asList("biomesoplenty:snowy_coniferous_forest", 5),
                                 () -> Arrays.asList("biomesoplenty:jade_cliffs", 4))
                             .addIf(CompatManager.isBiomesYoullGoLoaded(),
