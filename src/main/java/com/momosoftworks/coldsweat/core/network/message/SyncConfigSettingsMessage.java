@@ -129,6 +129,7 @@ public class SyncConfigSettingsMessage implements CustomPacketPayload
                     if (SyncType.ONE_WAY.canReceive())
                     {   ConfigLoadingHandler.decodeEntries(NbtIo.readCompressed(new ByteArrayInputStream(message.entries), NbtAccounter.unlimitedHeap()), registryAccess);
                     }
+                    ClientOnlyHelper.onSettingsReceived();
                 }
                 catch (Exception e)
                 {   ColdSweat.LOGGER.error("Failed to decode config settings from server: ", e);
