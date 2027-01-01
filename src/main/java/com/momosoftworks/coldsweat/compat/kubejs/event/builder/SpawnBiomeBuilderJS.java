@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.data.codec.configuration.SpawnBiomeData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
@@ -12,20 +13,19 @@ import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.entity.EntityClassification;
 import net.minecraft.entity.EntityType;
+import net.minecraft.tags.ITag;
 import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.world.biome.Biome;
 
-import java.util.HashSet;
-import java.util.Set;
 import java.util.function.Predicate;
 
 public class SpawnBiomeBuilderJS
 {
-    public final Set<OptionalHolder<Biome>> biomes = new HashSet<>();
+    public final NegatableList<OptionalHolder<Biome>> biomes = new NegatableList<>();
     public EntityClassification category = EntityClassification.CREATURE;
     public int weight;
-    public final Set<EntityType<?>> entities = new HashSet<>();
+    public final NegatableList<Either<ITag<EntityType<?>>, EntityType<?>>> entities = new NegatableList<>();
     public IntegerBounds count = new IntegerBounds(1, 1);
     public NegatableList<LocationRequirement> locationPredicate = new NegatableList<>();
 
@@ -40,7 +40,7 @@ public class SpawnBiomeBuilderJS
             return this;
         }
         NegatableList<Biome> biomesList = ConfigHelper.parseRegistryItems(Registry.BIOME_REGISTRY, registryAccess, biomes);
-        this.biomes.addAll(RegistryHelper.getHolders(Registry.BIOME_REGISTRY, biomesList).flatList());
+        RegistryHelper.getHolders(Registry.BIOME_REGISTRY, biomesList).forEach(biome -> this.biomes.add(biome, false), biome -> this.biomes.add(biome, true));
         return this;
     }
 
@@ -65,7 +65,7 @@ public class SpawnBiomeBuilderJS
 
     public SpawnBiomeBuilderJS entities(String... entities)
     {
-        this.entities.addAll(RegistryHelper.mapTaggableList(ConfigHelper.getEntityTypes(entities)));
+        ConfigHelper.getEntityTypes(entities).forEach(entity -> this.entities.add(entity, false), entity -> this.entities.add(entity, true));
         return this;
     }
 
@@ -83,7 +83,7 @@ public class SpawnBiomeBuilderJS
 
     public SpawnBiomeData build()
     {
-        SpawnBiomeData data = new SpawnBiomeData(biomes, category, weight, entities, count, locationPredicate);
+        SpawnBiomeData data = new SpawnBiomeData(biomes, entities, category, weight, count, locationPredicate);
         data.setConfigType(ConfigData.Type.KUBEJS);
         return data;
     }

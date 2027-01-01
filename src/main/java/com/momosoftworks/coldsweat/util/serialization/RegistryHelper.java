@@ -1,10 +1,12 @@
 package com.momosoftworks.coldsweat.util.serialization;
 
 import com.mojang.datafixers.util.Either;
+import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.math.CSMath;
+import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ITag;
 import net.minecraft.util.RegistryKey;
@@ -22,6 +24,7 @@ import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class RegistryHelper
 {
@@ -100,13 +103,17 @@ public class RegistryHelper
     }
 
     /**
-     * @return The items that the requirements could apply to. Exclusions are ignored if they have other conditions
+     * @return The items that the requirements could apply to. Excluded requirements are ignored, as they can have other conditions
      */
     public static List<Item> getItems(NegatableList<ItemRequirement> requirements)
-    {   return mapTaggableList(requirements.flatten(ItemRequirement::items));
+    {   return requirements.requirements().stream().flatMap(requirement -> mapTaggableList(requirement.items()).stream()).collect(Collectors.toList());
+    }
+
+    public static List<Block> getBlocks(NegatableList<BlockRequirement> requirements)
+    {   return requirements.requirements().stream().flatMap(requirement -> mapTaggableList(requirement.blocks()).stream()).collect(Collectors.toList());
     }
 
     public static List<EntityType<?>> getEntities(NegatableList<EntityRequirement> requirements)
-    {   return mapTaggableList(requirements.flatten(EntityRequirement::entities));
+    {   return requirements.requirements().stream().<EntityType<?>>flatMap(requirement -> mapTaggableList(requirement.entities()).stream()).collect(Collectors.toList());
     }
 }

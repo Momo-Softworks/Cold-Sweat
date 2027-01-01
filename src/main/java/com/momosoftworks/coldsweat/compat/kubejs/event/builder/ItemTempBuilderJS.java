@@ -13,17 +13,18 @@ import com.momosoftworks.coldsweat.data.codec.configuration.ItemTempData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ai.attributes.Attribute;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tags.ITag;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -49,12 +50,12 @@ public class ItemTempBuilderJS
 
     public ItemTempBuilderJS items(String... items)
     {
-        List<Item> itemList = RegistryHelper.mapTaggableList(ConfigHelper.getItems(items));
+        NegatableList<Either<ITag<Item>, Item>> itemList = ConfigHelper.getItems(items);
         if (itemList.isEmpty() && items.length != 0)
         {   this.itemPredicate.add(ItemRequirement.NONE, true);
         }
         else
-        {   this.itemPredicate.add(new ItemRequirement(itemList, null), false);
+        {   this.itemPredicate.add(new ItemRequirement(itemList, NbtRequirement.NONE), false);
         }
         return this;
     }

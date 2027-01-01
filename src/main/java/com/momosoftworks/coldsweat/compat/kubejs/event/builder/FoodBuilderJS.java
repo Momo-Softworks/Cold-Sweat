@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
@@ -7,14 +8,15 @@ import com.momosoftworks.coldsweat.data.codec.configuration.FoodData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.tags.ITag;
 import net.minecraft.util.ResourceLocation;
 
 import java.util.ArrayList;
@@ -37,12 +39,12 @@ public class FoodBuilderJS
 
     public FoodBuilderJS items(String... items)
     {
-        List<Item> itemList = RegistryHelper.mapTaggableList(ConfigHelper.getItems(items));
+        NegatableList<Either<ITag<Item>, Item>> itemList = ConfigHelper.getItems(items);
         if (itemList.isEmpty() && items.length != 0)
         {   this.itemPredicate.add(ItemRequirement.NONE, true);
         }
         else
-        {   this.itemPredicate.add(new ItemRequirement(itemList, null), false);
+        {   this.itemPredicate.add(new ItemRequirement(itemList, NbtRequirement.NONE), false);
         }
         return this;
     }

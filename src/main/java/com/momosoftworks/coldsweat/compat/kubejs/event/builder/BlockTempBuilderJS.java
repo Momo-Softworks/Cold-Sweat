@@ -1,11 +1,13 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.SimpleBlockTemp;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
+import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import dev.latvian.kubejs.world.BlockContainerJS;
@@ -13,6 +15,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.state.Property;
+import net.minecraft.tags.ITag;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -21,7 +24,7 @@ import java.util.function.Predicate;
 
 public class BlockTempBuilderJS
 {
-    public final Set<Block> blocks = new HashSet<>();
+    public final NegatableList<Either<ITag<Block>, Block>> blocks = new NegatableList<>();
     public double maxEffect = Double.POSITIVE_INFINITY;
     public double maxTemperature = Double.POSITIVE_INFINITY;
     public double minTemperature = Double.NEGATIVE_INFINITY;
@@ -37,7 +40,7 @@ public class BlockTempBuilderJS
 
     public BlockTempBuilderJS blocks(String... blocks)
     {
-        this.blocks.addAll(RegistryHelper.mapTaggableList(ConfigHelper.getBlocks(blocks)));
+        ConfigHelper.getBlocks(blocks).forEach(block -> this.blocks.add(block, false), block -> this.blocks.add(block, true));
         return this;
     }
 
@@ -79,7 +82,7 @@ public class BlockTempBuilderJS
 
     public BlockTempBuilderJS state(String name, Object value)
     {
-        Optional<Block> block = this.blocks.stream().findFirst();
+        Optional<Block> block = RegistryHelper.mapTaggableList(this.blocks).stream().findFirst();
         if (!block.isPresent())
         {   ColdSweat.LOGGER.error("No blocks have been added to this KubeJS block temp yet. Cannot add state check {{} = {}}", name, value);
             return this;
@@ -119,7 +122,7 @@ public class BlockTempBuilderJS
     {
         BlockRequirement.StateRequirement stateRequirement = new BlockRequirement.StateRequirement(state);
         return new SimpleBlockTemp(-maxEffect, maxEffect, minTemperature, maxTemperature, range, fade,
-                                   logarithmic, blocks.toArray(new Block[0]))
+                                   logarithmic, RegistryHelper.mapTaggableList(blocks).toArray(new Block[0]))
         {
             @Override
             public double getTemperature(World level, LivingEntity entity, BlockState state, BlockPos pos, double distance)

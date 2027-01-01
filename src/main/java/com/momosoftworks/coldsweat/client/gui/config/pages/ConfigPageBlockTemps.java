@@ -71,7 +71,7 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
     {
         List<EntryOverride<BlockTempData, Block>> overrides = new ArrayList<>();
         Map<Block, List<BlockState>> states = new LinkedHashMap<>();
-        for (Block block : RegistryHelper.mapTaggableList(loaded.block().flatten(BlockRequirement::blocks)))
+        for (Block block : RegistryHelper.getBlocks(loaded.block()))
         {   states.computeIfAbsent(block, b -> b.getStateDefinition().getPossibleStates().stream().filter(state -> matchesState(loaded, state)).collect(Collectors.toList()));
         }
         for (BlockTempData other : this.getRegistry().getLoaded(null))

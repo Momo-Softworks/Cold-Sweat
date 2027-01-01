@@ -10,7 +10,6 @@ import com.momosoftworks.coldsweat.compat.jei.category.SewingCategory;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
-import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.util.registries.ModItems;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import mezz.jei.api.IModPlugin;
@@ -100,7 +99,7 @@ public class JeiPlugin implements IModPlugin
         }
 
         public FuelRecipe(FuelData fuelData)
-        {   this(RegistryHelper.mapTaggableList(fuelData.item().flatten(ItemRequirement::items)).stream().map(Item::getDefaultInstance).collect(Collectors.toList()), fuelData);
+        {   this(RegistryHelper.getItems(fuelData.item()).stream().map(Item::getDefaultInstance).collect(Collectors.toList()), fuelData);
         }
 
         public List<ItemStack> inputs() { return inputs; }
