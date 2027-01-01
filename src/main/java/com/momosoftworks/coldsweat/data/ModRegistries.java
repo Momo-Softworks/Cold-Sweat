@@ -47,6 +47,7 @@ public class ModRegistries
                                     new TomlSource<>("icebox", ItemSettingsConfig.ICEBOX_FUELS, FuelData.tomlCodec(FuelData.FuelType.ICEBOX), data -> data.fuelType() == FuelData.FuelType.ICEBOX),
                                     new TomlSource<>("hearth", ItemSettingsConfig.HEARTH_FUELS, FuelData.tomlCodec(FuelData.FuelType.HEARTH), data -> data.fuelType() == FuelData.FuelType.HEARTH),
                                     new TomlSource<>("soul_lamp", ItemSettingsConfig.SOULSPRING_LAMP_FUELS, FuelData.tomlCodec(FuelData.FuelType.SOUL_LAMP), data -> data.fuelType() == FuelData.FuelType.SOUL_LAMP)))
+            .withElements(Registry.ITEM_REGISTRY, data -> data.item().merge(ItemRequirement::items))
             .synced();
     public static final RegistryHolder<FoodData> FOOD_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/food"), FoodData.CODEC, FoodData.class)
             .withToml(() -> List.of(new TomlSource<>("food", ItemSettingsConfig.FOOD_TEMPERATURES, FoodData.TOML_CODEC)))
