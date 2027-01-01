@@ -168,17 +168,7 @@ public class EntitySettingsConfig
                                 () -> List.of("biomesoplenty:rainforest", 20),
                                 () -> List.of("biomesoplenty:rocky_rainforest", 15),
                                 () -> List.of("biomesoplenty:fungal_jungle", 10),
-                                () -> List.of("biomesoplenty:tropics", 8),
-                                () -> List.of("biomesoplenty:outback", 2))
-                            .addIf(CompatManager.isBiomesYoullGoLoaded(),
-                                () -> List.of("byg:tropical_rainforest", 60),
-                                () -> List.of("byg:jacaranda_forest", 3),
-                                () -> List.of("byg:guiana_shield", 3),
-                                () -> List.of("byg:crag_gardens", 4),
-                                () -> List.of("byg:atacama_desert", 1),
-                                () -> List.of("byg:cypress_swamplands", 3),
-                                () -> List.of("byg:mojave_desert", 1),
-                                () -> List.of("byg:windswept_desert", 2))
+                                () -> List.of("biomesoplenty:tropics", 8))
                             .addIf(CompatManager.isBiomesWeveGoneLoaded(),
                                 () -> List.of("biomeswevegone:atacama_outback", 2),
                                 () -> List.of("biomeswevegone:lush_stacks", 8),
@@ -191,7 +181,6 @@ public class EntitySettingsConfig
                                 () -> List.of("biomeswevegone:red_rock_valley", 1),
                                 () -> List.of("biomeswevegone:ironwood_gour", 1),
                                 () -> List.of("biomeswevegone:rugged_badlands", 1),
-                                () -> List.of("biomeswevegone:sierra_badlands", 2),
                                 () -> List.of("biomeswevegone:sierra_badlands", 2))
                             .addIf(CompatManager.isAtmosphericLoaded(),
                                 () -> List.of("atmospheric:dunes", 0.75),
@@ -234,16 +223,8 @@ public class EntitySettingsConfig
                                 List.of("minecraft:grove", 5),
                                 List.of("minecraft:stony_peaks", 8))
                             .addIf(CompatManager.isBiomesOPlentyLoaded(),
-                                () -> List.of("biomesoplenty:boreal_forest", 5),
                                 () -> List.of("biomesoplenty:jade_cliffs", 4),
                                 () -> List.of("biomesoplenty:crag", 3))
-                            .addIf(CompatManager.isBiomesYoullGoLoaded(),
-                                () -> List.of("byg:canadian_shield", 3),
-                                () -> List.of("byg:guiana_shield", 3),
-                                () -> List.of("byg:fragment_forest", 128),
-                                () -> List.of("byg:howling_peaks", 6),
-                                () -> List.of("byg:shattered_glacier", 6),
-                                () -> List.of("byg:dacite_ridges", 5))
                             .addIf(CompatManager.isBiomesWeveGoneLoaded(),
                                 () -> List.of("biomeswevegone:howling_peaks", 6),
                                 () -> List.of("biomeswevegone:canadian_shield", 3),
@@ -251,7 +232,7 @@ public class EntitySettingsConfig
                                 () -> List.of("biomeswevegone:dacite_ridges", 5),
                                 () -> List.of("biomeswevegone:zelkova_forest", 3),
                                 () -> List.of("biomeswevegone:frosted_coniferous_forest", 3),
-                                () -> List.of("biomeswevegone:skyrise_vale", 5),
+                                () -> List.of("biomeswevegone:skyris_vale", 5),
                                 () -> List.of("biomeswevegone:coconino_meadow", 3))
                             .addIf(CompatManager.isTerralithLoaded(),
                                 () -> List.of("terralith:blooming_plateau", 5),
