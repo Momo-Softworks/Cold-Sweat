@@ -445,10 +445,13 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
     }
 
     /**
+     * @param editResponse Whether this is the response to an edit
      * @param error The reason that an edit failed, if it did
      */
-    public void onEntriesReceived(@Nullable String error)
+    public void onEntriesReceived(boolean editResponse, @Nullable String error)
     {
+        // Settings are synced before the edit is applied, so the entries are outdated until the response
+        if (waiting && !editResponse) return;
         this.waiting = false;
         this.error = error;
         if (this.minecraft.player != null) this.updateRows();
