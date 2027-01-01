@@ -262,6 +262,7 @@ public class WorldSettingsConfig
                             () -> List.of("biomesoplenty:maple_woods", 58, 68, "F"),
                             () -> List.of("biomesoplenty:mystic_grove", 65, 72, "F"),
                             () -> List.of("biomesoplenty:orchard", 58, 78, "F"),
+                            () -> List.of("biomesoplenty:seasonal_orchard", 56, 74, "F"),
                             () -> List.of("biomesoplenty:prairie", 66, 82, "F"),
                             () -> List.of("biomesoplenty:origin_valley", 65, 80, "F"),
                             () -> List.of("biomesoplenty:snowy_coniferous_forest", 28, 48, "F"),
@@ -299,9 +300,21 @@ public class WorldSettingsConfig
                             () -> List.of("atmospheric:rainforest", 68, 90, "F"),
                             () -> List.of("atmospheric:rainforest_basin", 68, 90, "F"),
                             () -> List.of("atmospheric:sparse_rainforest", 62, 83, "F"),
-                            () -> List.of("atmospheric:sparse_rainforest_basin", 62, 83, "F"))
+                            () -> List.of("atmospheric:sparse_rainforest_basin", 62, 83, "F"),
+                            () -> List.of("atmospheric:aspen_parkland", 70, 95, "F"),
+                            () -> List.of("atmospheric:grimwoods", 38, 62, "F"),
+                            () -> List.of("atmospheric:kousa_jungle", 12, 34, "F"),
+                            () -> List.of("atmospheric:laurel_forest", 60, 82, "F"),
+                            () -> List.of("atmospheric:scrubland", 72, 100, "F"),
+                            () -> List.of("atmospheric:snowy_scrubland", 18, 45, "F"),
+                            () -> List.of("atmospheric:spiny_thicket", 78, 100, "F"))
                     .addIf(CompatManager.isEnvironmentalLoaded(),
-                            () -> List.of("environmental:marsh", 60, 80, "F", 78))
+                            () -> List.of("environmental:marsh", 60, 80, "F", 78),
+                            () -> List.of("environmental:pine_barrens", 40, 63, "F"),
+                            () -> List.of("environmental:old_growth_pine_barrens", 40, 63, "F"),
+                            () -> List.of("environmental:pine_slopes", 36, 62, "F"),
+                            () -> List.of("environmental:snowy_pine_barrens", 12, 36, "F"),
+                            () -> List.of("environmental:snowy_old_growth_pine_barrens", 12, 36, "F"))
                     .addIf(CompatManager.isTerralithLoaded(),
                             () -> List.of("terralith:moonlight_valley", 57, 76, "F"),
                             () -> List.of("terralith:rocky_mountains", 45, 73, "F"),
@@ -336,7 +349,8 @@ public class WorldSettingsConfig
                             () -> List.of("terralith:shield", 48, 68, "F"),
                             () -> List.of("terralith:shield_clearing", 28, 80, "F"),
                             () -> List.of("terralith:steppe", 44, 78, "F"),
-                            () -> List.of("terralith:warped_mesa", 66, 84, "F", -5))
+                            () -> List.of("terralith:warped_mesa", 66, 84, "F", -5),
+                            () -> List.of("terralith:lush_desert", 70, 105, "F"))
                     .addIf(CompatManager.isWythersLoaded(),
                             () -> List.of("wythers:ancient_copper_beech_forest", 12, 16, "C"),
                             () -> List.of("wythers:ancient_emerald_beech_forest", 12, 15, "C"),
@@ -387,6 +401,7 @@ public class WorldSettingsConfig
                             () -> List.of("wythers:crimson_tundra", 12, 15, "C"),
                             () -> List.of("wythers:danakil_desert", 30, 40, "C"),
                             () -> List.of("wythers:deep_dark_forest", 5, 6, "C"),
+                            () -> List.of("wythers:deep_dark_incursion", 17, 17, "C"),
                             () -> List.of("wythers:deep_desert", 30, 40, "C"),
                             () -> List.of("wythers:deep_desert_river", 25, 30, "C"),
                             () -> List.of("wythers:deep_icy_ocean", -20, 0, "C"),
@@ -537,7 +552,6 @@ public class WorldSettingsConfig
                             () -> List.of("regions_unexplored:bayou", 67, 78, "F"),
                             () -> List.of("regions_unexplored:bioshroom_caves", 80, 80, "F"),
                             () -> List.of("regions_unexplored:blackstone_basin", 85, 85, "F"),
-                            () -> List.of("regions_unexplored:blackwood_taiga", 48, 68, "F"),
                             () -> List.of("regions_unexplored:blackwood_taiga", 48, 68, "F"),
                             () -> List.of("regions_unexplored:boreal_taiga", 48, 68, "F"),
                             () -> List.of("regions_unexplored:chalk_cliffs", 60, 88, "F"),
