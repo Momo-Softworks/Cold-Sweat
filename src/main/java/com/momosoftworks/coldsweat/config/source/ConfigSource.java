@@ -17,6 +17,8 @@ import java.util.Optional;
  */
 public interface ConfigSource<T extends ConfigData>
 {
+    ConfigData.Source type();
+
     List<Holder<T>> read(RegistryHolder<T> registry, @Nullable RegistryAccess registryAccess);
 
     /**
@@ -26,8 +28,9 @@ public interface ConfigSource<T extends ConfigData>
 
     /**
      * @param entry The entry from this source to replace, or null to create a new one
+     * @return The {@link ConfigData#sourceId() ID} of the saved entry
      */
-    void save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, RegistryAccess registryAccess) throws IOException;
+    String save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, RegistryAccess registryAccess) throws IOException;
 
     void remove(ConfigEntry<T> entry, RegistryAccess registryAccess) throws IOException;
 }

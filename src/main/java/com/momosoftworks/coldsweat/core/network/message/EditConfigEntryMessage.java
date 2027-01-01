@@ -38,21 +38,25 @@ public class EditConfigEntryMessage implements CustomPacketPayload
     private final Action action;
     @Nullable
     private final EntryReference entry;
+    // The entry that comes after this one once it is moved
+    @Nullable
+    private final EntryReference next;
     @Nullable
     private final JsonObject data;
     private final boolean toml;
 
-    private EditConfigEntryMessage(Identifier registry, Action action, @Nullable EntryReference entry, @Nullable JsonObject data, boolean toml)
+    private EditConfigEntryMessage(Identifier registry, Action action, @Nullable EntryReference entry, @Nullable EntryReference next, @Nullable JsonObject data, boolean toml)
     {
         this.registry = registry;
         this.action = action;
         this.entry = entry;
+        this.next = next;
         this.data = data;
         this.toml = toml;
     }
 
     public EditConfigEntryMessage(Action action, ConfigEntry<?> entry)
-    {   this(entry.registry().id(), action, EntryReference.of(entry), null, false);
+    {   this(entry.registry().id(), action, EntryReference.of(entry), null, null, false);
     }
 
     /**
@@ -60,7 +64,18 @@ public class EditConfigEntryMessage implements CustomPacketPayload
      * @param toml Whether to save the entry as TOML instead of JSON
      */
     public static <T extends ConfigData> EditConfigEntryMessage save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, JsonObject data, boolean toml)
-    {   return new EditConfigEntryMessage(registry.id(), Action.SAVE, entry != null ? EntryReference.of(entry) : null, data, toml);
+    {   return new EditConfigEntryMessage(registry.id(), Action.SAVE, entry != null ? EntryReference.of(entry) : null, null, data, toml);
+    }
+
+    /**
+     * @param next The entry to place it before, or null to move it to the end
+     */
+    public static <T extends ConfigData> EditConfigEntryMessage move(ConfigEntry<T> entry, @Nullable ConfigEntry<T> next)
+    {   return new EditConfigEntryMessage(entry.registry().id(), Action.MOVE, EntryReference.of(entry), next != null ? EntryReference.of(next) : null, null, false);
+    }
+
+    public static EditConfigEntryMessage resetOrder(RegistryHolder<?> registry)
+    {   return new EditConfigEntryMessage(registry.id(), Action.RESET_ORDER, null, null, null, false);
     }
 
     public static void encode(EditConfigEntryMessage message, FriendlyByteBuf buffer)
@@ -68,6 +83,7 @@ public class EditConfigEntryMessage implements CustomPacketPayload
         buffer.writeIdentifier(message.registry);
         buffer.writeEnum(message.action);
         buffer.writeOptional(Optional.ofNullable(message.entry), (buf, entry) -> entry.write(buf));
+        buffer.writeOptional(Optional.ofNullable(message.next), (buf, entry) -> entry.write(buf));
         buffer.writeOptional(Optional.ofNullable(message.data), (buf, data) -> buf.writeUtf(data.toString(), MAX_LENGTH));
         buffer.writeBoolean(message.toml);
     }
@@ -75,6 +91,7 @@ public class EditConfigEntryMessage implements CustomPacketPayload
     public static EditConfigEntryMessage decode(FriendlyByteBuf buffer)
     {
         return new EditConfigEntryMessage(buffer.readIdentifier(), buffer.readEnum(Action.class), buffer.readOptional(buf -> EntryReference.read(buf)).orElse(null),
+                                          buffer.readOptional(buf -> EntryReference.read(buf)).orElse(null),
                                           buffer.readOptional(buf -> JsonParser.parseString(buf.readUtf(MAX_LENGTH)).getAsJsonObject()).orElse(null), buffer.readBoolean());
     }
 
@@ -98,12 +115,8 @@ public class EditConfigEntryMessage implements CustomPacketPayload
         RegistryAccess registryAccess = player.level().getServer().registryAccess();
         try
         {
-            ConfigEntry<T> current = null;
-            if (this.entry != null)
-            {   current = registry.entries().stream().filter(entry -> this.entry.equals(EntryReference.of(entry))).findFirst()
-                                              .orElseThrow(() -> new IllegalStateException("This entry was changed by someone else"));
-            }
-            else if (this.action != Action.SAVE) return;
+            ConfigEntry<T> current = this.entry != null ? this.entry.find(registry) : null;
+            if (current == null && this.action != Action.SAVE && this.action != Action.RESET_ORDER) return;
 
             boolean isDatapack = current != null && current.data().source() == Source.DATAPACK;
             boolean allowed = switch (this.action)
@@ -112,6 +125,7 @@ public class EditConfigEntryMessage implements CustomPacketPayload
                 case REMOVE -> current.canEdit();
                 case ENABLE -> isDatapack && current.state() == State.DISABLED;
                 case RESET -> isDatapack && current.state() == State.EDITED;
+                case MOVE, RESET_ORDER -> true;
             };
             if (!allowed)
             {   throw new IllegalStateException("This entry can't be edited");
@@ -127,8 +141,10 @@ public class EditConfigEntryMessage implements CustomPacketPayload
                 case REMOVE -> registry.remove(current, registryAccess);
                 case ENABLE -> registry.enable(current, registryAccess);
                 case RESET -> registry.reset(current, registryAccess);
+                case MOVE -> registry.move(current, this.next != null ? this.next.find(registry) : null, registryAccess);
+                case RESET_ORDER -> registry.resetOrder();
             }
-            ColdSweat.LOGGER.info("{} changed a {} config ({}, {})", player.getGameProfile().name(), registry.id(), this.action, current == null ? "new" : current.data().sourceId());
+            ColdSweat.LOGGER.info("{} changed a {} config ({}, {})", player.getGameProfile().name(), registry.id(), this.action, this.action == Action.RESET_ORDER ? "all" : current == null ? "new" : current.data().sourceId());
             // Sends the new entries to all players on the next tick
             ConfigLoadingHandler.loadConfigs(registryAccess);
             // Singleplayer servers don't tick while the config menu is open, so update the player's menu now
@@ -147,6 +163,11 @@ public class EditConfigEntryMessage implements CustomPacketPayload
     {
         static EntryReference of(ConfigEntry<?> entry)
         {   return new EntryReference(entry.data().sourceId(), entry.data().source(), entry.state(), entry.hash(RegistryHelper.getRegistryAccess()));
+        }
+
+        <T extends ConfigData> ConfigEntry<T> find(RegistryHolder<T> registry)
+        {   return registry.entries().stream().filter(entry -> this.equals(of(entry))).findFirst()
+                           .orElseThrow(() -> new IllegalStateException("This entry was changed by someone else"));
         }
 
         void write(FriendlyByteBuf buffer)
@@ -168,6 +189,9 @@ public class EditConfigEntryMessage implements CustomPacketPayload
         // Deletes user-defined entries, and disables datapack entries
         REMOVE,
         ENABLE,
-        RESET
+        RESET,
+        // Changes the entry's priority
+        MOVE,
+        RESET_ORDER
     }
 }
