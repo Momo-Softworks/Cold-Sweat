@@ -10,7 +10,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -24,7 +24,7 @@ public class InsulatingMountBuilderJS
     public NegatableList<EntityRequirement> riderPredicate = new NegatableList<>();
     public ValueGetter<Double> coldInsulation = ValueGetter.constant(0.0);
     public ValueGetter<Double> heatInsulation = ValueGetter.constant(0.0);
-    public Map<ResourceLocation, ValueGetter<Double>> modifierImmunities = new HashMap<>();
+    public Map<Identifier, ValueGetter<Double>> modifierImmunities = new HashMap<>();
 
     public InsulatingMountBuilderJS()
     {}
@@ -71,7 +71,7 @@ public class InsulatingMountBuilderJS
 
     protected InsulatingMountBuilderJS immuneToModifier(String modifierId, ValueGetter<Double> immunity)
     {
-        ResourceLocation location = ResourceLocation.parse(modifierId);
+        Identifier location = Identifier.parse(modifierId);
         if (!TempModifierRegistry.getEntries().containsKey(location))
         {   ColdSweat.LOGGER.warn("Tried to add immunity to non-existent temperature modifier: {}", location);
             return this;

@@ -5,12 +5,11 @@ import com.momosoftworks.coldsweat.api.event.core.registry.RegisterInsulationBeh
 import com.momosoftworks.coldsweat.api.insulation.InsulationBehavior;
 import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import dev.latvian.mods.kubejs.event.KubeEvent;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -28,7 +27,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void tick(String type, Consumer<InsulationContext> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void tick(InsulationContext context)
@@ -39,7 +38,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void onEquip(String type, Consumer<InsulationContext> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void onEquip(InsulationContext context)
@@ -50,7 +49,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void onUnequip(String type, Consumer<InsulationContext> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void onUnequip(InsulationContext context)
@@ -61,7 +60,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void onDamage(String type, BiConsumer<InsulationContext, LivingIncomingDamageEvent> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void onDamage(InsulationContext context, LivingIncomingDamageEvent hurtEvent)
@@ -72,7 +71,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void onAttack(String type, BiConsumer<InsulationContext, LivingIncomingDamageEvent> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void onAttack(InsulationContext context, LivingIncomingDamageEvent hurtEvent)
@@ -83,7 +82,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void onDeath(String type, BiConsumer<InsulationContext, LivingDeathEvent> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void onDeath(InsulationContext context, LivingDeathEvent deathEvent)
@@ -94,7 +93,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void canApply(String type, Predicate<InsulationContext> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public boolean canApply(InsulationContext context)
@@ -105,7 +104,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void onApplied(String type, Consumer<InsulationContext> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void onApplied(InsulationContext context)
@@ -116,7 +115,7 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void onRemoved(String type, Consumer<InsulationContext> callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
             public void onRemoved(InsulationContext context)
@@ -127,23 +126,21 @@ public class InsulationBehaviorsEventJS implements KubeEvent
 
     public void renderArmor(String type, ArmorRenderer callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
-            @OnlyIn(Dist.CLIENT)
-            public void renderArmor(PoseStack poseStack, MultiBufferSource buffer, int light, Model model, InsulationContext context)
-            {   callback.render(poseStack, buffer, light, model, context);
+            public void renderArmor(PoseStack poseStack, SubmitNodeCollector collector, int light, Model<? super HumanoidRenderState> model, HumanoidRenderState state, InsulationContext context)
+            {   callback.render(poseStack, collector, light, model, state, context);
             }
         });
     }
 
     public void renderTooltip(String type, CellRenderer callback)
     {
-        event.register(ResourceLocation.parse(type), new InsulationBehavior()
+        event.register(Identifier.parse(type), new InsulationBehavior()
         {
             @Override
-            @OnlyIn(Dist.CLIENT)
-            public void renderTooltip(GuiGraphics graphics, InsulationContext context)
+            public void renderTooltip(GuiGraphicsExtractor graphics, InsulationContext context)
             {   callback.render(graphics, context);
             }
         });
@@ -158,6 +155,6 @@ public class InsulationBehaviorsEventJS implements KubeEvent
     // Client types are typed as Object, for the same reason
     @FunctionalInterface
     public interface ArmorRenderer
-    {   void render(Object poseStack, Object buffer, int light, Object model, InsulationContext context);
+    {   void render(Object poseStack, Object collector, int light, Object model, Object state, InsulationContext context);
     }
 }

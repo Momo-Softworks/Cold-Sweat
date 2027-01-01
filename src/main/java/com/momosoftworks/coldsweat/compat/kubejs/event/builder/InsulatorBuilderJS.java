@@ -20,7 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -40,7 +40,7 @@ public class InsulatorBuilderJS
     public NegatableList<ItemRequirement> itemPredicate = new NegatableList<>();
     public NegatableList<EntityRequirement> entityPredicate = new NegatableList<>();
     public AttributeModifierMap attributes = new AttributeModifierMap();
-    public Map<ResourceLocation, Double> immuneTempModifiers = new HashMap<>();
+    public Map<Identifier, Double> immuneTempModifiers = new HashMap<>();
     public boolean fillSlots = true;
     public ValueGetter<Boolean> hideIfUnmet = ValueGetter.constant(false);
     public String hintKey = null;
@@ -68,7 +68,7 @@ public class InsulatorBuilderJS
         if (legacyCold != null)
         {   return this.insulation(legacyCold.doubleValue(), amount);
         }
-        this.insulation.add(new ConfiguredInsulation(ResourceLocation.parse(type), amount));
+        this.insulation.add(new ConfiguredInsulation(Identifier.parse(type), amount));
         return this;
     }
 
@@ -84,7 +84,7 @@ public class InsulatorBuilderJS
 
     public InsulatorBuilderJS insulation(String type, double amount, CompoundTag nbt)
     {
-        this.insulation.add(new ConfiguredInsulation(ResourceLocation.parse(type), amount, nbt == null ? new CompoundTag() : nbt));
+        this.insulation.add(new ConfiguredInsulation(Identifier.parse(type), amount, nbt == null ? new CompoundTag() : nbt));
         return this;
     }
 
@@ -134,23 +134,23 @@ public class InsulatorBuilderJS
 
     public InsulatorBuilderJS attribute(String attributeId, double amount, String operation)
     {
-        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(attributeId)).orElse(null);
+        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(Identifier.parse(attributeId)).orElse(null);
         if (!KubeHelper.expect(attributeId, attribute, Holder.class))
         {   return this;
         }
-        attributes.put(attribute, new AttributeModifier(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "kubejs"), amount, AttributeModifier.Operation.valueOf(operation.toUpperCase(Locale.ROOT))));
+        attributes.put(attribute, new AttributeModifier(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "kubejs"), amount, AttributeModifier.Operation.valueOf(operation.toUpperCase(Locale.ROOT))));
         return this;
     }
 
     public InsulatorBuilderJS immuneToModifier(String modifierId, double immunity)
     {
-        ResourceLocation location = ResourceLocation.parse(modifierId);
+        Identifier location = Identifier.parse(modifierId);
         if (!TempModifierRegistry.getEntries().containsKey(location))
         {
             ColdSweat.LOGGER.warn("Tried to add immunity to non-existent temperature modifier: {}", location);
             return this;
         }
-        immuneTempModifiers.put(ResourceLocation.parse(modifierId), immunity);
+        immuneTempModifiers.put(Identifier.parse(modifierId), immunity);
         return this;
     }
 

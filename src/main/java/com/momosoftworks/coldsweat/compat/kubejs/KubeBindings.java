@@ -14,7 +14,7 @@ import com.momosoftworks.coldsweat.util.world.WorldHelper;
 import dev.latvian.mods.kubejs.level.LevelBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.Holder;
@@ -28,7 +28,7 @@ import java.util.List;
 public class KubeBindings
 {
     public static DynamicHolder<?> getConfigSetting(String id)
-    {   return ConfigSettings.getSetting(ResourceLocation.parse(id));
+    {   return ConfigSettings.getSetting(Identifier.parse(id));
     }
 
     public static RegistryAccess getRegistryAccess()
@@ -56,7 +56,7 @@ public class KubeBindings
 
     @Nullable
     public static TempModifier createModifier(String id)
-    {   return TempModifierRegistry.getValue(ResourceLocation.parse(id)).orElse(null);
+    {   return TempModifierRegistry.getValue(Identifier.parse(id)).orElse(null);
     }
 
     public static void addModifier(Entity entity, TempModifier modifier, String trait)
@@ -70,7 +70,7 @@ public class KubeBindings
     {
         if (entity instanceof LivingEntity living)
         {
-            ResourceLocation modifierId = ResourceLocation.parse(id);
+            Identifier modifierId = Identifier.parse(id);
             return Temperature.getModifiers(living, Temperature.Trait.fromID(trait), mod -> mod.getID().equals(modifierId));
         }
         return null;
@@ -93,7 +93,7 @@ public class KubeBindings
         if (!(entity instanceof LivingEntity living))
         {   return List.of();
         }
-        ResourceLocation typeId = ResourceLocation.parse(type);
+        Identifier typeId = Identifier.parse(type);
         return ItemInsulationManager.getInsulationContexts(living).stream().filter(context -> context.insulation().getTypeId().equals(typeId)).toList();
     }
 

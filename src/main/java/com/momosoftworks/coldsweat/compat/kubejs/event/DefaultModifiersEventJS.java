@@ -9,7 +9,7 @@ import com.momosoftworks.coldsweat.api.util.placement.Placement;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.compat.kubejs.KubeBindings;
 import dev.latvian.mods.kubejs.entity.KubeLivingEntityEvent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
@@ -52,7 +52,7 @@ public class DefaultModifiersEventJS implements KubeLivingEntityEvent
         Temperature.addModifier(event.getModifiers(t), modifier, params, null, null);
     }
 
-    public void addModifierById(String trait, ResourceLocation id, Consumer<TempModifier> modifierBuilder, Placement params)
+    public void addModifierById(String trait, Identifier id, Consumer<TempModifier> modifierBuilder, Placement params)
     {
         TempModifierRegistry.getValue(id).ifPresent(mod ->
         {

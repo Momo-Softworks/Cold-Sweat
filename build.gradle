@@ -21,13 +21,10 @@ java {
 // Remove an entry once the mod is updated and its code has been ported.
 def compatExcluded = [
         'com/momosoftworks/coldsweat/compat/create/**',
-        'com/momosoftworks/coldsweat/compat/kubejs/**',
-        'com/momosoftworks/coldsweat/compat/curios/**',
-        'com/momosoftworks/coldsweat/mixin/compat/**',
+        'com/momosoftworks/coldsweat/mixin/compat/MixinCreate*.java',
         'com/momosoftworks/coldsweat/api/spread_rule/compat/CreatePipeSpreadRule.java',
         'com/momosoftworks/coldsweat/api/temperature/block_temp/compat/CreateFluidPipeTemp.java',
         'com/momosoftworks/coldsweat/api/temperature/block_temp/compat/CreateFluidTankTemp.java',
-        'com/momosoftworks/coldsweat/api/temperature/modifier/compat/SereneSeasonsTempModifier.java',
         'com/momosoftworks/coldsweat/api/temperature/modifier/compat/StormTempModifier.java',
 ]
 sourceSets.main.java { compatExcluded.each { exclude it } }
@@ -141,6 +138,15 @@ repositories {
 
 dependencies {
     implementation "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // Modrinth version IDs, since version numbers repeat across loaders
+    implementation "maven.modrinth:curios:${curios_version}"
+    implementation "maven.modrinth:serene-seasons:${serene_seasons_version}"
+    implementation "maven.modrinth:glitchcore:${glitchcore_version}"
+    compileOnly "maven.modrinth:tough-as-nails:${tough_as_nails_version}"
+    compileOnly "maven.modrinth:spoiled:${spoiled_version}"
+
+    implementation "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
 }
 
 tasks.withType(ProcessResources).configureEach {

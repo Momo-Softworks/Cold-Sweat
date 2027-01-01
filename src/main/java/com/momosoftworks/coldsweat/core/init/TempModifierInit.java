@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.api.event.core.registry.BlockTempRegisterEven
 import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.*;
 import com.momosoftworks.coldsweat.api.temperature.modifier.*;
+import com.momosoftworks.coldsweat.api.temperature.modifier.compat.SereneSeasonsTempModifier;
 import com.momosoftworks.coldsweat.compat.CompatManager;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.EventPriority;
@@ -70,10 +71,10 @@ public class TempModifierInit
         if (CompatManager.isSublevelCompatLoaded())
         {   event.register(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "sublevel_blocks"), SublevelBlockTempModifier::new);
         }
-        // TODO(26.2): re-enable when Serene Seasons / Weather2 compat is ported
-        // if (CompatManager.isSereneSeasonsLoaded())
-        // {   event.register(Identifier.fromNamespaceAndPath("sereneseasons", "season"), () -> new com.momosoftworks.coldsweat.api.temperature.modifier.compat.SereneSeasonsTempModifier());
-        // }
+        if (CompatManager.isSereneSeasonsLoaded())
+        {   event.register(Identifier.fromNamespaceAndPath("sereneseasons", "season"), () -> new SereneSeasonsTempModifier());
+        }
+        // TODO(26.2): re-enable when Weather2 compat is ported
         // if (CompatManager.isWeather2Loaded())
         // {   event.register(Identifier.fromNamespaceAndPath("weather2", "storm"), () -> new com.momosoftworks.coldsweat.api.temperature.modifier.compat.StormTempModifier());
         // }

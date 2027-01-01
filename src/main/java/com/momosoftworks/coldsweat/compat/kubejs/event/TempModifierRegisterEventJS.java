@@ -5,7 +5,7 @@ import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterE
 import com.momosoftworks.coldsweat.compat.kubejs.util.TempModifierDataJS;
 import com.momosoftworks.coldsweat.compat.kubejs.util.TempModifierJS;
 import dev.latvian.mods.kubejs.event.KubeEvent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.function.Function;
 
@@ -19,7 +19,7 @@ public class TempModifierRegisterEventJS implements KubeEvent
 
     public void addTempModifier(String id, Function<TempModifierDataJS, Function<Double, Double>> constructor)
     {
-        ResourceLocation key = ResourceLocation.parse(id);
+        Identifier key = Identifier.parse(id);
         if (key.getNamespace().equals("minecraft"))
         {   ColdSweat.LOGGER.error("KubeJS: Non-Minecraft namespace required for TempModifier IDs (i.e. mymod:my_modifier)");
             return;

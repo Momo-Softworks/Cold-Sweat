@@ -4,8 +4,8 @@ import com.momosoftworks.coldsweat.config.ConfigSettings;
 import glitchcore.event.TickEvent;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -36,7 +36,7 @@ public class MixinSereneIceMelt
 
         if (event.getLevel() instanceof ServerLevel level)
         {
-            int tickSpeed = level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING);
+            int tickSpeed = level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
             return rolls * tickSpeed / 3;
         }
         return rolls;

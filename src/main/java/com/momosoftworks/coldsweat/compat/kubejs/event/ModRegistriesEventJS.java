@@ -27,7 +27,7 @@ import dev.latvian.mods.kubejs.level.CachedLevelBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 
@@ -290,7 +290,7 @@ public class ModRegistriesEventJS implements KubeStartupEvent
     {
         NegatableList<Either<TagKey<K>, OptionalHolder<K>>> parsed = ConfigHelper.parseRegistryItems(keyRegistry, this.event.getRegistryAccess(), rawKeys);
         if (parsed.isEmpty())
-        {   ColdSweat.LOGGER.error("Failed to find any {} in: {}", keyRegistry.location().getPath(), Arrays.toString(rawKeys));
+        {   ColdSweat.LOGGER.error("Failed to find any {} in: {}", keyRegistry.identifier().getPath(), Arrays.toString(rawKeys));
             return;
         }
         V configData = constructor.apply(parsed);
@@ -550,7 +550,7 @@ public class ModRegistriesEventJS implements KubeStartupEvent
     @Deprecated
     public void addTempModifier(String id, Function<TempModifierDataJS, Function<Double, Double>> constructor)
     {
-        ResourceLocation key = ResourceLocation.parse(id);
+        Identifier key = Identifier.parse(id);
         if (key.getNamespace().equals("minecraft"))
         {   ColdSweat.LOGGER.error("KubeJS: Non-Minecraft namespace required for TempModifier IDs (i.e. mymod:my_modifier)");
             return;

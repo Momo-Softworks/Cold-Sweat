@@ -64,7 +64,7 @@ public class KubeEventHandlers
     public static void onTemperatureChanged(TemperatureChangedEvent event)
     {
         if (TEMP_CHANGED.hasListeners())
-        {   ScriptType scriptType = event.getEntity().level().isClientSide ? ScriptType.CLIENT : ScriptType.SERVER;
+        {   ScriptType scriptType = event.getEntity().level().isClientSide() ? ScriptType.CLIENT : ScriptType.SERVER;
             TEMP_CHANGED.post(scriptType, new TempChangedEventJS(event)).applyCancel(event);
         }
     }
@@ -73,7 +73,7 @@ public class KubeEventHandlers
     public static void onInsulateItem(InsulateItemEvent event)
     {
         if (APPLY_INSULATION.hasListeners())
-        {   ScriptType scriptType = event.getPlayer().level().isClientSide ? ScriptType.CLIENT : ScriptType.SERVER;
+        {   ScriptType scriptType = event.getPlayer().level().isClientSide() ? ScriptType.CLIENT : ScriptType.SERVER;
             APPLY_INSULATION.post(scriptType, new ApplyInsulationEventJS(event)).applyCancel(event);
         }
     }
@@ -82,7 +82,7 @@ public class KubeEventHandlers
     public static void onTempModifierAdd(TempModifierEvent.Add event)
     {
         if (MODIFIER_ADD.hasListeners())
-        {   ScriptType scriptType = event.getEntity().level().isClientSide ? ScriptType.CLIENT : ScriptType.SERVER;
+        {   ScriptType scriptType = event.getEntity().level().isClientSide() ? ScriptType.CLIENT : ScriptType.SERVER;
             MODIFIER_ADD.post(scriptType, new AddModifierEventJS(event)).applyCancel(event);
         }
     }

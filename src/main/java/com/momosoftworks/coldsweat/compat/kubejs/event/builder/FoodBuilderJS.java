@@ -13,7 +13,7 @@ import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
@@ -125,7 +125,7 @@ public class FoodBuilderJS
 
         public FoodBuilderJS build()
         {
-            TempModifier.Factory modifier = new TempModifier.Factory(ResourceLocation.parse(id), nbt, expireTime, tickRate);
+            TempModifier.Factory modifier = new TempModifier.Factory(Identifier.parse(id), nbt, expireTime, tickRate);
             FoodBuilderJS.this.modifiers.computeIfAbsent(trait, t -> new ArrayList<>()).add(modifier);
             return FoodBuilderJS.this;
         }

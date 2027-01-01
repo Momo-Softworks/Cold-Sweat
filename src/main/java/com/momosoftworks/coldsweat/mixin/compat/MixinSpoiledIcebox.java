@@ -5,7 +5,7 @@ import com.momosoftworks.coldsweat.common.blockentity.IceboxBlockEntity;
 import com.mrbysco.spoiled.config.SpoiledConfigCache;
 import com.mrbysco.spoiled.handler.SpoilHandler;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -33,7 +33,7 @@ public class MixinSpoiledIcebox
 
 
     @Redirect(method = "onWorldTick", at = @At(value = "INVOKE", target = "Ljava/util/Map;get(Ljava/lang/Object;)Ljava/lang/Object;"))
-    private Object onFoodRot(Map<ResourceLocation, Double> instance, Object o)
+    private Object onFoodRot(Map<Identifier, Double> instance, Object o)
     {
         if (BE instanceof IceboxBlockEntity icebox && icebox.getFuel() > 0)
         {
@@ -49,7 +49,7 @@ public class MixinSpoiledIcebox
         @Inject(method = "generateContainerModifier", at = @At("TAIL"))
         private static void addIceboxConfig(List<? extends String> containerValues, List<? extends String> itemContainerValues, CallbackInfo ci)
         {
-            SpoiledConfigCache.containerModifier.put(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "icebox"), 0.5);
+            SpoiledConfigCache.containerModifier.put(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "icebox"), 0.5);
         }
     }
 }

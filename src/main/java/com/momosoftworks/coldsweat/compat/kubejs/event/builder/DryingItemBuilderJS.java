@@ -9,7 +9,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
@@ -49,7 +49,7 @@ public class DryingItemBuilderJS
 
     public DryingItemBuilderJS sound(String soundId)
     {
-        this.sound = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(soundId));
+        this.sound = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(soundId));
         return this;
     }
 

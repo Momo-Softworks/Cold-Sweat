@@ -19,7 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -41,7 +41,7 @@ public class ItemTempBuilderJS
     public NegatableList<ItemRequirement> itemPredicate = new NegatableList<>();
     public NegatableList<EntityRequirement> entityPredicate = new NegatableList<>();
     public AttributeModifierMap attributes = new AttributeModifierMap();
-    public Map<ResourceLocation, ValueGetter<Double>> immuneTempModifiers = new HashMap<>();
+    public Map<Identifier, ValueGetter<Double>> immuneTempModifiers = new HashMap<>();
     public ValueGetter<Boolean> hideIfUnmet = ValueGetter.constant(false);
 
     private final int index;
@@ -139,24 +139,24 @@ public class ItemTempBuilderJS
 
     public ItemTempBuilderJS attribute(String attributeId, double amount, String operation)
     {
-        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(attributeId)).orElse(null);
+        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(Identifier.parse(attributeId)).orElse(null);
         if (!KubeHelper.expect(attributeId, attribute, Holder.class))
         {   return this;
         }
         String name = "kubejs/item_temp_" + index + "/" + attributes.getMap().size();
-        attributes.put(attribute, new AttributeModifier(ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, name), amount,
+        attributes.put(attribute, new AttributeModifier(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, name), amount,
                                                         AttributeModifier.Operation.valueOf(operation.toUpperCase(Locale.ROOT))));
         return this;
     }
 
     protected ItemTempBuilderJS immuneToModifier(String modifierId, ValueGetter<Double> immunity)
     {
-        ResourceLocation location = ResourceLocation.parse(modifierId);
+        Identifier location = Identifier.parse(modifierId);
         if (!TempModifierRegistry.getEntries().containsKey(location))
         {   ColdSweat.LOGGER.warn("Tried to add immunity to non-existent temperature modifier: {}", location);
             return this;
         }
-        immuneTempModifiers.put(ResourceLocation.parse(modifierId), immunity);
+        immuneTempModifiers.put(Identifier.parse(modifierId), immunity);
         return this;
     }
     public ItemTempBuilderJS immuneToModifier(String modifierId, ValueFunctionJS.ToDouble immunity)
