@@ -1,18 +1,18 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
+import com.momosoftworks.coldsweat.data.codec.requirement.ItemComponentsRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
-import net.minecraft.core.registries.BuiltInRegistries;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 public class FuelBuilderJS
@@ -25,12 +25,12 @@ public class FuelBuilderJS
 
     public FuelBuilderJS items(String... items)
     {
-        List<Item> itemList = RegistryHelper.mapRegistryTagList(BuiltInRegistries.ITEM, ConfigHelper.getItems(items));
+        NegatableList<Either<TagKey<Item>, Item>> itemList = ConfigHelper.getItems(items);
         if (itemList.isEmpty() && items.length != 0)
         {   this.itemPredicate.add(ItemRequirement.NONE, true);
         }
         else
-        {   this.itemPredicate.add(new ItemRequirement(itemList, null), false);
+        {   this.itemPredicate.add(new ItemRequirement(itemList, ItemComponentsRequirement.NONE), false);
         }
         return this;
     }
