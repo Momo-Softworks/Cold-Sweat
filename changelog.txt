@@ -3970,9 +3970,18 @@ Technical Changes:
   - If a biome has more than one config, each value comes from the highest-priority config that sets it. Before, only one config was used for each biome
   - The low and high temperatures can be left blank to only change the biome's water temperature or freezing point (use "" for both in TOML)
   - Biomes may now use a water temperature or freezing point from a lower-priority config, if the one that sets their temperature doesn't have it
+* (1.21) Added compatibility with Ad Astra
+* (26.1.2, 26.4) Re-added compatibility with Curios, Serene Seasons, and Tough As Nails' thermoregulator
+* (26.1.2) Re-added compatibility with KubeJS, Spoiled, and Thirst Was Reclaimed
+* Updated the default configs to match the latest versions of other mods. This only affects newly created config files:
+  - (1.19+) Added temperatures for new biomes from Biomes O' Plenty, Atmospheric, Environmental, and Terralith
+  - (1.20+) Added temperatures for new biomes from Oh The Biomes We've Gone
+  - (1.18, 1.21+) Added temperatures for new biomes from Regions Unexplored
+  - Removed or renamed biomes and items that no longer exist in these mods
 
 Fixes:
 * Fixed biome offsets not affecting water temperature and freezing point
+* (1.18, 1.20, 1.21) Fixed default temperatures for Expanded Ecosphere's biomes not being added
 - Fixed the chest slot not having a name in item temperature tooltips
 - Fixed only one item temperature config working at a time if an item had several
 - Fixed the config menu's lists sometimes not updating after saving an entry in singleplayer
@@ -3982,6 +3991,9 @@ Fixes:
 - Fixed functions not working as values in KubeJS configs (fuel, temperature, duration, etc.)
 - Fixed modifier immunities and spawn biomes from KubeJS not working until configs are reloaded
 - Fixed errors with some of KubeJS's methods for biome, dimension, and structure temperatures
+- (1.19, 1.20) Fixed the moon's orbit from Ad Astra not having a temperature
+- (1.16, 1.18) Fixed KubeJS scripts not being allowed to load Cold Sweat's Java classes
+- (1.16, 1.18) Fixed sleeping bags from Comforts not being in "Sleep Check Override Blocks" by default
 
 Technical Changes:
 - ConfigSettings.BIOME_TEMPS and BIOME_OFFSETS can now have multiple configs for each biome. Addons that use them need to be updated
@@ -3995,3 +4007,5 @@ Technical Changes:
 - KubeJS configs now store tags as tags, instead of a list of their contents
 - SimpleBlockTemp can now have a block state requirement
 - TempModifierRegisterEvent is now fired each time configs are about to load
+- (26.1.2) KubeJS "renderArmor" callbacks now have the parameters (poseStack, collector, light, model, renderState, context)
+- Added coldsweat.renderArmorTexture() to KubeJS, which draws a texture on armor in "renderArmor" callbacks
