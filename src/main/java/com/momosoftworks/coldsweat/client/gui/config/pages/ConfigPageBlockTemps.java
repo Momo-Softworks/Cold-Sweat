@@ -77,7 +77,9 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
             // This also skips Java BlockTemps, whose temperatures aren't known
             if (temperature.isConstant() && temperature.get() == 0 || !this.canShareDimension(other, loaded)) continue;
             boolean sameConditions = other.location().equals(loaded.location()) && other.entity().equals(loaded.entity()) && other.block().equals(loaded.block());
-            boolean alwaysMatches = temperature.isConstant() && (sameConditions || onlyDependsOnState(other));
+            // Conditions from code are empty on the client
+            boolean hasUnknownCondition = other.location().requirements().contains(LocationRequirement.NONE);
+            boolean alwaysMatches = temperature.isConstant() && !hasUnknownCondition && (sameConditions || onlyDependsOnState(other));
             states.forEach((block, blockStates) ->
             {
                 long matching = blockStates.stream().filter(state -> matchesState(other, state)).count();
