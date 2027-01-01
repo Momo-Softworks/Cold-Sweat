@@ -75,6 +75,9 @@ public class TempModifierInit
         if (CompatManager.isWeather2Loaded())
         {   event.register(ResourceLocation.fromNamespaceAndPath("weather2", "storm"), () -> new com.momosoftworks.coldsweat.api.temperature.modifier.compat.StormTempModifier());
         }
+        if (CompatManager.isAdAstraLoaded())
+        {   event.register(ResourceLocation.fromNamespaceAndPath("ad_astra", "oxygen"), () -> new com.momosoftworks.coldsweat.api.temperature.modifier.compat.AdAstraOxygenTempModifier());
+        }
 
         ColdSweat.LOGGER.debug("Registered TempModifiers in {}ms", System.currentTimeMillis() - startMS);
     }

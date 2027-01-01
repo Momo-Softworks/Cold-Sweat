@@ -169,6 +169,10 @@ public class EntityTempManager
             event.addModifierById(Trait.WORLD, ResourceLocation.fromNamespaceAndPath(ColdSweat.MOD_ID, "sublevel_blocks"),
                                   mod -> mod.tickRate(mediumTickRate2),
                                   Placement.of(Mode.ADD_AFTER, Order.FIRST, mod2 -> mod2 instanceof BlockTempModifier).noDuplicates(Matcher.SAME_CLASS));
+            // Ad Astra Compat
+            event.addModifierById(Trait.WORLD, ResourceLocation.parse("ad_astra:oxygen"),
+                                  mod -> mod.tickRate(mediumTickRate2),
+                                  Placement.LAST.noDuplicates(Matcher.SAME_CLASS));
 
             if (isPlayer && !(entity instanceof DummyPlayer))
             {

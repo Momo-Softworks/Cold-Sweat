@@ -40,6 +40,7 @@ import dev.ryanhcode.sable.ActiveSableCompanion;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import earth.terrarium.adastra.common.config.AdAstraConfig;
 import glitchcore.event.EventManager;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.core.BlockPos;
@@ -62,6 +63,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.moddiscovery.ModFileInfo;
 import net.neoforged.neoforge.common.NeoForge;
@@ -108,6 +110,7 @@ public class CompatManager
     private static final boolean TWILIGHT_FOREST_LOADED = modLoaded("twilightforest");
     private static final boolean AETHER_LOADED = modLoaded("aether");
     private static final boolean REGIONS_UNEXPLORED_LOADED = modLoaded("regions_unexplored");
+    private static final boolean AD_ASTRA_LOADED = modLoaded("ad_astra");
     private static final boolean SABLE_LOADED = modLoaded("sable");
     private static final boolean CREATE_AERONAUTICS = modLoaded("create_aeronautics");
     private static final boolean IMMERSIVE_ENGINEERING_LOADED = modLoaded("immersiveengineering");
@@ -242,6 +245,9 @@ public class CompatManager
     }
     public static boolean isRegionsUnexploredLoaded()
     {   return REGIONS_UNEXPLORED_LOADED;
+    }
+    public static boolean isAdAstraLoaded()
+    {   return AD_ASTRA_LOADED;
     }
     public static boolean isSableLoaded()
     {   return SABLE_LOADED;
@@ -737,6 +743,15 @@ public class CompatManager
                         });
                     }
                 }.registerAttachedChecks();
+            }
+        }
+
+        // Disable Ad Astra's temperature damage
+        @SubscribeEvent
+        public static void onLoadComplete(FMLLoadCompleteEvent event)
+        {
+            if (isAdAstraLoaded())
+            {   AdAstraConfig.disableTemperature = true;
             }
         }
 

@@ -149,6 +149,12 @@ dependencies {
     compileOnly("net.createmod.ponder:Ponder-NeoForge-1.21.1:1.0.39")
     compileOnly "com.tterrag.registrate:Registrate:MC1.21-1.3.0+67"
 
+    // Ad Astra (Compat)
+    compileOnly("maven.modrinth:ad-astra:9pnKHdCG") { transitive = false } // 1.16.26
+    compileOnly("maven.modrinth:common-storage-lib:SCkdlli6") { transitive = false } // 0.0.10
+    compileOnly("maven.modrinth:resourceful-lib:x99nCLTm") { transitive = false } // 3.0.12
+    compileOnly("maven.modrinth:resourceful-config:lSbyRD6v") { transitive = false } // 3.0.11
+
     // KubeJS (Compat)
     implementation "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
     implementation "dev.latvian.apps:tiny-java-server:${tiny_server_version}"

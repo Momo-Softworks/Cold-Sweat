@@ -1,0 +1,43 @@
+{
+  "required_mods": ["ad_astra"],
+  "type": "armor",
+  "slots": 0,
+  "item": {
+    "items": ["ad_astra:space_boots"]
+  },
+  "entity": {
+    "entities": ["*"],
+    "equipment": {
+      "head": {
+        "items": ["ad_astra:space_helmet"]
+      },
+      "chest": {
+        "items": ["ad_astra:space_suit"],
+        "components": {
+          "ad_astra:fluids": [
+            {
+              "id": "ad_astra:oxygen",
+              "amount": "1:"
+            }
+          ]
+        }
+      },
+      "legs": {
+        "items": ["ad_astra:space_pants"]
+      },
+      "feet": {
+        "items": ["ad_astra:space_boots"]
+      }
+    }
+  },
+  "insulation": {
+    "type": "cold_sweat:ad_astra/space_suit",
+    "amount": 1,
+    "nbt": {
+      "dampening": 0.15
+    }
+  },
+  "hint": {
+    "key": "tooltip.hint.astra_space_suit"
+  }
+}
