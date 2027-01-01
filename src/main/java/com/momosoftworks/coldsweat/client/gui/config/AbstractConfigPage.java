@@ -710,12 +710,12 @@ public abstract class AbstractConfigPage extends Screen
 
         // Page buttons, at the right edge of the page's content
         this.pageButtonRight = this.getColumnX(Side.LEFT) + this.getColumnWidth();
-        if (currentTab.getCurrentPage() < currentTab.getPageCount() - 1)
-        {   pageButtons.add(this.addButton(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 108, 0, 20, TEXTURE, button -> this.changePage(1))));
-        }
-        if (currentTab.getCurrentPage() > 0)
-        {   pageButtons.add(this.addButton(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 128, 0, 20, TEXTURE, button -> this.changePage(-1))));
-        }
+        ImageButton nextButton = new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 108, 0, 20, TEXTURE, button -> this.changePage(1));
+        nextButton.active = currentTab.getCurrentPage() < currentTab.getPageCount() - 1;
+        ImageButton previousButton = new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 128, 0, 20, TEXTURE, button -> this.changePage(-1));
+        previousButton.active = currentTab.getCurrentPage() > 0;
+        pageButtons.add(this.addButton(nextButton));
+        pageButtons.add(this.addButton(previousButton));
     }
 
     protected void addRenderableOnly(IRenderable renderable)
