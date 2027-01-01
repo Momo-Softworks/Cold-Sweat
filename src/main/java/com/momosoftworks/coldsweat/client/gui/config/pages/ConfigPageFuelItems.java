@@ -77,7 +77,7 @@ public class ConfigPageFuelItems extends AbstractConfigListPage<FuelData, Item>
     private static boolean matchesAnyStack(FuelData data)
     {
         return data.item().exclusions().isEmpty()
-            && data.item().requirements().stream().allMatch(item -> item.equals(new ItemRequirement(item.items(), item.count(), IntegerBounds.NONE,
+            && data.item().requirements().stream().allMatch(item -> item.equals(new ItemRequirement(item.ids(), item.count(), IntegerBounds.NONE,
                                                                                                     new NegatableList<>(), Optional.empty(), NbtRequirement.NONE)));
     }
 

@@ -19,12 +19,12 @@ import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.tags.ITag;
 import net.minecraft.util.text.IFormattableTextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 
@@ -59,9 +59,7 @@ public class ItemTempEditorPage extends AbstractConfigEditorPage<ItemTempData, I
 
     public ItemTempEditorPage(AbstractConfigListPage<ItemTempData, Item> parentPage, @Nullable ConfigEntry<ItemTempData> entry, @Nullable ItemTempData data)
     {
-        super(parentPage, new TranslationTextComponent("cold_sweat.config.item_temp.title"), entry,
-              data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
-              data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
+        super(parentPage, new TranslationTextComponent("cold_sweat.config.item_temp.title"), entry, data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
         this.original = data == null ? DEFAULT : data;
         this.temperature = original.temperature();
         this.trait = original.trait();
@@ -180,7 +178,7 @@ public class ItemTempEditorPage extends AbstractConfigEditorPage<ItemTempData, I
         if (this.hasSingleRequirement())
         {
             ItemRequirement requirement = item.first().orElse(ItemRequirement.NONE);
-            NegatableList<Either<ITag<Item>, Item>> targets = this.getTargets();
+            RegistryList<Item> targets = this.getIds();
             item = targets.isEmpty() ? new NegatableList<>()
                  : new NegatableList<>(new ItemRequirement(targets, requirement.count(), requirement.durability(), requirement.enchantments(),
                                                            requirement.potion(), nbt, requirement.predicate()));

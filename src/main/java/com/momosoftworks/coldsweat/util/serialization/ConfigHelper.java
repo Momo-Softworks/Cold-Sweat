@@ -11,6 +11,7 @@ import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlOps;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityType;
@@ -43,11 +44,25 @@ public class ConfigHelper
 
     /*
      Codecs for a string of comma-separated IDs, i.e. "minecraft:ice,#minecraft:logs,!minecraft:oak_log"
-     Unknown IDs are logged and skipped, unless none are valid
+     IDs that don't exist are kept for items, blocks, and holders. Other invalid IDs are logged and skipped, unless none are valid
      */
-    public static final Codec<NegatableList<Either<ITag<Item>, Item>>> ITEM_LIST_CODEC = builtinListCodec(Registry.ITEM_REGISTRY, ForgeRegistries.ITEMS);
-    public static final Codec<NegatableList<Either<ITag<Block>, Block>>> BLOCK_LIST_CODEC = builtinListCodec(Registry.BLOCK_REGISTRY, ForgeRegistries.BLOCKS);
+    public static final Codec<RegistryList<Item>> ITEM_LIST_CODEC = builtinIdListCodec(Registry.ITEM_REGISTRY, ForgeRegistries.ITEMS);
+    public static final Codec<RegistryList<Block>> BLOCK_LIST_CODEC = builtinIdListCodec(Registry.BLOCK_REGISTRY, ForgeRegistries.BLOCKS);
     public static final Codec<NegatableList<Either<ITag<EntityType<?>>, EntityType<?>>>> ENTITY_LIST_CODEC = builtinListCodec(Registry.ENTITY_TYPE_REGISTRY, ForgeRegistries.ENTITIES);
+
+    private static <T extends IForgeRegistryEntry<T>> Codec<RegistryList<T>> builtinIdListCodec(RegistryKey<Registry<T>> registryKey, IForgeRegistry<T> registry)
+    {
+        Codec<NegatableList<Either<Either<ITag<T>, T>, RegistryKey<T>>>> codec = idListCodec(
+                registryKey,
+                (ids, onError) -> parseIds(registryKey, ids,
+                                           id -> Optional.of(Either.left(Either.left(TagKey.create(registryKey, id)))),
+                                           id -> Optional.of(getBuiltin(registry, id).<Either<Either<ITag<T>, T>, RegistryKey<T>>>map(value -> Either.left(Either.right(value)))
+                                                                                     .orElseGet(() -> Either.right(RegistryKey.create(registryKey, id)))),
+                                           onError),
+                id -> id.map(either -> either.map(tag -> "#" + TagKey.getLocation(registryKey, tag), value -> registry.getKey(value).toString()),
+                             key -> key.location().toString()));
+        return codec.xmap(RegistryList::split, RegistryList::join);
+    }
 
     private static <T extends IForgeRegistryEntry<T>> Codec<NegatableList<Either<ITag<T>, T>>> builtinListCodec(RegistryKey<Registry<T>> registryKey, IForgeRegistry<T> registry)
     {
@@ -134,9 +149,13 @@ public class ConfigHelper
     {
         return parseIds(registryKey, objects,
                         id -> Optional.of(Either.left(TagKey.create(registryKey, id))),
-                        // Registries with a default value return it for unknown IDs
-                        id -> registry.containsKey(id) ? Optional.ofNullable(registry.getValue(id)).map(Either::right) : Optional.empty(),
+                        id -> getBuiltin(registry, id).map(Either::right),
                         onError);
+    }
+
+    // Registries with a default value return it for unknown IDs
+    private static <T extends IForgeRegistryEntry<T>> Optional<T> getBuiltin(IForgeRegistry<T> registry, ResourceLocation id)
+    {   return registry.containsKey(id) ? Optional.ofNullable(registry.getValue(id)) : Optional.empty();
     }
 
     // Dynamic registries don't have tags

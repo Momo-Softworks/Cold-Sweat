@@ -1,5 +1,9 @@
 package com.momosoftworks.coldsweat.util.serialization;
 
+import com.mojang.datafixers.util.Either;
+import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
+import net.minecraft.tags.ITag;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.registry.Registry;
 
@@ -55,6 +59,22 @@ public class OptionalHolder<T>
      */
     public static <T> OptionalHolder<T> direct(RegistryKey<T> key, T value)
     {   return new OptionalHolder<>(key, null, value);
+    }
+
+    /**
+     * Holders without a value are missing from the list
+     */
+    public static <T> RegistryList<T> toIds(NegatableList<OptionalHolder<T>> holders)
+    {
+        return RegistryList.split(holders.map(holder -> holder.value().<Either<Either<ITag<T>, T>, RegistryKey<T>>>map(value -> Either.left(Either.right(value)))
+                                                                      .orElseGet(() -> Either.right(holder.key()))));
+    }
+
+    /**
+     * Tags aren't supported, as dynamic registries don't have them
+     */
+    public static <T> NegatableList<OptionalHolder<T>> fromIds(RegistryList<T> ids, Registry<T> registry)
+    {   return ids.join().map(either -> new OptionalHolder<>(either.map(id -> registry.getResourceKey(id.right().get()).get(), key -> key)));
     }
 
     public RegistryKey<T> key()

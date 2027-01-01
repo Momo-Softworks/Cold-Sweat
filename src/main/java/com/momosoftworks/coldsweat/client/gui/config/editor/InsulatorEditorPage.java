@@ -1,7 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
 import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
@@ -17,12 +16,12 @@ import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import net.minecraft.client.gui.widget.Widget;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.tags.ITag;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.StringTextComponent;
@@ -48,9 +47,7 @@ public class InsulatorEditorPage extends AbstractConfigEditorPage<InsulatorData,
 
     public InsulatorEditorPage(AbstractConfigListPage<InsulatorData, Item> parentPage, @Nullable ConfigEntry<InsulatorData> entry, @Nullable InsulatorData data)
     {
-        super(parentPage, new TranslationTextComponent("cold_sweat.config.insulator.title"), entry,
-              data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
-              data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
+        super(parentPage, new TranslationTextComponent("cold_sweat.config.insulator.title"), entry, data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
         this.original = data == null ? DEFAULT : data;
         this.slot = original.slot();
         this.slots = original.fixedSlots();
@@ -206,7 +203,7 @@ public class InsulatorEditorPage extends AbstractConfigEditorPage<InsulatorData,
         if (item.exclusions().isEmpty() && item.requirements().size() <= 1)
         {
             ItemRequirement requirement = item.first().orElse(ItemRequirement.NONE);
-            NegatableList<Either<ITag<Item>, Item>> targets = this.getTargets();
+            RegistryList<Item> targets = this.getIds();
             item = targets.isEmpty() ? new NegatableList<>()
                  : new NegatableList<>(new ItemRequirement(targets, requirement.count(), requirement.durability(), requirement.enchantments(),
                                                            requirement.potion(), requirement.nbt(), requirement.predicate()));

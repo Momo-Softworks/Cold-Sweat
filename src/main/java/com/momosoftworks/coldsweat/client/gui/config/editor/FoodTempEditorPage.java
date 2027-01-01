@@ -1,7 +1,6 @@
 package com.momosoftworks.coldsweat.client.gui.config.editor;
 
 import com.google.gson.JsonPrimitive;
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
@@ -13,12 +12,12 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.tags.ITag;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.TranslationTextComponent;
 
@@ -45,9 +44,7 @@ public class FoodTempEditorPage extends AbstractConfigEditorPage<FoodData, Item>
 
     public FoodTempEditorPage(AbstractConfigListPage<FoodData, Item> parentPage, @Nullable ConfigEntry<FoodData> entry, @Nullable FoodData data)
     {
-        super(parentPage, new TranslationTextComponent("cold_sweat.config.food.title"), entry,
-              data == null ? new NegatableList<>() : data.item().merge(ItemRequirement::items),
-              data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
+        super(parentPage, new TranslationTextComponent("cold_sweat.config.food.title"), entry, data == null || data.item().exclusions().isEmpty() && data.item().requirements().size() <= 1);
         this.original = data == null ? DEFAULT : data;
         this.temperature = original.temperature();
         this.duration = original.duration();
@@ -117,7 +114,7 @@ public class FoodTempEditorPage extends AbstractConfigEditorPage<FoodData, Item>
         if (this.hasSingleRequirement())
         {
             ItemRequirement requirement = item.first().orElse(ItemRequirement.NONE);
-            NegatableList<Either<ITag<Item>, Item>> targets = this.getTargets();
+            RegistryList<Item> targets = this.getIds();
             item = targets.isEmpty() ? new NegatableList<>()
                  : new NegatableList<>(new ItemRequirement(targets, requirement.count(), requirement.durability(), requirement.enchantments(),
                                                            requirement.potion(), nbt, requirement.predicate()));

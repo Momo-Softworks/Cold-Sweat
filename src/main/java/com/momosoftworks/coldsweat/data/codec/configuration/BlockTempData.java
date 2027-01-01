@@ -11,6 +11,7 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.*;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
@@ -101,7 +102,7 @@ public class BlockTempData extends ConfigData
      * The limit is a maximum for positive temperatures, and a minimum for negative ones.
      */
     public static final Codec<BlockTempData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
-            TomlCodec.element(ConfigHelper.BLOCK_LIST_CODEC, "block_id").forGetter(data -> data.block().merge(BlockRequirement::blocks)),
+            TomlCodec.element(ConfigHelper.BLOCK_LIST_CODEC, "block_id").forGetter(data -> RegistryList.merge(data.block(), BlockRequirement::ids)),
             TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "temperature").forGetter(BlockTempData::temperature),
             TomlCodec.element(ExtraCodecs.DOUBLE, "range").forGetter(BlockTempData::range),
             TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(BlockTempData::units),
@@ -117,7 +118,7 @@ public class BlockTempData extends ConfigData
     ).apply(instance, (blocks, temperature, range, units, maxEffect, predicates, nbt, tempLimit, logarithmic) ->
     {
         // Predicates use the properties of the first block
-        Block block = RegistryHelper.mapTaggableList(blocks).stream().findFirst().orElse(null);
+        Block block = RegistryHelper.mapTaggableList(blocks.entries()).stream().findFirst().orElse(null);
         BlockRequirement requirement = new BlockRequirement(blocks, BlockRequirement.StateRequirement.parse(predicates, block), nbt, Arrays.asList(), Optional.empty());
         double maxTemp = tempLimit.filter(limit -> temperature.constantSign() > 0).orElse(Double.POSITIVE_INFINITY);
         double minTemp = tempLimit.filter(limit -> temperature.constantSign() < 0).orElse(Double.NEGATIVE_INFINITY);

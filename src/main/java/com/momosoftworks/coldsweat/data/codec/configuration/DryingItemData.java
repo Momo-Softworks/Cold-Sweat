@@ -8,6 +8,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.entity.Entity;
@@ -51,7 +52,7 @@ public class DryingItemData extends ConfigData implements RequirementHolder
      * Format: {@code ["item_id", "turns_into", *"sound"]}
      */
     public static final Codec<DryingItemData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
-            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter((DryingItemData data) -> data.item().merge(ItemRequirement::items)),
+            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter((DryingItemData data) -> RegistryList.merge(data.item(), ItemRequirement::ids)),
             TomlCodec.element(ConfigHelper.builtinCodec(Registry.ITEM), "turns_into").forGetter(data -> data.result.getItem()),
             TomlCodec.optionalElement(ConfigHelper.builtinCodec(Registry.SOUND_EVENT), "sound", SoundEvents.WET_GRASS_STEP).forGetter(DryingItemData::sound)
     ).apply(instance, (items, result, sound) -> new DryingItemData(new NegatableList<>(new ItemRequirement(items, NbtRequirement.NONE)), new ItemStack(result), new NegatableList<>(), sound)));

@@ -8,6 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.util.IStringSerializable;
@@ -34,39 +35,49 @@ import java.util.stream.Stream;
 
 public class BlockRequirement
 {
-    private final NegatableList<Either<ITag<Block>, Block>> blocks;
+    private final RegistryList<Block> ids;
     private final StateRequirement state;
     private final NbtRequirement nbt;
     private final List<Direction> sturdyFaces;
     private final Optional<Boolean> replaceable;
 
-    public BlockRequirement(NegatableList<Either<ITag<Block>, Block>> blocks, StateRequirement state,
+    public BlockRequirement(RegistryList<Block> ids, StateRequirement state,
                             NbtRequirement nbt, List<Direction> sturdyFaces,
                             Optional<Boolean> replaceable)
     {
-        this.blocks = blocks;
+        this.ids = ids;
         this.state = state;
         this.nbt = nbt;
         this.sturdyFaces = sturdyFaces;
         this.replaceable = replaceable;
     }
 
+    public BlockRequirement(NegatableList<Either<ITag<Block>, Block>> blocks, StateRequirement state,
+                            NbtRequirement nbt, List<Direction> sturdyFaces,
+                            Optional<Boolean> replaceable)
+    {
+        this(new RegistryList<>(blocks), state, nbt, sturdyFaces, replaceable);
+    }
+
     public BlockRequirement(List<Either<ITag<Block>, Block>> blocks)
     {   this(new NegatableList<>(blocks), StateRequirement.NONE, NbtRequirement.NONE, Arrays.asList(), Optional.empty());
     }
 
-    public static final BlockRequirement NONE = new BlockRequirement(new NegatableList<>(), StateRequirement.NONE, NbtRequirement.NONE, Arrays.asList(), Optional.empty());
+    public static final BlockRequirement NONE = new BlockRequirement(new RegistryList<>(), StateRequirement.NONE, NbtRequirement.NONE, Arrays.asList(), Optional.empty());
 
     public static final Codec<BlockRequirement> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            NegatableList.listCodec(ConfigHelper.tagOrBuiltinCodec(Registry.BLOCK_REGISTRY, Registry.BLOCK)).optionalFieldOf("blocks", new NegatableList<>()).forGetter(predicate -> predicate.blocks),
+            RegistryList.codec(Registry.BLOCK_REGISTRY, ConfigHelper.tagOrBuiltinCodec(Registry.BLOCK_REGISTRY, Registry.BLOCK)).optionalFieldOf("blocks", new RegistryList<>()).forGetter(predicate -> predicate.ids),
             StateRequirement.CODEC.optionalFieldOf("state", StateRequirement.NONE).forGetter(predicate -> predicate.state),
             NbtRequirement.CODEC.optionalFieldOf("nbt", NbtRequirement.NONE).forGetter(predicate -> predicate.nbt),
             Codec.STRING.xmap(Direction::byName, Direction::getName).listOf().optionalFieldOf("sturdy_faces", Arrays.asList()).forGetter(predicate -> predicate.sturdyFaces),
             Codec.BOOL.optionalFieldOf("replaceable").forGetter(predicate -> predicate.replaceable)
     ).apply(instance, BlockRequirement::new));
 
+    public RegistryList<Block> ids()
+    {   return ids;
+    }
     public NegatableList<Either<ITag<Block>, Block>> blocks()
-    {   return blocks;
+    {   return ids.entries();
     }
     public StateRequirement state()
     {   return state;
@@ -85,7 +96,7 @@ public class BlockRequirement
     {
         if (!level.isLoaded(pos)) return true;
 
-        if (!this.blocks.test(either -> either.map(state::is, state::is)))
+        if (!this.ids.test(either -> either.map(state::is, state::is)))
         {   return false;
         }
         if (!this.state.test(state))
@@ -124,7 +135,7 @@ public class BlockRequirement
         if (obj == null || getClass() != obj.getClass()) return false;
 
         BlockRequirement that = (BlockRequirement) obj;
-        return blocks.equals(that.blocks)
+        return ids.equals(that.ids)
             && state.equals(that.state)
             && nbt.equals(that.nbt)
             && sturdyFaces.equals(that.sturdyFaces)

@@ -26,6 +26,7 @@ import com.momosoftworks.coldsweat.client.gui.util.ImageButton;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.client.gui.widget.Widget;
 import com.momosoftworks.coldsweat.client.gui.util.WidgetTooltip;
+import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.button.AbstractButton;
@@ -34,6 +35,7 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.ITextProperties;
 import net.minecraft.util.text.IFormattableTextComponent;
 import net.minecraft.util.IReorderingProcessor;
+import net.minecraft.util.RegistryKey;
 import net.minecraft.util.registry.Registry;
 
 import javax.annotation.Nullable;
@@ -383,14 +385,24 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         List<ITextComponent> names = new ArrayList<>();
         registry.<E>getElements(data).forEach(element -> names.add(renderer.getName(element, elementRegistry)),
                                               element -> names.add(new StringTextComponent("!").append(renderer.getName(element, elementRegistry))));
+        NegatableList<RegistryKey<E>> missing = registry.<E>getIds(data).missing();
+        List<ITextComponent> missingNames = new ArrayList<>();
+        missing.forEach(key -> missingNames.add(renderer.getMissingName(key)),
+                        key -> missingNames.add(new StringTextComponent("!").withStyle(TextFormatting.GOLD).append(renderer.getMissingName(key))));
+
+        List<ITextComponent> tooltip = new ArrayList<>();
+        for (List<ITextComponent> list : Arrays.asList(names, missingNames))
+        {
+            tooltip.addAll(list.subList(0, Math.min(list.size(), 8)));
+            if (list.size() > 8)
+            {   tooltip.add(new StringTextComponent("..."));
+            }
+        }
+        names.addAll(missingNames);
         ITextComponent name = names.isEmpty() ? new TranslationTextComponent("cold_sweat.config.editor.unknown")
                        : names.size() == 1 ? names.get(0)
                        : new TranslationTextComponent("cold_sweat.config.entries.more", names.get(0), names.size() - 1);
 
-        List<ITextComponent> tooltip = new ArrayList<>(names.subList(0, Math.min(names.size(), 8)));
-        if (names.size() > 8)
-        {   tooltip.add(new StringTextComponent("..."));
-        }
         tooltip.addAll(this.getTooltip(data));
         List<EntryOverride<T, E>> overrides = entry.loaded().map(this::getOverrides).orElse(Arrays.asList());
         Map<E, OverrideType> overridden = new LinkedHashMap<>();
@@ -413,7 +425,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         String searchText = Stream.concat(names.stream().map(ITextComponent::getString),
                                           icons.stream().map(icon -> renderer.getName(icon).getString() + "\n" + elementRegistry.getKey(icon)))
                                   .collect(Collectors.joining("\n")).toLowerCase(Locale.ROOT);
-        return new Row<>(entry, name, this.getSummary(data), icons, overrides, searchText, tooltip.stream().reduce((a, b) -> a.copy().append("\n").append(b)).get());
+        return new Row<>(entry, name, this.getSummary(data), icons, missing.requirements(), overrides, searchText, tooltip.stream().reduce((a, b) -> a.copy().append("\n").append(b)).get());
     }
 
     private void addOverrideWarning(List<ITextComponent> tooltip, Map<E, OverrideType> overridden, OverrideType type)
@@ -435,15 +447,17 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         private final ITextComponent name;
         private final ConfigSummary summary;
         private final List<E> icons;
+        private final List<RegistryKey<E>> missingIcons;
         private final List<EntryOverride<T, E>> overrides;
         private final String searchText;
         private final ITextComponent tooltip;
 
-        Row(ConfigEntry<T> entry, ITextComponent name, ConfigSummary summary, List<E> icons, List<EntryOverride<T, E>> overrides, String searchText, ITextComponent tooltip)
+        Row(ConfigEntry<T> entry, ITextComponent name, ConfigSummary summary, List<E> icons, List<RegistryKey<E>> missingIcons, List<EntryOverride<T, E>> overrides, String searchText, ITextComponent tooltip)
         {   this.entry = entry;
             this.name = name;
             this.summary = summary;
             this.icons = icons;
+            this.missingIcons = missingIcons;
             this.overrides = overrides;
             this.searchText = searchText;
             this.tooltip = tooltip;
@@ -460,6 +474,9 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         }
         public List<E> icons()
         {   return icons;
+        }
+        public List<RegistryKey<E>> missingIcons()
+        {   return missingIcons;
         }
         public List<EntryOverride<T, E>> overrides()
         {   return overrides;
@@ -542,7 +559,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
             ConfigPanel.render(graphics, this.active && this.isHovered() ? ConfigPanel.Background.HOVERED_PANEL : ConfigPanel.Background.PANEL, this.x, this.y, panelWidth, this.height);
             graphics.setColor(1, 1, 1, 1);
             int iconY = this.y + (this.height - 16) / 2;
-            renderer.render(graphics, row.icons, this.x + 5, iconY);
+            renderer.render(graphics, row.icons, row.missingIcons, this.x + 5, iconY);
             if (disabled)
             {   graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 200);

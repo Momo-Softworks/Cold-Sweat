@@ -17,8 +17,9 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.util.registries.ModEntities;
-import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
+import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import net.minecraft.resources.IResourceManager;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
@@ -47,7 +48,7 @@ public class ModRegistries
             .withToml(() -> Arrays.asList(new TomlSource<>("item", ItemSettingsConfig.INSULATION_ITEMS, InsulatorData.tomlCodec(Insulation.Slot.ITEM), data -> data.slot() == Insulation.Slot.ITEM),
                                     new TomlSource<>("armor", ItemSettingsConfig.INSULATING_ARMOR, InsulatorData.tomlCodec(Insulation.Slot.ARMOR), data -> data.slot() == Insulation.Slot.ARMOR),
                                     new TomlSource<>("curio", ItemSettingsConfig.INSULATING_CURIOS, InsulatorData.tomlCodec(Insulation.Slot.CURIO), data -> data.slot() == Insulation.Slot.CURIO)))
-            .withElements(Registry.ITEM_REGISTRY, data -> data.item().merge(ItemRequirement::items))
+            .withElements(Registry.ITEM_REGISTRY, data -> RegistryList.merge(data.item(), ItemRequirement::ids))
             .onLoad(InsulatorData::validate)
             .synced();
     public static final RegistryHolder<FuelData> FUEL_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/fuel"), FuelData.CODEC, FuelData.class)
@@ -55,33 +56,35 @@ public class ModRegistries
                                     new TomlSource<>("icebox", ItemSettingsConfig.ICEBOX_FUELS, FuelData.tomlCodec(FuelData.FuelType.ICEBOX), data -> data.fuelType() == FuelData.FuelType.ICEBOX),
                                     new TomlSource<>("hearth", ItemSettingsConfig.HEARTH_FUELS, FuelData.tomlCodec(FuelData.FuelType.HEARTH), data -> data.fuelType() == FuelData.FuelType.HEARTH),
                                     new TomlSource<>("soul_lamp", ItemSettingsConfig.SOULSPRING_LAMP_FUELS, FuelData.tomlCodec(FuelData.FuelType.SOUL_LAMP), data -> data.fuelType() == FuelData.FuelType.SOUL_LAMP)))
-            .withElements(Registry.ITEM_REGISTRY, data -> data.item().merge(ItemRequirement::items))
+            .withElements(Registry.ITEM_REGISTRY, data -> RegistryList.merge(data.item(), ItemRequirement::ids))
             .synced();
     public static final RegistryHolder<FoodData> FOOD_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/food"), FoodData.CODEC, FoodData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("food", ItemSettingsConfig.FOOD_TEMPERATURES, FoodData.TOML_CODEC)))
-            .withElements(Registry.ITEM_REGISTRY, data -> data.item().merge(ItemRequirement::items))
+            .withElements(Registry.ITEM_REGISTRY, data -> RegistryList.merge(data.item(), ItemRequirement::ids))
             .synced();
     public static final RegistryHolder<ItemTempData> ITEM_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/item_temp"), ItemTempData.CODEC, ItemTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("item", ItemSettingsConfig.ITEM_TEMPERATURES, ItemTempData.TOML_CODEC)))
-            .withElements(Registry.ITEM_REGISTRY, data -> data.item().merge(ItemRequirement::items))
+            .withElements(Registry.ITEM_REGISTRY, data -> RegistryList.merge(data.item(), ItemRequirement::ids))
             .synced();
     public static final RegistryHolder<DryingItemData> DRYING_ITEM_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/drying_item"), DryingItemData.CODEC, DryingItemData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("item", ItemSettingsConfig.DRYING_ITEMS, DryingItemData.TOML_CODEC)))
+            .withElements(Registry.ITEM_REGISTRY, data -> RegistryList.merge(data.item(), ItemRequirement::ids))
             .synced();
     public static final RegistryHolder<ItemInsulationSlotsData> INSULATION_SLOTS_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "item/insulation_slots"), ItemInsulationSlotsData.CODEC, ItemInsulationSlotsData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("item", ItemSettingsConfig.INSULATION_SLOT_OVERRIDES, ItemInsulationSlotsData.TOML_CODEC)))
+            .withElements(Registry.ITEM_REGISTRY, data -> RegistryList.merge(data.item(), ItemRequirement::ids))
             .synced();
 
     // World Registries
     public static final RegistryHolder<BlockTempData> BLOCK_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "block/block_temp"), BlockTempData.CODEC, BlockTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("block", WorldSettingsConfig.BLOCK_TEMPERATURES, BlockTempData.TOML_CODEC)))
-            .withElements(Registry.BLOCK_REGISTRY, data -> data.block().merge(BlockRequirement::blocks))
+            .withElements(Registry.BLOCK_REGISTRY, data -> RegistryList.merge(data.block(), BlockRequirement::ids))
             .onLoad(entries -> entries.forEach(entry -> entry.loaded().ifPresent(data -> BlockTempRegistry.register(new ConfiguredBlockTemp(data)))))
             .synced();
     public static final RegistryHolder<BiomeTempData> BIOME_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "world/biome_temp"), BiomeTempData.CODEC, BiomeTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("temperature", WorldSettingsConfig.BIOME_TEMPERATURES, BiomeTempData.tomlCodec(false), data -> !data.isOffset()),
                                     new TomlSource<>("offset", WorldSettingsConfig.BIOME_TEMP_OFFSETS, BiomeTempData.tomlCodec(true), BiomeTempData::isOffset)))
-            .withElements(Registry.BIOME_REGISTRY, data -> RegistryHelper.getValues(data.biomes()).map(Either::right))
+            .withElements(Registry.BIOME_REGISTRY, data -> OptionalHolder.toIds(data.biomes()))
             .synced();
     public static final RegistryHolder<DimensionTempData> DIMENSION_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "world/dimension_temp"), DimensionTempData.CODEC, DimensionTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("temperature", WorldSettingsConfig.DIMENSION_TEMPERATURES, DimensionTempData.tomlCodec(false), data -> !data.isOffset()),
@@ -97,7 +100,8 @@ public class ModRegistries
             .withToml(() -> Arrays.asList(new TomlSource<>("mount", EntitySettingsConfig.INSULATED_MOUNTS, MountData.TOML_CODEC)));
     public static final RegistryHolder<SpawnBiomeData> ENTITY_SPAWN_BIOME_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "entity/spawn_biome"), SpawnBiomeData.CODEC, SpawnBiomeData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("chameleon", EntitySettingsConfig.CHAMELEON_SPAWN_BIOMES, SpawnBiomeData.tomlCodec(ModEntities.CHAMELEON), data -> data.entities().equals(new NegatableList<>(Either.right(ModEntities.CHAMELEON)))),
-                                    new TomlSource<>("goat", EntitySettingsConfig.GOAT_SPAWN_BIOMES, SpawnBiomeData.tomlCodec(ModEntities.GOAT), data -> data.entities().equals(new NegatableList<>(Either.right(ModEntities.GOAT))))));
+                                    new TomlSource<>("goat", EntitySettingsConfig.GOAT_SPAWN_BIOMES, SpawnBiomeData.tomlCodec(ModEntities.GOAT), data -> data.entities().equals(new NegatableList<>(Either.right(ModEntities.GOAT))))))
+            .withElements(Registry.BIOME_REGISTRY, data -> OptionalHolder.toIds(data.biomes()));
     public static final RegistryHolder<EntityTempData> ENTITY_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "entity/entity_temp"), EntityTempData.CODEC, EntityTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("entity", EntitySettingsConfig.ENTITY_TEMPERATURES, EntityTempData.TOML_CODEC)));
     public static final RegistryHolder<EntityClimateData> ENTITY_CLIMATE_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "entity/climate"), EntityClimateData.CODEC, EntityClimateData.class)

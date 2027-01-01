@@ -2,10 +2,12 @@ package com.momosoftworks.coldsweat.data.codec.requirement;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -15,6 +17,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionUtils;
 import net.minecraft.tags.ITag;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.Registry;
 
 import java.util.*;
@@ -23,7 +26,7 @@ import java.util.stream.Collectors;
 
 public class ItemRequirement
 {
-    private final NegatableList<Either<ITag<Item>, Item>> items;
+    private final RegistryList<Item> ids;
     private final IntegerBounds count;
     private final IntegerBounds durability;
     private final NegatableList<EnchantmentRequirement> enchantments;
@@ -33,18 +36,20 @@ public class ItemRequirement
 
     public static final Item WILDCARD_ITEM = null;
 
-    private static final Codec<Either<ITag<Item>, Item>> ITEM_CODEC = Codec.either(ConfigHelper.tagOrBuiltinCodec(Registry.ITEM_REGISTRY, Registry.ITEM), Codec.STRING).xmap(
+    private static final Codec<Either<ITag<Item>, Item>> ITEM_CODEC = Codec.either(ConfigHelper.tagOrBuiltinCodec(Registry.ITEM_REGISTRY, Registry.ITEM), Codec.STRING).comapFlatMap(
         itemOrString -> {
-            if (itemOrString.left().isPresent()) return itemOrString.left().get();
+            if (itemOrString.left().isPresent()) return DataResult.success(itemOrString.left().get());
             String itemName = itemOrString.right().get();
-            if (itemName.equals("*")) return Either.right(WILDCARD_ITEM);
-            throw new IllegalArgumentException("Could not find item: " + itemName);
+            if (itemName.equals("*")) return DataResult.success(Either.right(WILDCARD_ITEM));
+            // Valid IDs are kept as missing items
+            if (ResourceLocation.tryParse(itemName) != null) return DataResult.error("Could not find item: " + itemName);
+            throw new IllegalArgumentException("Invalid item ID: " + itemName);
         },
         tagOrItem -> tagOrItem.map(left -> Either.left(Either.left(left)),
                                    right -> right == WILDCARD_ITEM ? Either.right("*") : Either.left(Either.right(right))));
 
     public static final Codec<ItemRequirement> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            NegatableList.listCodec(ITEM_CODEC).fieldOf("items").forGetter(predicate -> predicate.items),
+            RegistryList.codec(Registry.ITEM_REGISTRY, ITEM_CODEC).fieldOf("items").forGetter(predicate -> predicate.ids),
             IntegerBounds.CODEC.optionalFieldOf("count", IntegerBounds.NONE).forGetter(predicate -> predicate.count),
             IntegerBounds.CODEC.optionalFieldOf("durability", IntegerBounds.NONE).forGetter(predicate -> predicate.durability),
             NegatableList.listCodec(EnchantmentRequirement.CODEC).optionalFieldOf("enchantments", new NegatableList<>()).forGetter(predicate -> predicate.enchantments),
@@ -55,18 +60,34 @@ public class ItemRequirement
     public static final ItemRequirement NONE = new ItemRequirement(new NegatableList<>(), IntegerBounds.NONE, IntegerBounds.NONE,
                                                                    new NegatableList<>(), Optional.empty(), new NbtRequirement());
 
-    public ItemRequirement(NegatableList<Either<ITag<Item>, Item>> items,
+    public ItemRequirement(RegistryList<Item> ids,
                            IntegerBounds count, IntegerBounds durability,
                            NegatableList<EnchantmentRequirement> enchantments,
                            Optional<Potion> potion, NbtRequirement nbt, Optional<Predicate<ItemStack>> predicate)
     {
-        this.items = items;
+        this.ids = ids;
         this.count = count;
         this.durability = durability;
         this.enchantments = enchantments;
         this.potion = potion;
         this.nbt = nbt;
         this.predicate = predicate;
+    }
+
+    public ItemRequirement(RegistryList<Item> ids,
+                           IntegerBounds count, IntegerBounds durability,
+                           NegatableList<EnchantmentRequirement> enchantments,
+                           Optional<Potion> potion, NbtRequirement nbt)
+    {
+        this(ids, count, durability, enchantments, potion, nbt, Optional.empty());
+    }
+
+    public ItemRequirement(NegatableList<Either<ITag<Item>, Item>> items,
+                           IntegerBounds count, IntegerBounds durability,
+                           NegatableList<EnchantmentRequirement> enchantments,
+                           Optional<Potion> potion, NbtRequirement nbt, Optional<Predicate<ItemStack>> predicate)
+    {
+        this(new RegistryList<>(items), count, durability, enchantments, potion, nbt, predicate);
     }
 
     public ItemRequirement(NegatableList<Either<ITag<Item>, Item>> items,
@@ -79,7 +100,12 @@ public class ItemRequirement
 
     public ItemRequirement(NegatableList<Either<ITag<Item>, Item>> items, NbtRequirement nbt)
     {
-        this(items, IntegerBounds.NONE, IntegerBounds.NONE, new NegatableList<>(), Optional.empty(), nbt);
+        this(new RegistryList<>(items), nbt);
+    }
+
+    public ItemRequirement(RegistryList<Item> ids, NbtRequirement nbt)
+    {
+        this(ids, IntegerBounds.NONE, IntegerBounds.NONE, new NegatableList<>(), Optional.empty(), nbt);
     }
 
     public ItemRequirement(Collection<Item> items, Predicate<ItemStack> predicate)
@@ -93,8 +119,11 @@ public class ItemRequirement
         this(new NegatableList<>(), IntegerBounds.NONE, IntegerBounds.NONE, new NegatableList<>(), Optional.empty(), new NbtRequirement(), Optional.of(predicate));
     }
 
+    public RegistryList<Item> ids()
+    {   return ids;
+    }
     public NegatableList<Either<ITag<Item>, Item>> items()
-    {   return items;
+    {   return ids.entries();
     }
     public IntegerBounds count()
     {   return count;
@@ -117,11 +146,11 @@ public class ItemRequirement
 
     public boolean test(ItemStack stack, boolean ignoreCount)
     {
-        if (stack.isEmpty() && !items.isEmpty())
+        if (stack.isEmpty() && !ids.isEmpty())
         {   return false;
         }
 
-        if (!items.test(either -> either.map(tag -> tag.contains(stack.getItem()), right -> right == WILDCARD_ITEM || stack.getItem() == right)))
+        if (!ids.test(either -> either.map(tag -> tag.contains(stack.getItem()), right -> right == WILDCARD_ITEM || stack.getItem() == right)))
         {   return false;
         }
         if (this.predicate.isPresent())
@@ -162,7 +191,7 @@ public class ItemRequirement
         if (obj == null || getClass() != obj.getClass()) return false;
 
         ItemRequirement that = (ItemRequirement) obj;
-        return items.equals(that.items)
+        return ids.equals(that.ids)
             && count.equals(that.count)
             && durability.equals(that.durability)
             && enchantments.equals(that.enchantments)

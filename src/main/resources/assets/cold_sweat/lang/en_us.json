@@ -202,6 +202,7 @@
   "cold_sweat.config.editor.search":                "Search...",
 
   "cold_sweat.config.editor.unknown":               "None",
+  "cold_sweat.config.editor.missing":               "%s (missing)",
   "cold_sweat.config.editor.remove":                "Remove",
   "cold_sweat.config.editor.expand":                "Expand",
   "cold_sweat.config.editor.locked":                "This entry has multiple requirements, so its targets can only be changed in the file",
