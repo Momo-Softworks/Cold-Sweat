@@ -7,6 +7,7 @@ import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
 import com.momosoftworks.coldsweat.api.event.vanilla.ProbeEventBusEvent;
 import com.momosoftworks.coldsweat.api.event.vanilla.ServerConfigsLoadedEvent;
 import com.momosoftworks.coldsweat.api.registry.BlockTempRegistry;
+import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.ConfiguredBlockTemp;
 import com.momosoftworks.coldsweat.config.ConfigEntry.State;
@@ -51,13 +52,16 @@ public class ConfigLoadingHandler
     public static final Multimap<RegistryHolder<?>, Holder<RegistryModifierData<?>>> REGISTRY_MODIFIERS = new RegistryMultiMap<>();
     private static final List<OptionalHolder<?>> OPTIONAL_HOLDERS = new ArrayList<>();
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void loadConfigsEvent(ServerConfigsLoadedEvent event)
     {   loadConfigs(event.getServer().registryAccess());
     }
 
     public static void loadConfigs(RegistryAccess registryAccess)
     {
+        // Configs can refer to TempModifiers
+        TempModifierRegistry.rebuild();
+
         ConfigSettings.clear();
         BlockTempRegistry.flush();
 
