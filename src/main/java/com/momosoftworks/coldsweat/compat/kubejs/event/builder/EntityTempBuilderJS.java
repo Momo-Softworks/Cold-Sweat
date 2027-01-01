@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
 import com.momosoftworks.coldsweat.api.util.Temperature;
+import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
 import com.momosoftworks.coldsweat.data.codec.configuration.EntityTempData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
@@ -14,8 +15,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Collection;
-import java.util.Map;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class EntityTempBuilderJS
@@ -45,21 +44,21 @@ public class EntityTempBuilderJS
         return this;
     }
 
-    public EntityTempBuilderJS temperature(Function<Map<String, Object>, Double> function)
+    public EntityTempBuilderJS temperature(ValueFunctionJS.ToDouble function)
     {
-        this.temperature = ValueGetter.of(function);
+        this.temperature = ValueFunctionJS.ToDouble.getter(function);
         return this;
     }
-    public EntityTempBuilderJS temperature(double temperature)
+    public EntityTempBuilderJS temperature(Double temperature)
     {   this.temperature = ValueGetter.constant(temperature);
         return this;
     }
 
-    public EntityTempBuilderJS range(Function<Map<String, Object>, Double> function)
-    {   this.range = ValueGetter.of(function);
+    public EntityTempBuilderJS range(ValueFunctionJS.ToDouble function)
+    {   this.range = ValueFunctionJS.ToDouble.getter(function);
         return this;
     }
-    public EntityTempBuilderJS range(double range)
+    public EntityTempBuilderJS range(Double range)
     {   this.range = ValueGetter.constant(range);
         return this;
     }
@@ -69,29 +68,29 @@ public class EntityTempBuilderJS
         return this;
     }
 
-    public EntityTempBuilderJS maxEffect(Function<Map<String, Object>, Double> function)
-    {   this.maxEffect = ValueGetter.of(function);
+    public EntityTempBuilderJS maxEffect(ValueFunctionJS.ToDouble function)
+    {   this.maxEffect = ValueFunctionJS.ToDouble.getter(function);
         return this;
     }
-    public EntityTempBuilderJS maxEffect(double maxEffect)
+    public EntityTempBuilderJS maxEffect(Double maxEffect)
     {   this.maxEffect = ValueGetter.constant(maxEffect);
         return this;
     }
 
-    public EntityTempBuilderJS maxTemperature(Function<Map<String, Object>, Double> function)
-    {   this.maxTemperature = ValueGetter.of(function);
+    public EntityTempBuilderJS maxTemperature(ValueFunctionJS.ToDouble function)
+    {   this.maxTemperature = ValueFunctionJS.ToDouble.getter(function);
         return this;
     }
-    public EntityTempBuilderJS maxTemperature(double maxTemperature)
+    public EntityTempBuilderJS maxTemperature(Double maxTemperature)
     {   this.maxTemperature = ValueGetter.constant(maxTemperature);
         return this;
     }
 
-    public EntityTempBuilderJS minTemperature(Function<Map<String, Object>, Double> function)
-    {   this.minTemperature = ValueGetter.of(function);
+    public EntityTempBuilderJS minTemperature(ValueFunctionJS.ToDouble function)
+    {   this.minTemperature = ValueFunctionJS.ToDouble.getter(function);
         return this;
     }
-    public EntityTempBuilderJS minTemperature(double minTemperature)
+    public EntityTempBuilderJS minTemperature(Double minTemperature)
     {   this.minTemperature = ValueGetter.constant(minTemperature);
         return this;
     }
@@ -106,8 +105,8 @@ public class EntityTempBuilderJS
         return this;
     }
 
-    public EntityTempBuilderJS affectsSelf(Function<Map<String, Object>, Boolean> function)
-    {   this.affectsSelf = ValueGetter.of(function);
+    public EntityTempBuilderJS affectsSelf(ValueFunctionJS.ToBoolean function)
+    {   this.affectsSelf = ValueFunctionJS.ToBoolean.getter(function);
         return this;
     }
     public EntityTempBuilderJS affectsSelf(boolean affectsSelf)
