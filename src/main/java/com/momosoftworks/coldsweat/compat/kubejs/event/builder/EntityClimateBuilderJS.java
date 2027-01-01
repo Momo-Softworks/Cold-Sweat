@@ -1,16 +1,15 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.codec.configuration.EntityClimateData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.Collection;
 
 public class EntityClimateBuilderJS
 {
@@ -25,12 +24,12 @@ public class EntityClimateBuilderJS
 
     public EntityClimateBuilderJS entities(String... entities)
     {
-        Collection<EntityType<?>> entList = RegistryHelper.mapForgeRegistryTagList(ForgeRegistries.ENTITY_TYPES, ConfigHelper.getEntityTypes(entities));
+        NegatableList<Either<TagKey<EntityType<?>>, EntityType<?>>> entList = ConfigHelper.getEntityTypes(entities);
         if (entList.isEmpty() && entities.length != 0)
         {   this.entityPredicate.add(EntityRequirement.NONE, true);
         }
         else
-        {   this.entityPredicate.add(new EntityRequirement(entList, null), false);
+        {   this.entityPredicate.add(new EntityRequirement(entList), false);
         }
         return this;
     }

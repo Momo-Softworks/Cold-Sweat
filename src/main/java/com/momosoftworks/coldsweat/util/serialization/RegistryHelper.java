@@ -2,6 +2,7 @@ package com.momosoftworks.coldsweat.util.serialization;
 
 import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.api.event.vanilla.ServerConfigsLoadedEvent;
+import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -125,14 +127,18 @@ public class RegistryHelper
     }
 
     /**
-     * @return The items that the requirements could apply to. Exclusions are ignored if they have other conditions
+     * @return The items that the requirements could apply to. Excluded requirements are ignored, as they can have other conditions
      */
     public static List<Item> getItems(NegatableList<ItemRequirement> requirements)
-    {   return mapForgeRegistryTagList(ForgeRegistries.ITEMS, requirements.flatten(ItemRequirement::items));
+    {   return requirements.requirements().stream().flatMap(requirement -> mapForgeRegistryTagList(ForgeRegistries.ITEMS, requirement.items()).stream()).toList();
+    }
+
+    public static List<Block> getBlocks(NegatableList<BlockRequirement> requirements)
+    {   return requirements.requirements().stream().flatMap(requirement -> mapForgeRegistryTagList(ForgeRegistries.BLOCKS, requirement.blocks()).stream()).toList();
     }
 
     public static List<EntityType<?>> getEntities(NegatableList<EntityRequirement> requirements)
-    {   return mapForgeRegistryTagList(ForgeRegistries.ENTITY_TYPES, requirements.flatten(EntityRequirement::entities));
+    {   return requirements.requirements().stream().<EntityType<?>>flatMap(requirement -> mapForgeRegistryTagList(ForgeRegistries.ENTITY_TYPES, requirement.entities()).stream()).toList();
     }
 
     public static <T> List<Holder<T>> getHolders(ResourceKey<Registry<T>> registry, NegatableList<Either<TagKey<T>, OptionalHolder<T>>> elements, @Nullable RegistryAccess registryAccess)
