@@ -65,4 +65,46 @@ public abstract class SimpleBlockTemp extends BlockTemp
     public boolean isLogarithmic(LivingEntity entity, Level level, BlockPos pos, BlockState state)
     {   return this.logarithmic;
     }
+
+    @Override
+    @Deprecated(since = "2.4.3", forRemoval = true)
+    public double minEffect()
+    {   return this.minEffect;
+    }
+
+    @Override
+    @Deprecated(since = "2.4.3", forRemoval = true)
+    public double maxEffect()
+    {   return this.maxEffect;
+    }
+
+    @Override
+    @Deprecated(since = "2.4.3", forRemoval = true)
+    public double minTemperature()
+    {   return this.minTemp;
+    }
+
+    @Override
+    @Deprecated(since = "2.4.3", forRemoval = true)
+    public double maxTemperature()
+    {   return this.maxTemp;
+    }
+
+    @Override
+    @Deprecated(since = "2.4.3", forRemoval = true)
+    public double range()
+    {   return this.range;
+    }
+
+    @Override
+    @Deprecated(since = "2.4.3", forRemoval = true)
+    public boolean fade()
+    {   return this.fade;
+    }
+
+    @Override
+    @Deprecated(since = "2.4.3", forRemoval = true)
+    public boolean logarithmic()
+    {   return this.logarithmic;
+    }
 }

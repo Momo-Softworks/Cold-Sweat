@@ -3,13 +3,14 @@ package com.momosoftworks.coldsweat.compat.kubejs.event;
 import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
-import com.momosoftworks.coldsweat.api.registry.BlockTempRegistry;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.compat.kubejs.event.builder.*;
+import com.momosoftworks.coldsweat.compat.kubejs.util.ConfigIdJS;
 import com.momosoftworks.coldsweat.compat.kubejs.util.TempModifierDataJS;
 import com.momosoftworks.coldsweat.compat.kubejs.util.TempModifierJS;
+import com.momosoftworks.coldsweat.compat.kubejs.util.UnitsJS;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.RegistryHolder;
@@ -27,14 +28,25 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 
+import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
-import java.util.Optional;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
+/**
+ * Number parameters use {@link Double}, as KubeJS can't tell methods apart if strings can be used as numbers.<br>
+ * Methods with varargs can't be told apart by their strings either, so optional parameters are part of the varargs
+ */
 public class ModRegistriesEventJS implements KubeStartupEvent
 {
+    // For entries from deprecated methods
+    private static final ConfigIdJS NO_ID = null;
+
     private final LoadRegistriesEvent.Pre event;
     private int itemTempCount = 0;
 
@@ -43,32 +55,64 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         this.event = event;
     }
 
+    private <V extends ConfigData> void addEntry(RegistryHolder<V> registry, @Nullable ConfigIdJS id, V data)
+    {
+        if (!data.areRequiredModsLoaded()) return;
+        if (id == null)
+        {   this.event.addRegistryEntry(registry, data);
+            return;
+        }
+        if (id.id().getNamespace().equals("minecraft"))
+        {   ColdSweat.LOGGER.error("KubeJS: Non-Minecraft namespace required for config IDs (i.e. mymod:my_config): {}", id.id());
+            return;
+        }
+        this.event.addRegistryEntry(registry, id.id(), data);
+    }
+
     /*
      Block Temperature
      */
 
-    public void addBlockTemperature(Consumer<BlockTempBuilderJS> builder, BlockTempBuilderJS.Function function)
+    public void addBlockTemperature(ConfigIdJS id, Consumer<BlockTempBuilderJS> builder, BlockTempBuilderJS.Function function)
     {
         BlockTempBuilderJS blockTempJS = new BlockTempBuilderJS();
         builder.accept(blockTempJS);
         BlockTemp blockTemp = blockTempJS.build(function);
         if (blockTemp.getAffectedBlocks().isEmpty()) return;
 
-        BlockTempRegistry.register(blockTemp);
+        BlockTempData blockTempData = new BlockTempData(blockTemp);
+        blockTempData.setConfigType(ConfigData.Type.KUBEJS);
+        this.addEntry(ModRegistries.BLOCK_TEMP_DATA, id, blockTempData);
         ColdSweat.LOGGER.info("Registered KubeJS block temperature for blocks: {}", blockTempJS.blocks);
     }
 
-    public void addBlockTemperature(double temperature, String units, Consumer<BlockTempBuilderJS> builder)
+    public void addBlockTemperature(ConfigIdJS id, Double temperature, String units, Consumer<BlockTempBuilderJS> builder)
     {
         builder = ((Consumer<BlockTempBuilderJS>) blockTemp -> blockTemp.units(Temperature.Units.fromID(units))).andThen(builder);
-        addBlockTemperature(builder, (level, entity, state, pos, distance) -> temperature);
+        addBlockTemperature(id, builder, (level, entity, state, pos, distance) -> temperature);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addBlockTemperature(Consumer<BlockTempBuilderJS> builder, BlockTempBuilderJS.Function function)
+    {   addBlockTemperature(NO_ID, builder, function);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addBlockTemperature(Double temperature, String units, Consumer<BlockTempBuilderJS> builder)
+    {   addBlockTemperature(NO_ID, temperature, units, builder);
     }
 
     /*
      Insulator
      */
 
-    public void addInsulator(Consumer<InsulatorBuilderJS> builder)
+    public void addInsulator(ConfigIdJS id, Consumer<InsulatorBuilderJS> builder)
     {
         InsulatorBuilderJS insulatorJS = new InsulatorBuilderJS();
         builder.accept(insulatorJS);
@@ -77,16 +121,22 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         InsulatorData insulatorDate = insulatorJS.build();
-        if (!insulatorDate.areRequiredModsLoaded()) return;
+        this.addEntry(ModRegistries.INSULATOR_DATA, id, insulatorDate);
+    }
 
-        this.event.addRegistryEntry(ModRegistries.INSULATOR_DATA, insulatorDate);
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addInsulator(Consumer<InsulatorBuilderJS> builder)
+    {   addInsulator(NO_ID, builder);
     }
 
     /*
      Food Temperature
      */
 
-    public void addFoodTemperature(Consumer<FoodBuilderJS> builder)
+    public void addFoodTemperature(ConfigIdJS id, Consumer<FoodBuilderJS> builder)
     {
         FoodBuilderJS foodJS = new FoodBuilderJS();
         builder.accept(foodJS);
@@ -95,16 +145,22 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         FoodData foodData = foodJS.build();
-        if (!foodData.areRequiredModsLoaded()) return;
+        this.addEntry(ModRegistries.FOOD_DATA, id, foodData);
+    }
 
-        this.event.addRegistryEntry(ModRegistries.FOOD_DATA, foodData);
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addFoodTemperature(Consumer<FoodBuilderJS> builder)
+    {   addFoodTemperature(NO_ID, builder);
     }
 
     /*
      Fuel
      */
 
-    private void addFuel(Consumer<FuelBuilderJS> builder, FuelData.FuelType fuelType)
+    private void addFuel(ConfigIdJS id, Consumer<FuelBuilderJS> builder, FuelData.FuelType fuelType)
     {
         FuelBuilderJS fuelJS = new FuelBuilderJS();
         builder.accept(fuelJS);
@@ -113,32 +169,62 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         FuelData fuelData = fuelJS.build(fuelType);
-        if (!fuelData.areRequiredModsLoaded()) return;
-
-        this.event.addRegistryEntry(ModRegistries.FUEL_DATA, fuelData);
+        this.addEntry(ModRegistries.FUEL_DATA, id, fuelData);
     }
 
+    public void addHearthFuel(ConfigIdJS id, Consumer<FuelBuilderJS> builder)
+    {   addFuel(id, builder, FuelData.FuelType.HEARTH);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
     public void addHearthFuel(Consumer<FuelBuilderJS> builder)
-    {   addFuel(builder, FuelData.FuelType.HEARTH);
+    {   addHearthFuel(NO_ID, builder);
     }
 
+    public void addBoilerFuel(ConfigIdJS id, Consumer<FuelBuilderJS> builder)
+    {   addFuel(id, builder, FuelData.FuelType.BOILER);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
     public void addBoilerFuel(Consumer<FuelBuilderJS> builder)
-    {   addFuel(builder, FuelData.FuelType.BOILER);
+    {   addBoilerFuel(NO_ID, builder);
     }
 
+    public void addIceboxFuel(ConfigIdJS id, Consumer<FuelBuilderJS> builder)
+    {   addFuel(id, builder, FuelData.FuelType.ICEBOX);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
     public void addIceboxFuel(Consumer<FuelBuilderJS> builder)
-    {   addFuel(builder, FuelData.FuelType.ICEBOX);
+    {   addIceboxFuel(NO_ID, builder);
     }
 
+    public void addSoulspringLampFuel(ConfigIdJS id, Consumer<FuelBuilderJS> builder)
+    {   addFuel(id, builder, FuelData.FuelType.SOUL_LAMP);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
     public void addSoulspringLampFuel(Consumer<FuelBuilderJS> builder)
-    {   addFuel(builder, FuelData.FuelType.SOUL_LAMP);
+    {   addSoulspringLampFuel(NO_ID, builder);
     }
 
     /*
      Item Temperature
      */
 
-    public void addItemTemperature(Consumer<ItemTempBuilderJS> builder)
+    public void addItemTemperature(ConfigIdJS id, Consumer<ItemTempBuilderJS> builder)
     {
         ItemTempBuilderJS itemTempJS = new ItemTempBuilderJS(itemTempCount++);
         builder.accept(itemTempJS);
@@ -147,16 +233,22 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         ItemTempData itemData = itemTempJS.build();
-        if (!itemData.areRequiredModsLoaded()) return;
+        this.addEntry(ModRegistries.ITEM_TEMP_DATA, id, itemData);
+    }
 
-        this.event.addRegistryEntry(ModRegistries.ITEM_TEMP_DATA, itemData);
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addItemTemperature(Consumer<ItemTempBuilderJS> builder)
+    {   addItemTemperature(NO_ID, builder);
     }
 
     /*
      Drying Item
      */
 
-    public void addDryingItem(Consumer<DryingItemBuilderJS> builder)
+    public void addDryingItem(ConfigIdJS id, Consumer<DryingItemBuilderJS> builder)
     {
         DryingItemBuilderJS dryingItemJS = new DryingItemBuilderJS();
         builder.accept(dryingItemJS);
@@ -165,12 +257,18 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         DryingItemData dryingData = dryingItemJS.build();
-        if (!dryingData.areRequiredModsLoaded()) return;
-
-        this.event.addRegistryEntry(ModRegistries.DRYING_ITEM_DATA, dryingData);
+        this.addEntry(ModRegistries.DRYING_ITEM_DATA, id, dryingData);
     }
 
-    private <K, V extends ConfigData> void addRegistryConfig(ResourceKey<Registry<K>> keyRegistry,
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addDryingItem(Consumer<DryingItemBuilderJS> builder)
+    {   addDryingItem(NO_ID, builder);
+    }
+
+    private <K, V extends ConfigData> void addRegistryConfig(ConfigIdJS id, ResourceKey<Registry<K>> keyRegistry,
                                                              RegistryHolder<V> modRegistry,
                                                              String[] rawKeys,
                                                              Function<NegatableList<Either<TagKey<K>, OptionalHolder<K>>>, V> constructor)
@@ -182,86 +280,164 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
         V configData = constructor.apply(parsed);
         configData.setConfigType(ConfigData.Type.KUBEJS);
-        if (!configData.areRequiredModsLoaded()) return;
-
-        this.event.addRegistryEntry(modRegistry, configData);
+        this.addEntry(modRegistry, id, configData);
     }
 
     /*
      Biome Temperature
      */
 
-    public void addBiomeTemperature(double minTemp, double maxTemp, String units, String[] biomes, double waterTemp, double freezingPoint)
-    {
-        this.addRegistryConfig(Registries.BIOME, ModRegistries.BIOME_TEMP_DATA, biomes,
-                parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.of(waterTemp), Optional.of(freezingPoint), false, false));
-    }
-    public void addBiomeTemperature(double minTemp, double maxTemp, String units, String... biomes)
-    {
-        this.addRegistryConfig(Registries.BIOME, ModRegistries.BIOME_TEMP_DATA, biomes,
-                               parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.empty(), Optional.empty(), false, false));
+    /**
+     * @param biomes The IDs of the biomes, which can be followed by the water temperature and freezing point
+     */
+    public void addBiomeTemperature(ConfigIdJS id, Double minTemp, Double maxTemp, String units, Object... biomes)
+    {   this.addBiomeConfig(id, minTemp, maxTemp, units, biomes, false);
     }
 
-    public void addBiomeOffset(double minTemp, double maxTemp, String units, String[] biomes, double waterTemp, double freezingPoint)
-    {
-        this.addRegistryConfig(Registries.BIOME, ModRegistries.BIOME_TEMP_DATA, biomes,
-                parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.of(waterTemp), Optional.of(freezingPoint), true, false));
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addBiomeTemperature(Double minTemp, Double maxTemp, String units, Object... biomes)
+    {   addBiomeTemperature(NO_ID, minTemp, maxTemp, units, biomes);
     }
-    public void addBiomeOffset(double minTemp, double maxTemp, String units, String... biomes)
+
+    /**
+     * @param biomes The IDs of the biomes, which can be followed by the water temperature and freezing point
+     */
+    public void addBiomeOffset(ConfigIdJS id, Double minTemp, Double maxTemp, String units, Object... biomes)
+    {   this.addBiomeConfig(id, minTemp, maxTemp, units, biomes, true);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addBiomeOffset(Double minTemp, Double maxTemp, String units, Object... biomes)
+    {   addBiomeOffset(NO_ID, minTemp, maxTemp, units, biomes);
+    }
+
+    private void addBiomeConfig(@Nullable ConfigIdJS id, double minTemp, double maxTemp, String units, Object[] args, boolean isOffset)
     {
-        this.addRegistryConfig(Registries.BIOME, ModRegistries.BIOME_TEMP_DATA, biomes,
-                               parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.empty(), Optional.empty(), true, false));
+        List<String> biomes = new ArrayList<>();
+        List<Double> waterTemps = new ArrayList<>();
+        flatten(args).forEach(arg ->
+        {
+            if (arg instanceof Number number) waterTemps.add(number.doubleValue());
+            else biomes.add(arg.toString());
+        });
+        this.addRegistryConfig(id, Registries.BIOME, ModRegistries.BIOME_TEMP_DATA, biomes.toArray(new String[0]),
+                               parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units),
+                                                                 waterTemps.stream().findFirst(), waterTemps.stream().skip(1).findFirst(), isOffset, false));
+    }
+
+    private static Stream<Object> flatten(Object arg)
+    {
+        if (arg instanceof Object[] array) return Arrays.stream(array).flatMap(ModRegistriesEventJS::flatten);
+        if (arg instanceof Collection<?> collection) return collection.stream().flatMap(ModRegistriesEventJS::flatten);
+        return Stream.of(arg);
     }
 
     /*
      Dimension Temperature
      */
 
-    public void addDimensionTemperature(double min, double max, String units, String... dimensions)
+    public void addDimensionTemperature(ConfigIdJS id, Double min, Double max, String units, String... dimensions)
     {
-        this.addRegistryConfig(Registries.DIMENSION_TYPE, ModRegistries.DIMENSION_TEMP_DATA, dimensions,
-                parsedDimensions -> new DimensionTempData(parsedDimensions, min, max, Temperature.Units.fromID(units), false));
+        this.addRegistryConfig(id, Registries.DIMENSION_TYPE, ModRegistries.DIMENSION_TEMP_DATA, dimensions,
+                               parsedDimensions -> new DimensionTempData(parsedDimensions, min, max, Temperature.Units.fromID(units), false));
     }
-    public void addDimensionTemperature(double temperature, String units, String... dimensions)
-    {   addDimensionTemperature(temperature, temperature, units, dimensions);
+    public void addDimensionTemperature(ConfigIdJS id, Double temperature, UnitsJS units, String... dimensions)
+    {   addDimensionTemperature(id, temperature, temperature, units.units().getSerializedName(), dimensions);
     }
 
-    public void addDimensionOffset(double min, double max, String units, String... dimensions)
-    {
-        this.addRegistryConfig(Registries.DIMENSION_TYPE, ModRegistries.DIMENSION_TEMP_DATA, dimensions,
-                parsedDimensions -> new DimensionTempData(parsedDimensions, min, max, Temperature.Units.fromID(units), true));
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addDimensionTemperature(Double min, Double max, String units, String... dimensions)
+    {   addDimensionTemperature(NO_ID, min, max, units, dimensions);
     }
-    public void addDimensionOffset(double temperature, String units, String... dimensions)
-    {   addDimensionOffset(temperature, temperature, units, dimensions);
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addDimensionTemperature(Double temperature, UnitsJS units, String... dimensions)
+    {   addDimensionTemperature(NO_ID, temperature, units, dimensions);
+    }
+
+    public void addDimensionOffset(ConfigIdJS id, Double min, Double max, String units, String... dimensions)
+    {
+        this.addRegistryConfig(id, Registries.DIMENSION_TYPE, ModRegistries.DIMENSION_TEMP_DATA, dimensions,
+                               parsedDimensions -> new DimensionTempData(parsedDimensions, min, max, Temperature.Units.fromID(units), true));
+    }
+    public void addDimensionOffset(ConfigIdJS id, Double temperature, UnitsJS units, String... dimensions)
+    {   addDimensionOffset(id, temperature, temperature, units.units().getSerializedName(), dimensions);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addDimensionOffset(Double min, Double max, String units, String... dimensions)
+    {   addDimensionOffset(NO_ID, min, max, units, dimensions);
+    }
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addDimensionOffset(Double temperature, UnitsJS units, String... dimensions)
+    {   addDimensionOffset(NO_ID, temperature, units, dimensions);
     }
 
     /*
      Structure Temperature
      */
 
-    public void addStructureTemperature(double temperature, String units, String... structures)
-    {
-        this.addRegistryConfig(Registries.STRUCTURE, ModRegistries.STRUCTURE_TEMP_DATA, structures,
-                parsedStructures -> new StructureTempData(parsedStructures, temperature, Temperature.Units.fromID(units), false));
-    }
-    public void addStructureTemperature(double temperature, String... structures)
-    {   addStructureTemperature(temperature, "mc", structures);
+    /**
+     * @param structures The IDs of the structures. The units of the temperature can be put before them, and are MC by default
+     */
+    public void addStructureTemperature(ConfigIdJS id, Double temperature, String... structures)
+    {   this.addStructureConfig(id, temperature, structures, false);
     }
 
-    public void addStructureOffset(double temperature, String units, String... structures)
-    {
-        this.addRegistryConfig(Registries.STRUCTURE, ModRegistries.STRUCTURE_TEMP_DATA, structures,
-                parsedStructures -> new StructureTempData(parsedStructures, temperature, Temperature.Units.fromID(units), true));
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addStructureTemperature(Double temperature, String... structures)
+    {   addStructureTemperature(NO_ID, temperature, structures);
     }
-    public void addStructureOffset(double temperature, String... structures)
-    {   addStructureOffset(temperature, "mc", structures);
+
+    /**
+     * @param structures The IDs of the structures. The units of the temperature can be put before them, and are MC by default
+     */
+    public void addStructureOffset(ConfigIdJS id, Double temperature, String... structures)
+    {   this.addStructureConfig(id, temperature, structures, true);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addStructureOffset(Double temperature, String... structures)
+    {   addStructureOffset(NO_ID, temperature, structures);
+    }
+
+    private void addStructureConfig(@Nullable ConfigIdJS id, double temperature, String[] args, boolean isOffset)
+    {
+        boolean hasUnits = args.length > 0 && UnitsJS.isUnits(args[0]);
+        Temperature.Units units = hasUnits ? Temperature.Units.fromID(args[0]) : Temperature.Units.MC;
+        String[] structures = hasUnits ? Arrays.copyOfRange(args, 1, args.length) : args;
+        this.addRegistryConfig(id, Registries.STRUCTURE, ModRegistries.STRUCTURE_TEMP_DATA, structures,
+                               parsedStructures -> new StructureTempData(parsedStructures, temperature, units, isOffset));
     }
 
     /*
      Entity Temperature
      */
 
-    public void addEntityTemperature(Consumer<EntityTempBuilderJS> builder)
+    public void addEntityTemperature(ConfigIdJS id, Consumer<EntityTempBuilderJS> builder)
     {
         EntityTempBuilderJS entityTempJS = new EntityTempBuilderJS();
         builder.accept(entityTempJS);
@@ -270,16 +446,22 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         EntityTempData entityTempData = entityTempJS.build();
-        if (!entityTempData.areRequiredModsLoaded()) return;
+        this.addEntry(ModRegistries.ENTITY_TEMP_DATA, id, entityTempData);
+    }
 
-        this.event.addRegistryEntry(ModRegistries.ENTITY_TEMP_DATA, entityTempData);
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addEntityTemperature(Consumer<EntityTempBuilderJS> builder)
+    {   addEntityTemperature(NO_ID, builder);
     }
 
     /*
      Entity Climate
      */
 
-    public void addEntityClimate(Consumer<EntityClimateBuilderJS> builder)
+    public void addEntityClimate(ConfigIdJS id, Consumer<EntityClimateBuilderJS> builder)
     {
         EntityClimateBuilderJS entityClimateJS = new EntityClimateBuilderJS();
         builder.accept(entityClimateJS);
@@ -288,16 +470,22 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         EntityClimateData entityClimateData = entityClimateJS.build();
-        if (!entityClimateData.areRequiredModsLoaded()) return;
+        this.addEntry(ModRegistries.ENTITY_CLIMATE_DATA, id, entityClimateData);
+    }
 
-        this.event.addRegistryEntry(ModRegistries.ENTITY_CLIMATE_DATA, entityClimateData);
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addEntityClimate(Consumer<EntityClimateBuilderJS> builder)
+    {   addEntityClimate(NO_ID, builder);
     }
 
     /*
      Insulating Mounts
      */
 
-    public void addInsulatingMount(Consumer<InsulatingMountBuilderJS> builder)
+    public void addInsulatingMount(ConfigIdJS id, Consumer<InsulatingMountBuilderJS> builder)
     {
         InsulatingMountBuilderJS insulatingMountJS = new InsulatingMountBuilderJS();
         builder.accept(insulatingMountJS);
@@ -306,26 +494,38 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         }
 
         MountData mountData = insulatingMountJS.build();
-        if (!mountData.areRequiredModsLoaded()) return;
+        this.addEntry(ModRegistries.MOUNT_DATA, id, mountData);
+    }
 
-        this.event.addRegistryEntry(ModRegistries.MOUNT_DATA, mountData);
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addInsulatingMount(Consumer<InsulatingMountBuilderJS> builder)
+    {   addInsulatingMount(NO_ID, builder);
     }
 
     /*
      Spawn Biomes
      */
 
-    public void addSpawnBiomes(Consumer<SpawnBiomeBuilderJS> builder)
+    public void addSpawnBiomes(ConfigIdJS id, Consumer<SpawnBiomeBuilderJS> builder)
     {
         SpawnBiomeBuilderJS spawnBiomeJS = new SpawnBiomeBuilderJS();
         builder.accept(spawnBiomeJS);
         SpawnBiomeData spawnBiomeData = spawnBiomeJS.build();
-        if (!spawnBiomeData.areRequiredModsLoaded()) return;
-
         if (spawnBiomeJS.biomes.isEmpty())
         {   spawnBiomeJS.biomes.add(null);
         }
-        this.event.addRegistryEntry(ModRegistries.ENTITY_SPAWN_BIOME_DATA, spawnBiomeData);
+        this.addEntry(ModRegistries.ENTITY_SPAWN_BIOME_DATA, id, spawnBiomeData);
+    }
+
+    /**
+     * @deprecated Use the version with an ID instead
+     */
+    @Deprecated
+    public void addSpawnBiomes(Consumer<SpawnBiomeBuilderJS> builder)
+    {   addSpawnBiomes(NO_ID, builder);
     }
 
     /*

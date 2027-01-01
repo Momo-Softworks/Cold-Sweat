@@ -9,6 +9,7 @@ import com.momosoftworks.coldsweat.util.math.RegistryMultiMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.Event;
 
@@ -44,14 +45,34 @@ public abstract class LoadRegistriesEvent extends Event
     {   return (Collection) registries.get(registry);
     }
 
+    /**
+     * @param id Identifies the entry in the config menu. This should never change
+     */
+    public <T extends ConfigData> void addRegistryEntry(RegistryHolder<T> registry, Identifier id, T value)
+    {   value.setSource(ConfigData.Source.CODE, id.toString());
+        registries.put(registry, Holder.direct(value));
+    }
+
+    /**
+     * @deprecated Use {@link #addRegistryEntry(RegistryHolder, Identifier, ConfigData)}
+     */
+    @Deprecated
     public <T extends ConfigData> void addRegistryEntry(RegistryHolder<T> registry, Holder<T> value)
     {   registries.put(registry, value);
     }
 
+    /**
+     * @deprecated Use {@link #addRegistryEntry(RegistryHolder, Identifier, ConfigData)}
+     */
+    @Deprecated
     public <T extends ConfigData> void addRegistryEntry(RegistryHolder<T> registry, T value)
     {   registries.put(registry, Holder.direct(value));
     }
 
+    /**
+     * @deprecated Use {@link #addRegistryEntry(RegistryHolder, Identifier, ConfigData)}
+     */
+    @Deprecated
     public <T extends ConfigData> void addRegistryEntries(RegistryHolder<T> registry, Collection<Holder<T>> values)
     {   registries.putAll(registry, values);
     }
