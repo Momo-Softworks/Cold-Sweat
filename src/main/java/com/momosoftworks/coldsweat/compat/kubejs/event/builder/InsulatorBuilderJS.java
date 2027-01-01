@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
@@ -10,6 +11,7 @@ import com.momosoftworks.coldsweat.config.legacy.LegacyInsulation;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
+import com.momosoftworks.coldsweat.data.codec.requirement.ItemComponentsRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
@@ -17,9 +19,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -49,12 +51,12 @@ public class InsulatorBuilderJS
 
     public InsulatorBuilderJS items(String... items)
     {
-        List<Item> itemList = RegistryHelper.mapRegistryTagList(BuiltInRegistries.ITEM, ConfigHelper.getItems(items));
+        NegatableList<Either<TagKey<Item>, Item>> itemList = ConfigHelper.getItems(items);
         if (itemList.isEmpty() && items.length != 0)
         {   this.itemPredicate.add(ItemRequirement.NONE, true);
         }
         else
-        {   this.itemPredicate.add(new ItemRequirement(itemList, null), false);
+        {   this.itemPredicate.add(new ItemRequirement(itemList, ItemComponentsRequirement.NONE), false);
         }
         return this;
     }
