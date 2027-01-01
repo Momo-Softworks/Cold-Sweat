@@ -2,6 +2,7 @@ package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
+import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
 import com.momosoftworks.coldsweat.data.codec.configuration.MountData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
@@ -15,7 +16,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class InsulatingMountBuilderJS
@@ -51,20 +51,20 @@ public class InsulatingMountBuilderJS
         return this;
     }
 
-    public InsulatingMountBuilderJS coldInsulation(Function<Map<String, Object>, Double> function)
-    {   this.coldInsulation = ValueGetter.of(function);
+    public InsulatingMountBuilderJS coldInsulation(ValueFunctionJS.ToDouble function)
+    {   this.coldInsulation = ValueFunctionJS.ToDouble.getter(function);
         return this;
     }
-    public InsulatingMountBuilderJS coldInsulation(double coldInsulation)
+    public InsulatingMountBuilderJS coldInsulation(Double coldInsulation)
     {   this.coldInsulation = ValueGetter.constant(coldInsulation);
         return this;
     }
 
-    public InsulatingMountBuilderJS heatInsulation(Function<Map<String, Object>, Double> function)
-    {   this.heatInsulation = ValueGetter.of(function);
+    public InsulatingMountBuilderJS heatInsulation(ValueFunctionJS.ToDouble function)
+    {   this.heatInsulation = ValueFunctionJS.ToDouble.getter(function);
         return this;
     }
-    public InsulatingMountBuilderJS heatInsulation(double heatInsulation)
+    public InsulatingMountBuilderJS heatInsulation(Double heatInsulation)
     {   this.heatInsulation = ValueGetter.constant(heatInsulation);
         return this;
     }
@@ -79,10 +79,10 @@ public class InsulatingMountBuilderJS
         modifierImmunities.put(new ResourceLocation(modifierId), immunity);
         return this;
     }
-    public InsulatingMountBuilderJS immuneToModifier(String modifierId, Function<Map<String, Object>, Double> immunity)
-    {   return immuneToModifier(modifierId, ValueGetter.of(immunity));
+    public InsulatingMountBuilderJS immuneToModifier(String modifierId, ValueFunctionJS.ToDouble immunity)
+    {   return immuneToModifier(modifierId, ValueFunctionJS.ToDouble.getter(immunity));
     }
-    public InsulatingMountBuilderJS immuneToModifier(String modifierId, double immunity)
+    public InsulatingMountBuilderJS immuneToModifier(String modifierId, Double immunity)
     {   return immuneToModifier(modifierId, ValueGetter.constant(immunity));
     }
 
