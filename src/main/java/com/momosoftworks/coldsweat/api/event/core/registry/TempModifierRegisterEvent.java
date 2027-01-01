@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 
 /**
  * Builds the {@link TempModifierRegistry}. <br>
- * The event is fired during world load, right after {@link com.momosoftworks.coldsweat.api.event.vanilla.ServerConfigsLoadedEvent}. <br>
+ * The event is fired each time configs are about to load, and when a client joins a world. <br>
  * <br>
  * This event is NOT {@link net.neoforged.bus.api.ICancellableEvent}. <br>
  * <br>
