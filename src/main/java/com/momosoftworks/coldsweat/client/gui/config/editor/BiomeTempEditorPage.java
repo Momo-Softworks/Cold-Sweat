@@ -35,8 +35,7 @@ public class BiomeTempEditorPage extends AbstractConfigEditorPage<BiomeTempData,
 
     public BiomeTempEditorPage(AbstractConfigListPage<BiomeTempData, Biome> parentPage, @Nullable ConfigEntry<BiomeTempData> entry, @Nullable BiomeTempData data)
     {
-        super(parentPage, Component.translatable("cold_sweat.config.biome_temp.title"), entry,
-              data == null ? new NegatableList<>() : data.getExistingBiomes(), true);
+        super(parentPage, Component.translatable("cold_sweat.config.biome_temp.title"), entry, true);
         this.original = data == null ? DEFAULT : data;
         this.min = original.min();
         this.max = original.max();
@@ -130,11 +129,7 @@ public class BiomeTempEditorPage extends AbstractConfigEditorPage<BiomeTempData,
     @Override
     protected BiomeTempData buildConfig()
     {
-        Registry<Biome> registry = RegistryHelper.getRegistry(Registry.BIOME_REGISTRY);
-        NegatableList<Either<TagKey<Biome>, OptionalHolder<Biome>>> biomes = this.getTargets().map(either -> either.mapRight(biome -> OptionalHolder.direct(registry.getResourceKey(biome).orElseThrow(), biome)));
-        // Keep biomes that can't be shown because they aren't in this world
-        original.biomes().forEach(either -> either.right().filter(biome -> biome.value().isEmpty()).ifPresent(biome -> biomes.add(either, false)),
-                                  either -> either.right().filter(biome -> biome.value().isEmpty()).ifPresent(biome -> biomes.add(either, true)));
+        NegatableList<Either<TagKey<Biome>, OptionalHolder<Biome>>> biomes = OptionalHolder.fromIds(this.getIds(), RegistryHelper.getRegistry(Registry.BIOME_REGISTRY));
         return new BiomeTempData(biomes, min, max, units, waterTemp, freezingPoint, isOffset, disabled, original.requiredMods());
     }
 }

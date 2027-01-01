@@ -91,7 +91,7 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
     }
 
     private static boolean matchesState(BlockTempData data, BlockState state)
-    {   return data.block().test(block -> block.blocks().test(either -> either.map(state::is, state::is)) && block.state().test(state));
+    {   return data.block().test(block -> block.ids().test(either -> either.map(state::is, state::is)) && block.state().test(state));
     }
 
     private static boolean onlyDependsOnState(BlockTempData data)
