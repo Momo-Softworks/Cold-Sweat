@@ -1,6 +1,7 @@
 package com.momosoftworks.coldsweat.util.serialization;
 
 import net.minecraft.util.RegistryKey;
+import net.minecraft.util.registry.Registry;
 
 import javax.annotation.Nullable;
 import java.util.Objects;
@@ -8,9 +9,10 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * A reference to a registry entry by key, which is resolved in one of two ways:<br>
+ * A reference to a registry entry by key, which is resolved in one of three ways:<br>
  * <ul>
- * <li>Looked up on every access ({@link #lookup})</li>
+ * <li>Looked up in the current dynamic registries on every access ({@link #OptionalHolder(RegistryKey)})</li>
+ * <li>Looked up with a custom function on every access ({@link #lookup})</li>
  * <li>Holding its value directly ({@link #direct})</li>
  * </ul>
  */
@@ -27,6 +29,18 @@ public class OptionalHolder<T>
         this.key = key;
         this.lookup = lookup;
         this.value = value;
+    }
+
+    /**
+     * Creates a holder that looks up its value in the current dynamic registries
+     */
+    public OptionalHolder(RegistryKey<T> key)
+    {   this(key, OptionalHolder::getRegistryValue, null);
+    }
+
+    private static <T> Optional<T> getRegistryValue(RegistryKey<T> key)
+    {   Registry<T> registry = RegistryHelper.getRegistry(RegistryKey.createRegistryKey(key.getRegistryName()));
+        return registry == null ? Optional.empty() : registry.getOptional(key.location());
     }
 
     /**

@@ -369,11 +369,11 @@ public class ConfigSettings
         SyncType.BOTH_WAYS);
 
         BIOME_TEMPS = addOrderedRegistryMultimap(ColdSweat.createKey("biome_temps"), ModRegistries.BIOME_TEMP_DATA, data -> !data.isOffset(),
-                                                 (data, registryAccess) -> data.biomes().flatList(),
+                                                 (data, registryAccess) -> RegistryHelper.getValues(data.biomes()).flatList(),
                                                  ExtraCodecs.registryMultimapCodec(Registry.BIOME_REGISTRY, BiomeTempData.CODEC));
 
         BIOME_OFFSETS = addOrderedRegistryMultimap(ColdSweat.createKey("biome_offsets"), ModRegistries.BIOME_TEMP_DATA, BiomeTempData::isOffset,
-                                                   (data, registryAccess) -> data.biomes().flatList(),
+                                                   (data, registryAccess) -> RegistryHelper.getValues(data.biomes()).flatList(),
                                                    ExtraCodecs.registryMultimapCodec(Registry.BIOME_REGISTRY, BiomeTempData.CODEC));
 
         DIMENSION_TEMPS = addRegistryMap(ColdSweat.createKey("dimension_temps"), ModRegistries.DIMENSION_TEMP_DATA, data -> !data.isOffset(),
@@ -543,7 +543,7 @@ public class ConfigSettings
         SyncType.BOTH_WAYS);
 
         ENTITY_SPAWN_BIOMES = addRegistryMultimap(ColdSweat.createKey("entity_spawn_biomes"), ModRegistries.ENTITY_SPAWN_BIOME_DATA, data -> true,
-                                                  (data, registryAccess) -> data.biomes().flatList(),
+                                                  (data, registryAccess) -> RegistryHelper.getValues(data.biomes()).flatList(),
                                                   null, true);
 
         INSULATED_MOUNTS = addRegistryMultimap(ColdSweat.createKey("insulated_entities"), ModRegistries.MOUNT_DATA, data -> true,

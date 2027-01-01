@@ -11,6 +11,7 @@ import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
+import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.world.biome.Biome;
 
@@ -20,7 +21,7 @@ import java.util.function.Function;
 
 public class BiomeTempData extends ConfigData
 {
-    final NegatableList<Biome> biomes;
+    final NegatableList<OptionalHolder<Biome>> biomes;
     final Optional<Double> min;
     final Optional<Double> max;
     final Temperature.Units units;
@@ -29,7 +30,7 @@ public class BiomeTempData extends ConfigData
     final boolean isOffset;
     final boolean isDisabled;
 
-    public BiomeTempData(NegatableList<Biome> biomes, Optional<Double> min, Optional<Double> max,
+    public BiomeTempData(NegatableList<OptionalHolder<Biome>> biomes, Optional<Double> min, Optional<Double> max,
                          Temperature.Units units, Optional<Double> waterTemp, Optional<Double> freezingPoint, boolean isOffset, boolean isDisabled, NegatableList<String> requiredMods)
     {
         super(requiredMods);
@@ -43,18 +44,18 @@ public class BiomeTempData extends ConfigData
         this.freezingPoint = freezingPoint;
     }
 
-    public BiomeTempData(NegatableList<Biome> biomes, double min, double max,
+    public BiomeTempData(NegatableList<OptionalHolder<Biome>> biomes, double min, double max,
                          Temperature.Units units, Optional<Double> waterTemp, Optional<Double> freezingPoint, boolean isOffset, boolean isDisabled)
     {
         this(biomes, Optional.of(min), Optional.of(max), units, waterTemp, freezingPoint, isOffset, isDisabled, new NegatableList<>());
     }
 
-    public BiomeTempData(Biome biome, double min, double max, Temperature.Units units, Optional<Double> waterTemp, Optional<Double> freezingPoint, boolean isOffset, boolean isDisabled)
+    public BiomeTempData(OptionalHolder<Biome> biome, double min, double max, Temperature.Units units, Optional<Double> waterTemp, Optional<Double> freezingPoint, boolean isOffset, boolean isDisabled)
     {   this(new NegatableList<>(biome), min, max, units, waterTemp, freezingPoint, isOffset, isDisabled);
     }
 
     public static final Codec<BiomeTempData> CODEC = createCodec(RecordCodecBuilder.<BiomeTempData>create(instance -> instance.group(
-            ConfigHelper.dynamicListCodec(Registry.BIOME_REGISTRY).fieldOf("biomes").forGetter(BiomeTempData::biomes),
+            NegatableList.listCodec(ConfigHelper.holderCodec(Registry.BIOME_REGISTRY)).fieldOf("biomes").forGetter(BiomeTempData::biomes),
             ExtraCodecs.DOUBLE.optionalFieldOf("temperature").forGetter(data -> Optional.empty()),
             ExtraCodecs.DOUBLE.optionalFieldOf("min_temp").forGetter(BiomeTempData::min),
             ExtraCodecs.DOUBLE.optionalFieldOf("max_temp").forGetter(BiomeTempData::max),
@@ -85,7 +86,7 @@ public class BiomeTempData extends ConfigData
     public static Codec<BiomeTempData> tomlCodec(boolean isOffset)
     {
         return TomlCodec.<BiomeTempData>create(instance -> instance.group(
-                TomlCodec.element(ConfigHelper.dynamicIdListCodec(Registry.BIOME_REGISTRY), "biome_id").forGetter(BiomeTempData::biomes),
+                TomlCodec.element(ConfigHelper.holderListCodec(Registry.BIOME_REGISTRY), "biome_id").forGetter(BiomeTempData::biomes),
                 TomlCodec.optionalElement(Codec.either(ExtraCodecs.DOUBLE, Codec.STRING), "low_temp").forGetter(data -> data.isDisabled() ? Optional.of(Either.right("disable")) : data.min().map(Either::left)),
                 TomlCodec.optionalElement(ExtraCodecs.DOUBLE, "high_temp").forGetter(data -> data.isDisabled() ? Optional.empty() : data.max()),
                 TomlCodec.optionalElement(Temperature.Units.CODEC, "units", Temperature.Units.MC).forGetter(BiomeTempData::units),
@@ -105,7 +106,7 @@ public class BiomeTempData extends ConfigData
         })).flatXmap(BiomeTempData::validate, BiomeTempData::validate);
     }
 
-    public NegatableList<Biome> biomes()
+    public NegatableList<OptionalHolder<Biome>> biomes()
     {   return biomes;
     }
     public Optional<Double> min()

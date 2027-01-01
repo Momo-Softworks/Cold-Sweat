@@ -18,6 +18,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.registries.ModEntities;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.resources.IResourceManager;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
@@ -80,7 +81,7 @@ public class ModRegistries
     public static final RegistryHolder<BiomeTempData> BIOME_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "world/biome_temp"), BiomeTempData.CODEC, BiomeTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("temperature", WorldSettingsConfig.BIOME_TEMPERATURES, BiomeTempData.tomlCodec(false), data -> !data.isOffset()),
                                     new TomlSource<>("offset", WorldSettingsConfig.BIOME_TEMP_OFFSETS, BiomeTempData.tomlCodec(true), BiomeTempData::isOffset)))
-            .withElements(Registry.BIOME_REGISTRY, data -> data.biomes().map(Either::right))
+            .withElements(Registry.BIOME_REGISTRY, data -> RegistryHelper.getValues(data.biomes()).map(Either::right))
             .synced();
     public static final RegistryHolder<DimensionTempData> DIMENSION_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "world/dimension_temp"), DimensionTempData.CODEC, DimensionTempData.class)
             .withToml(() -> Arrays.asList(new TomlSource<>("temperature", WorldSettingsConfig.DIMENSION_TEMPERATURES, DimensionTempData.tomlCodec(false), data -> !data.isOffset()),

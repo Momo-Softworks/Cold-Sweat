@@ -64,6 +64,15 @@ public class ConfigHelper
                            value -> getRegistry(registry, RegistryHelper.getDynamicRegistries()).getKey(value).toString());
     }
 
+    /**
+     * Uses the current dynamic registries. Unknown IDs are logged, but not skipped.
+     */
+    public static <T> Codec<NegatableList<OptionalHolder<T>>> holderListCodec(RegistryKey<Registry<T>> registry)
+    {
+        return idListCodec(registry, (ids, onError) -> parseIds(registry, ids, id -> Optional.empty(), id -> Optional.of(parseHolder(registry, id)), onError),
+                           holder -> holder.key().location().toString());
+    }
+
     private static <V> Codec<NegatableList<V>> idListCodec(RegistryKey<?> registry, BiFunction<String[], Consumer<String>, NegatableList<V>> parser, Function<V, String> toString)
     {
         return new Codec<NegatableList<V>>()
@@ -240,6 +249,20 @@ public class ConfigHelper
                                                       },
                                                       tag -> "#" + TagKey.getLocation(registryKey, tag)),
                             builtinCodec(registry));
+    }
+
+    /**
+     * Codec for an object from the current dynamic registries. Unknown IDs are logged.
+     */
+    public static <T> Codec<OptionalHolder<T>> holderCodec(RegistryKey<Registry<T>> registry)
+    {   return ResourceLocation.CODEC.xmap(id -> parseHolder(registry, id), holder -> holder.key().location());
+    }
+
+    private static <T> OptionalHolder<T> parseHolder(RegistryKey<Registry<T>> registry, ResourceLocation id)
+    {
+        OptionalHolder<T> holder = new OptionalHolder<>(RegistryKey.create(registry, id));
+        if (!holder.value().isPresent()) ColdSweat.LOGGER.error("Error parsing config: {} \"{}\" does not exist", registry.location().getPath(), id);
+        return holder;
     }
 
     /**

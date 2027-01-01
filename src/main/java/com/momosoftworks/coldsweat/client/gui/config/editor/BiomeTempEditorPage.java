@@ -6,8 +6,11 @@ import com.momosoftworks.coldsweat.client.gui.config.ConfigLabel;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.data.codec.configuration.BiomeTempData;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.gui.widget.Widget;
+import net.minecraft.util.registry.Registry;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.world.biome.Biome;
@@ -32,7 +35,7 @@ public class BiomeTempEditorPage extends AbstractConfigEditorPage<BiomeTempData,
     public BiomeTempEditorPage(AbstractConfigListPage<BiomeTempData, Biome> parentPage, @Nullable ConfigEntry<BiomeTempData> entry, @Nullable BiomeTempData data)
     {
         super(parentPage, new TranslationTextComponent("cold_sweat.config.biome_temp.title"), entry,
-              data == null ? new NegatableList<>() : data.biomes().map(Either::right), true);
+              data == null ? new NegatableList<>() : RegistryHelper.getValues(data.biomes()).map(Either::right), true);
         this.original = data == null ? DEFAULT : data;
         this.min = original.min();
         this.max = original.max();
@@ -126,7 +129,10 @@ public class BiomeTempEditorPage extends AbstractConfigEditorPage<BiomeTempData,
     @Override
     protected BiomeTempData buildConfig()
     {
-        NegatableList<Biome> biomes = this.getTargets().map(either -> either.right().get());
+        NegatableList<OptionalHolder<Biome>> biomes = RegistryHelper.getHolders(Registry.BIOME_REGISTRY, this.getTargets().map(either -> either.right().get()));
+        // Keep biomes that can't be shown because they aren't in this world
+        original.biomes().forEach(biome -> {   if (!biome.value().isPresent()) biomes.add(biome, false); },
+                                  biome -> {   if (!biome.value().isPresent()) biomes.add(biome, true); });
         return new BiomeTempData(biomes, min, max, units, waterTemp, freezingPoint, isOffset, disabled, original.requiredMods());
     }
 }

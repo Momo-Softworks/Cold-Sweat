@@ -17,6 +17,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
+import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import dev.latvian.kubejs.event.StartupEventJS;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.util.ResourceLocation;
@@ -187,23 +188,23 @@ public class ModRegistriesEventJS extends StartupEventJS
     public void addBiomeTemperature(double minTemp, double maxTemp, String units, String[] biomes, double waterTemp, double freezingPoint)
     {
         this.addRegistryConfig(Registry.BIOME_REGISTRY, ModRegistries.BIOME_TEMP_DATA, biomes,
-                parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.of(waterTemp), Optional.of(freezingPoint), false, false));
+                parsedBiomes -> new BiomeTempData(RegistryHelper.getHolders(Registry.BIOME_REGISTRY, parsedBiomes), minTemp, maxTemp, Temperature.Units.fromID(units), Optional.of(waterTemp), Optional.of(freezingPoint), false, false));
     }
     public void addBiomeTemperature(double minTemp, double maxTemp, String units, String... biomes)
     {
         this.addRegistryConfig(Registry.BIOME_REGISTRY, ModRegistries.BIOME_TEMP_DATA, biomes,
-                               parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.empty(), Optional.empty(), false, false));
+                               parsedBiomes -> new BiomeTempData(RegistryHelper.getHolders(Registry.BIOME_REGISTRY, parsedBiomes), minTemp, maxTemp, Temperature.Units.fromID(units), Optional.empty(), Optional.empty(), false, false));
     }
 
     public void addBiomeOffset(double minTemp, double maxTemp, String units, String[] biomes, double waterTemp, double freezingPoint)
     {
         this.addRegistryConfig(Registry.BIOME_REGISTRY, ModRegistries.BIOME_TEMP_DATA, biomes,
-                parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.of(waterTemp), Optional.of(freezingPoint), true, false));
+                parsedBiomes -> new BiomeTempData(RegistryHelper.getHolders(Registry.BIOME_REGISTRY, parsedBiomes), minTemp, maxTemp, Temperature.Units.fromID(units), Optional.of(waterTemp), Optional.of(freezingPoint), true, false));
     }
     public void addBiomeOffset(double minTemp, double maxTemp, String units, String... biomes)
     {
         this.addRegistryConfig(Registry.BIOME_REGISTRY, ModRegistries.BIOME_TEMP_DATA, biomes,
-                               parsedBiomes -> new BiomeTempData(parsedBiomes, minTemp, maxTemp, Temperature.Units.fromID(units), Optional.empty(), Optional.empty(), true, false));
+                               parsedBiomes -> new BiomeTempData(RegistryHelper.getHolders(Registry.BIOME_REGISTRY, parsedBiomes), minTemp, maxTemp, Temperature.Units.fromID(units), Optional.empty(), Optional.empty(), true, false));
     }
 
     /*

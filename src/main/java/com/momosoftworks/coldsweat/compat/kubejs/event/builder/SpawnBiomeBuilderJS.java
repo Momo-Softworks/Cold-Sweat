@@ -8,6 +8,7 @@ import com.momosoftworks.coldsweat.data.codec.util.BlockInWorld;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
+import com.momosoftworks.coldsweat.util.serialization.OptionalHolder;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.entity.EntityClassification;
 import net.minecraft.entity.EntityType;
@@ -21,7 +22,7 @@ import java.util.function.Predicate;
 
 public class SpawnBiomeBuilderJS
 {
-    public final Set<Biome> biomes = new HashSet<>();
+    public final Set<OptionalHolder<Biome>> biomes = new HashSet<>();
     public EntityClassification category = EntityClassification.CREATURE;
     public int weight;
     public final Set<EntityType<?>> entities = new HashSet<>();
@@ -39,7 +40,7 @@ public class SpawnBiomeBuilderJS
             return this;
         }
         NegatableList<Biome> biomesList = ConfigHelper.parseRegistryItems(Registry.BIOME_REGISTRY, registryAccess, biomes);
-        this.biomes.addAll(biomesList.flatList());
+        this.biomes.addAll(RegistryHelper.getHolders(Registry.BIOME_REGISTRY, biomesList).flatList());
         return this;
     }
 

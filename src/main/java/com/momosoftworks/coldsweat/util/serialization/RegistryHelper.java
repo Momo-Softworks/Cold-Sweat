@@ -58,6 +58,22 @@ public class RegistryHelper
     {   return REGISTRY_ACCESS;
     }
 
+    public static <T> NegatableList<OptionalHolder<T>> getHolders(RegistryKey<Registry<T>> registryKey, NegatableList<T> values)
+    {   Registry<T> registry = getRegistry(registryKey);
+        return values.map(value -> new OptionalHolder<>(registry.getResourceKey(value).get()));
+    }
+
+    /**
+     * @return The values that exist
+     */
+    public static <T> NegatableList<T> getValues(NegatableList<OptionalHolder<T>> holders)
+    {
+        NegatableList<T> values = new NegatableList<>();
+        holders.forEach(holder -> holder.value().ifPresent(value -> values.add(value, false)),
+                        holder -> holder.value().ifPresent(value -> values.add(value, true)));
+        return values;
+    }
+
     public static <T> List<T> mapTaggableList(NegatableList<Either<ITag<T>, T>> eitherList)
     {
         List<T> list = new ArrayList<>();
