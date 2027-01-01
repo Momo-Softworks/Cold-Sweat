@@ -106,13 +106,6 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
     }
 
     /**
-     * @return Whether later entries in a TOML list are used over earlier ones
-     */
-    protected boolean prefersLastToml()
-    {   return false;
-    }
-
-    /**
      * Converts a temperature to the given units. Only converted temperatures are rounded.
      * @param absolute See {@link Temperature#convert}
      */
@@ -224,14 +217,6 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         this.setScroll(Side.LEFT, 0);
     }
 
-    // Entries with lower values are used first
-    private int getPriority(ConfigEntry<T> entry)
-    {
-        int index = registry.entries().indexOf(entry);
-        // TOML entries stay below all others
-        return this.prefersLastToml() && entry.data().source() == Source.TOML ? registry.entries().size() * 2 - index : index;
-    }
-
     private void updateEntries()
     {
         List.copyOf(this.getElements(Side.LEFT)).forEach(element -> this.removeElement(element.id()));
@@ -248,7 +233,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         if (filterRow != null)
         {   // The entry that is used comes first
             results = rows.stream().filter(row -> row == filterRow || filterRow.overrides().stream().anyMatch(override -> override.by() == row.entry().loaded().orElse(null)))
-                                   .sorted(Comparator.comparingInt(row -> this.getPriority(row.entry()))).toList();
+                                   .sorted(Comparator.comparingInt(row -> registry.entries().indexOf(row.entry()))).toList();
         }
         this.header = filterRow != null ? new TranslatableComponent("cold_sweat.config.entries.overrides.title", filterRow.name()) : title;
         clearFilterButton.visible = filterRow != null;
