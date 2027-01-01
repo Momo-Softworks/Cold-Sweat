@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
+import com.momosoftworks.coldsweat.api.temperature.block_temp.SimpleBlockTemp;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.data.ModRegistries;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
@@ -79,18 +80,20 @@ public class BlockTempData extends ConfigData
      * !! The resulting BlockTempData <b>WILL NOT</b> have a temperature, as it is defined solely in the BlockTemp's getTemperature() method.
      */
     public BlockTempData(BlockTemp blockTemp)
-    {   this(blockTemp, new NegatableList<>(blockTemp.getAffectedBlocks().stream().map(Either::<TagKey<Block>, Block>right).toList()));
+    {   this(blockTemp, new NegatableList<>(blockTemp.getAffectedBlocks().stream().map(Either::<TagKey<Block>, Block>right).toList()), new NegatableList<>(), 0);
     }
 
     /**
      * @param blocks The blocks that the BlockTemp affects, which can include tags
+     * @param temperature The temperature in MC units, or 0 if it isn't fixed
      */
-    public BlockTempData(BlockTemp blockTemp, NegatableList<Either<TagKey<Block>, Block>> blocks)
+    public BlockTempData(BlockTemp blockTemp, NegatableList<Either<TagKey<Block>, Block>> blocks, NegatableList<LocationRequirement> location, double temperature)
     {
-        this(new NegatableList<>(new BlockRequirement(blocks, BlockRequirement.StateRequirement.NONE, NbtRequirement.NONE, List.of(), Optional.empty())),
-             ValueGetter.constant(0.0), blockTemp.range(), blockTemp.maxEffect(),
+        this(new NegatableList<>(new BlockRequirement(blocks, blockTemp instanceof SimpleBlockTemp simple ? simple.getStateRequirement() : BlockRequirement.StateRequirement.NONE,
+                                                         NbtRequirement.NONE, List.of(), Optional.empty())),
+             ValueGetter.constant(temperature), blockTemp.range(), blockTemp.maxEffect(),
              blockTemp.fade(), new WorldTempRequirement(blockTemp.maxTemperature()), new WorldTempRequirement(blockTemp.minTemperature()), Temperature.Units.MC,
-             new NegatableList<>(), new NegatableList<>(), blockTemp.logarithmic(), Optional.empty());
+             location, new NegatableList<>(), blockTemp.logarithmic(), Optional.empty());
         this.blockTemp = blockTemp;
     }
 
