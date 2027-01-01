@@ -83,8 +83,15 @@ public class BlockTempData extends ConfigData implements IForgeRegistryEntry<Blo
      * !! The resulting BlockTempData <b>WILL NOT</b> have a temperature, as it is defined solely in the BlockTemp's getTemperature() method.
      */
     public BlockTempData(BlockTemp blockTemp)
+    {   this(blockTemp, new NegatableList<>(blockTemp.getAffectedBlocks().stream().map(Either::<TagKey<Block>, Block>right).toList()));
+    }
+
+    /**
+     * @param blocks The blocks that the BlockTemp affects, which can include tags
+     */
+    public BlockTempData(BlockTemp blockTemp, NegatableList<Either<TagKey<Block>, Block>> blocks)
     {
-        this(new NegatableList<>(new BlockRequirement(blockTemp.getAffectedBlocks().stream().map(Either::<TagKey<Block>, Block>right).toList())),
+        this(new NegatableList<>(new BlockRequirement(blocks, BlockRequirement.StateRequirement.NONE, NbtRequirement.NONE, List.of(), Optional.empty())),
              ValueGetter.constant(0.0), blockTemp.range(), blockTemp.maxEffect(),
              blockTemp.fade(), new WorldTempRequirement(blockTemp.maxTemperature()), new WorldTempRequirement(blockTemp.minTemperature()), Temperature.Units.MC,
              new NegatableList<>(), new NegatableList<>(), blockTemp.logarithmic(), Optional.empty());
