@@ -27,6 +27,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.EventBus;
@@ -42,6 +43,7 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @EventBusSubscriber
 public class ConfigLoadingHandler
@@ -87,7 +89,7 @@ public class ConfigLoadingHandler
         // Java BlockTemps
         ColdSweat.LOGGER.info("Loading BlockTemps...");
         TempModifierInit.buildBlockRegistries();
-        addJavaBlockTemps();
+        addJavaBlockTemps(registryAccess);
 
         // Fire post-registry-loading event
         NeoForge.EVENT_BUS.post(new LoadRegistriesEvent.Post(registryAccess, loaded));
@@ -188,17 +190,24 @@ public class ConfigLoadingHandler
         }
     }
 
-    private static void addJavaBlockTemps()
+    // Lists BlockTemps that were registered directly, before or after the configs depending on which are used first
+    private static void addJavaBlockTemps(RegistryAccess registryAccess)
     {
-        List<ConfigEntry<BlockTempData>> entries = new ArrayList<>();
+        Set<BlockTemp> loaded = ModRegistries.BLOCK_TEMP_DATA.getLoaded(registryAccess).stream().flatMap(data -> data.blockTemp().stream()).collect(Collectors.toSet());
+        List<ConfigEntry<BlockTempData>> first = new ArrayList<>();
+        List<ConfigEntry<BlockTempData>> last = new ArrayList<>();
+        boolean isFirst = true;
         for (BlockTemp blockTemp : BlockTempRegistry.BLOCK_TEMPS)
         {
-            if (blockTemp instanceof ConfiguredBlockTemp) continue;
+            if (blockTemp instanceof ConfiguredBlockTemp || loaded.contains(blockTemp))
+            {   isFirst = false;
+                continue;
+            }
             BlockTempData data = new BlockTempData(blockTemp);
-            data.setSource(Source.CODE, "java/" + entries.size());
-            entries.add(new ConfigEntry<>(ModRegistries.BLOCK_TEMP_DATA, State.ACTIVE, data, data));
+            data.setSource(Source.CODE, BlockTempRegistry.getId(blockTemp).map(ResourceLocation::toString).orElse(""));
+            (isFirst ? first : last).add(new ConfigEntry<>(ModRegistries.BLOCK_TEMP_DATA, State.ACTIVE, data, data));
         }
-        ModRegistries.BLOCK_TEMP_DATA.addEntries(entries);
+        ModRegistries.BLOCK_TEMP_DATA.addCodeEntries(first, last, registryAccess);
     }
 
     public static <T extends ConfigData> boolean isRemoved(T entry, RegistryHolder<T> registry)
