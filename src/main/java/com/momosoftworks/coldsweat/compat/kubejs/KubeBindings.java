@@ -4,6 +4,7 @@ import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.placement.Placement;
 import com.momosoftworks.coldsweat.api.util.Temperature;
+import com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
@@ -11,7 +12,11 @@ import com.momosoftworks.coldsweat.core.init.ModAttributes;
 import com.momosoftworks.coldsweat.util.serialization.DynamicHolder;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.latvian.mods.kubejs.level.LevelBlock;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
@@ -138,5 +143,16 @@ public class KubeBindings
 
     public static double getTemperatureAt(Level level, BlockPos pos)
     {   return WorldHelper.getTemperatureAt(level, pos);
+    }
+
+    /**
+     * Renders a texture on an armor model. Meant to be used in {@code renderArmor()}.<br>
+     * Client types are typed as Object, so this class can load on dedicated servers
+     */
+    @SuppressWarnings("unchecked")
+    public static void renderArmorTexture(Object poseStack, Object collector, int light, Object model, Object renderState, String texture,
+                                          float red, float green, float blue, float alpha)
+    {   InsulatedArmorLayer.renderArmorTexture((PoseStack) poseStack, (SubmitNodeCollector) collector, light, (Model<? super HumanoidRenderState>) model, (HumanoidRenderState) renderState,
+                                               Identifier.parse(texture), red, green, blue, alpha);
     }
 }
