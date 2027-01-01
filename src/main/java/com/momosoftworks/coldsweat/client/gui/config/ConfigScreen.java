@@ -3,6 +3,7 @@ package com.momosoftworks.coldsweat.client.gui.config;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
 import com.momosoftworks.coldsweat.client.gui.config.pages.*;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.config.spec.ClientSettingsConfig;
 import com.momosoftworks.coldsweat.core.network.message.SyncConfigSettingsMessage;
 import com.momosoftworks.coldsweat.core.network.message.SyncPreferencesMessage;
@@ -11,6 +12,7 @@ import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -43,6 +45,8 @@ public class ConfigScreen
             createTab("items", () -> ModItems.GOAT_FUR.value(), ConfigPageInsulators::new, ConfigPageFoodTemps::new, ConfigPageItemTemps::new, ConfigPageFuelItems::new),
             createTab("world", () -> Items.GRASS_BLOCK, ConfigPageBlockTemps::new, ConfigPageBiomeTemps::new)));
     private static ConfigTab SELECTED_TAB = TABS.get(0);
+    // The settings that were last sent to or received from the server
+    private static CompoundTag SYNCED_SETTINGS = new CompoundTag();
 
     public static final Supplier<Integer> SHIFT_AMOUNT = () -> TooltipHandler.isShiftDown() ? Minecraft.getInstance().hasControlDown() ? 100 : 10 : 1;
 
@@ -67,12 +71,21 @@ public class ConfigScreen
         MC.setScreen(tab.createPage(parentScreen));
     }
 
+    public static void onSettingsReceived()
+    {   SYNCED_SETTINGS = ConfigSettings.encode(RegistryHelper.getRegistryAccess());
+    }
+
     public static void saveConfig()
     {
         RegistryAccess registryAccess = RegistryHelper.getRegistryAccess();
         if (Minecraft.getInstance().player != null)
         {
-            ClientPacketDistributor.sendToServer(new SyncConfigSettingsMessage(registryAccess));
+            // This replaces all of the server's settings, so only send it if something was changed
+            CompoundTag settings = ConfigSettings.encode(registryAccess);
+            if (!settings.equals(SYNCED_SETTINGS))
+            {   SYNCED_SETTINGS = settings;
+                ClientPacketDistributor.sendToServer(new SyncConfigSettingsMessage(registryAccess));
+            }
             ClientPacketDistributor.sendToServer(SyncPreferencesMessage.create());
         }
         ClientSettingsConfig.writeAndSave();
