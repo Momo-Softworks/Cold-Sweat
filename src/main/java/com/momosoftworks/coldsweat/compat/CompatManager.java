@@ -95,7 +95,7 @@ public class CompatManager
     private static final boolean ENVIRONMENTAL_LOADED = modLoaded("environmental");
     private static final boolean TERRALITH_LOADED = modLoaded("terralith");
     private static final boolean WEATHER_LOADED = modLoaded("weather2");
-    private static final boolean WYTHERS_LOADED = modLoaded("wwoo");
+    private static final boolean WYTHERS_LOADED = modLoaded("expanded_ecosphere");
     private static final boolean TOOLTIPS_LOADED = modLoaded("legendarytooltips");
     private static final boolean PRIMAL_WINTER_LOADED = modLoaded("primalwinter", "", "6.0.2");
     private static final boolean COLDER_PRIMAL_WINTER_LOADED = modLoaded("primalwinter", "6.1.0", "");
