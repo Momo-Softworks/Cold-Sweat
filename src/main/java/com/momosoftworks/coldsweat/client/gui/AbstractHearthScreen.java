@@ -120,7 +120,7 @@ public abstract class AbstractHearthScreen<T extends AbstractContainerMenu> exte
         }
     }
 
-    protected void renderFuelGauge(HearthBlockEntity.FuelType fuelType, GuiGraphicsExtractor graphics, int x, int y, int fuel, int maxFuel)
+    public static void renderFuelGauge(HearthBlockEntity.FuelType fuelType, GuiGraphicsExtractor graphics, int x, int y, int fuel, int maxFuel)
     {
         Identifier emptyTexture = fuelType == HearthBlockEntity.FuelType.HOT ? HOT_FUEL_GAUGE_EMPTY : COLD_FUEL_GAUGE_EMPTY;
         Identifier fullTexture = fuelType == HearthBlockEntity.FuelType.HOT ? HOT_FUEL_GAUGE : COLD_FUEL_GAUGE;

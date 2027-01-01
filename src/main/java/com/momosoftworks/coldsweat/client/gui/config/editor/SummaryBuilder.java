@@ -83,6 +83,16 @@ public class SummaryBuilder
     }
 
     /**
+     * Adds a property with an icon between its label and highlighted value
+     * @param iconWidth The width of the icon, including the space after it
+     */
+    public SummaryBuilder icon(Component label, int iconWidth, ConfigSummary.IconRenderer icon, Object value)
+    {
+        return this.add(text -> new ConfigSummary.Property(label.copy().withStyle(ChatFormatting.GRAY), text.withStyle(style -> style.withColor(ChatFormatting.WHITE)),
+                                                           iconWidth, icon), () -> value, () -> true);
+    }
+
+    /**
      * Sets the value of the last property if it doesn't have one yet. The property keeps its label or icon.
      * @param value Only called if the property doesn't have a value
      */
