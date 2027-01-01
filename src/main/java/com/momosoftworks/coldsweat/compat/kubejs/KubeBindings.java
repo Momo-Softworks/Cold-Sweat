@@ -4,6 +4,7 @@ import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.placement.Placement;
 import com.momosoftworks.coldsweat.api.util.Temperature;
+import com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
@@ -11,7 +12,10 @@ import com.momosoftworks.coldsweat.core.init.AttributeInit;
 import com.momosoftworks.coldsweat.util.serialization.DynamicHolder;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.latvian.mods.kubejs.level.BlockContainerJS;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -137,5 +141,15 @@ public class KubeBindings
 
     public static double getTemperatureAt(Level level, BlockPos pos)
     {   return WorldHelper.getTemperatureAt(level, pos);
+    }
+
+    /**
+     * Renders a texture on an armor model. Meant to be used in {@code renderArmor()}.<br>
+     * Client types are typed as Object, so this class can load on dedicated servers
+     */
+    public static void renderArmorTexture(Object poseStack, Object buffer, int light, Object model, String texture,
+                                          float red, float green, float blue, float alpha)
+    {   InsulatedArmorLayer.renderArmorTexture((PoseStack) poseStack, (MultiBufferSource) buffer, light, (Model) model,
+                                               new ResourceLocation(texture), red, green, blue, alpha);
     }
 }
