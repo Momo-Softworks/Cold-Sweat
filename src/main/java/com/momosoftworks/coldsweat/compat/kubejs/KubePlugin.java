@@ -7,9 +7,13 @@ import com.momosoftworks.coldsweat.api.event.common.temperautre.TemperatureChang
 import com.momosoftworks.coldsweat.api.event.core.init.DefaultTempModifiersEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
+import com.momosoftworks.coldsweat.compat.kubejs.util.ConfigIdJS;
+import com.momosoftworks.coldsweat.compat.kubejs.util.UnitsJS;
 import dev.architectury.event.EventResult;
 import dev.latvian.mods.kubejs.KubeJSPlugin;
 import dev.latvian.mods.kubejs.script.BindingsEvent;
+import dev.latvian.mods.kubejs.script.ScriptType;
+import dev.latvian.mods.rhino.util.wrap.TypeWrappers;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -28,6 +32,12 @@ public class KubePlugin extends KubeJSPlugin
     public void registerBindings(BindingsEvent event)
     {
         event.add("coldsweat", new KubeBindings());
+    }
+
+    @Override
+    public void registerTypeWrappers(ScriptType type, TypeWrappers typeWrappers)
+    {   typeWrappers.registerSimple(ConfigIdJS.class, id -> id instanceof CharSequence, ConfigIdJS::of);
+        typeWrappers.registerSimple(UnitsJS.class, name -> name instanceof CharSequence, UnitsJS::of);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
