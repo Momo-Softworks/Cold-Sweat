@@ -3956,9 +3956,16 @@ Technical Changes:
   - Each biome has an icon made from a real piece of its terrain. Icons are generated in the background, and saved with the world
 * Added a page for item temperatures to the config menu
 * Added a page for fuel items to the config menu
+* Entries in the config menu can be reordered by clicking and dragging them
+  - Entries at the top are used first. This works for all entries, including those from datapacks and KubeJS
+  - The order is saved in config/coldsweat/entry_order.json, and can be reset in the menu
+* The config menu now shows a warning for block temperatures, biome temperatures, and fuels that are overridden by another entry
+  - Click the entry to see which ones are overriding it
 - Tag text boxes in the config menu now suggest matching tags as you type
 - Improved the look of the config menu's lists, panels, and scroll bars
 - Long descriptions of entries in the config menu now wrap instead of being cut off
+- Items, blocks, and biomes that don't exist (i.e. from a mod that isn't installed) are now shown in gold in the config menu
+* If something is listed more than once in a TOML config, the first entry is now always used. Before, most configs used the last one
 * Biome temperature configs can now be combined:
   - If a biome has more than one config, each value comes from the highest-priority config that sets it. Before, only one config was used for each biome
   - The low and high temperatures can be left blank to only change the biome's water temperature or freezing point (use "" for both in TOML)
@@ -3969,8 +3976,21 @@ Fixes:
 - Fixed the chest slot not having a name in item temperature tooltips
 - Fixed only one item temperature config working at a time if an item had several
 - Fixed the config menu's lists sometimes not updating after saving an entry in singleplayer
+- Fixed IDs that don't exist being removed from a config when it's edited in the config menu
+- Fixed some excluded items, blocks, and entities still being treated as part of a config
+- Fixed functions not working as values in KubeJS configs (fuel, temperature, duration, etc.)
+- Fixed modifier immunities and spawn biomes from KubeJS not working until configs are reloaded
+- Fixed errors with some of KubeJS's methods for biome, dimension, and structure temperatures
 
 Technical Changes:
 - ConfigSettings.BIOME_TEMPS and BIOME_OFFSETS can now have multiple configs for each biome. Addons that use them need to be updated
 - The min and max temperatures in BiomeTempData are now optional. getTemps() replaces getMinTemp() and getMaxTemp()
 - EntityTempManager.getItemTemperaturesOnEntity() now returns a Multimap, as items can have multiple temperatures
+- Configs added through KubeJS should now have an ID as the first parameter (i.e. event.addHearthFuel("mymod:my_fuel", fuel => ...))
+  - This keeps track of their order in the config menu. The methods without an ID still work, but are deprecated
+  - Configs from code stay in the order that they were first loaded in, even if the order changes in the script
+- Added methods with an ID to BlockTempRegisterEvent and LoadRegistriesEvent.addRegistryEntry()
+- KubeJS block temperatures now have the same priority as other KubeJS configs
+- KubeJS configs now store tags as tags, instead of a list of their contents
+- SimpleBlockTemp can now have a block state requirement
+- TempModifierRegisterEvent is now fired each time configs are about to load
