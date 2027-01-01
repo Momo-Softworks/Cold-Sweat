@@ -376,13 +376,13 @@ public class ConfigSettings
         (time) -> WorldSettingsConfig.COLDEST_TIME.set(time),
         SyncType.BOTH_WAYS);
 
-        BIOME_TEMPS = addOrderedRegistryMultimap(ColdSweat.createKey("biome_temps"), ModRegistries.BIOME_TEMP_DATA, data -> !data.isOffset(),
-                                                 (data, registryAccess) -> RegistryHelper.getHolders(Registries.BIOME, data.biomes(), registryAccess),
-                                                 ExtraCodecs.registryMultimapCodec(Registries.BIOME, BiomeTempData.CODEC));
+        BIOME_TEMPS = addRegistryMultimap(ColdSweat.createKey("biome_temps"), ModRegistries.BIOME_TEMP_DATA, data -> !data.isOffset(),
+                                          (data, registryAccess) -> RegistryHelper.getHolders(Registries.BIOME, data.biomes(), registryAccess),
+                                          ExtraCodecs.registryMultimapCodec(Registries.BIOME, BiomeTempData.CODEC), true);
 
-        BIOME_OFFSETS = addOrderedRegistryMultimap(ColdSweat.createKey("biome_offsets"), ModRegistries.BIOME_TEMP_DATA, BiomeTempData::isOffset,
-                                                   (data, registryAccess) -> RegistryHelper.getHolders(Registries.BIOME, data.biomes(), registryAccess),
-                                                   ExtraCodecs.registryMultimapCodec(Registries.BIOME, BiomeTempData.CODEC));
+        BIOME_OFFSETS = addRegistryMultimap(ColdSweat.createKey("biome_offsets"), ModRegistries.BIOME_TEMP_DATA, BiomeTempData::isOffset,
+                                            (data, registryAccess) -> RegistryHelper.getHolders(Registries.BIOME, data.biomes(), registryAccess),
+                                            ExtraCodecs.registryMultimapCodec(Registries.BIOME, BiomeTempData.CODEC), true);
 
         DIMENSION_TEMPS = addRegistryMap(ColdSweat.createKey("dimension_temps"), ModRegistries.DIMENSION_TEMP_DATA, data -> !data.isOffset(),
                                          (data, registryAccess) -> RegistryHelper.getHolders(Registries.DIMENSION_TYPE, data.dimensions(), registryAccess),
@@ -1068,7 +1068,7 @@ public class ConfigSettings
     }
 
     /**
-     * Adds a setting that is filled from a registry's entries, where each key can have multiple values.
+     * Adds a setting that is filled from a registry's entries, where each key can have multiple values. These are ordered by priority.
      * @param filter Chooses which entries are used
      * @param keyGetter The keys that each entry is assigned to
      * @param codec Only used to display the setting. May be null
@@ -1082,7 +1082,7 @@ public class ConfigSettings
 
     /**
      * Adds a setting that is filled from a registry's entries, where each key has the value with the highest priority:<br>
-     * The config folder, then datapacks, then "default" datapack entries, then scripts and events, then TOML.
+     * The config folder, then datapacks, then "default" datapack entries, then scripts and events, then TOML. The first entry in a TOML list is used over later ones.
      * @param filter Chooses which entries are used
      * @param keyGetter The keys that each entry is assigned to
      * @param codec Only used to display the setting. May be null
@@ -1091,32 +1091,8 @@ public class ConfigSettings
                                                                                     BiFunction<V, RegistryAccess, ? extends Collection<K>> keyGetter,
                                                                                     @Nullable Codec<Map<K, V>> codec)
     {
-        return addRegistrySetting(id, HashMap::new, registry, filter, keyGetter,
-                                  // Entries are ordered by priority, but later entries in a TOML list replace earlier ones
-                                  (map, key, data) -> map.merge(key, data, (current, added) -> current.source() == ConfigData.Source.TOML && added.source() == ConfigData.Source.TOML ? added : current),
-                                  codec, true);
-    }
-
-    /**
-     * Adds a setting like {@link #addRegistryMap}, but keeps every value for each key, so values can be combined when they are used.<br>
-     * Each key's values are ordered by priority.
-     * @param filter Chooses which entries are used
-     * @param keyGetter The keys that each entry is assigned to
-     * @param codec Only used to display the setting. May be null
-     */
-    public static <K, V extends ConfigData> DynamicHolder<Multimap<K, V>> addOrderedRegistryMultimap(Identifier id, RegistryHolder<V> registry, Predicate<V> filter,
-                                                                                                     BiFunction<V, RegistryAccess, ? extends Collection<K>> keyGetter,
-                                                                                                     @Nullable Codec<Multimap<K, V>> codec)
-    {
-        return addRegistrySetting(id, RegistryMultiMap::new, registry, filter, keyGetter, (map, key, data) ->
-        {
-            // Entries are ordered by priority, but later entries in a TOML list come before earlier ones
-            List<V> values = new ArrayList<>(map.get(key));
-            int index = 0;
-            while (index < values.size() && (data.source() != ConfigData.Source.TOML || values.get(index).source() != ConfigData.Source.TOML)) index++;
-            values.add(index, data);
-            map.replaceValues(key, values);
-        }, codec, true);
+        // Entries are ordered by priority
+        return addRegistrySetting(id, HashMap::new, registry, filter, keyGetter, Map::putIfAbsent, codec, true);
     }
 
     private static <T, K, V extends ConfigData> DynamicHolder<T> addRegistrySetting(Identifier id, Supplier<T> defaultVal, RegistryHolder<V> registry, Predicate<V> filter,
