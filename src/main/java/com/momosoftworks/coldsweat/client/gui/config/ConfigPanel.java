@@ -51,6 +51,7 @@ public class ConfigPanel extends AbstractWidget
         SCROLLBAR("scrollbar"),
         SUGGESTIONS("suggestions"),
         SELECTED_SUGGESTION("suggestion_selected"),
+        HOVERED_PANEL("panel_focus"),
         SELECTED_SLOT("slot_selected"),
         HOVERED_SLOT("slot_focus");
 
