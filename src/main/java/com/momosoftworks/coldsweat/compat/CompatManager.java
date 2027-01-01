@@ -1,5 +1,9 @@
 package com.momosoftworks.coldsweat.compat;
 
+import cn.mlus.thirst.content.purity.ContainerWithPurity;
+import cn.mlus.thirst.content.purity.WaterPurity;
+import cn.mlus.thirst.content.registry.ThirstComponent;
+import cn.mlus.thirst.foundation.common.event.RegisterThirstValueEvent;
 import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.init.FetchSeasonsModsEvent;
@@ -307,31 +311,41 @@ public class CompatManager
     {
         public static boolean hasPurity(ItemStack stack)
         {
-            // TODO(26.2): restore when Thirst is updated to 26.2 (see 1.21-FG branch)
+            if (THIRST_LOADED)
+            {   return stack.has(ThirstComponent.PURITY);
+            }
             return false;
         }
 
         public static int getPurity(ItemStack stack)
         {
-            // TODO(26.2): restore when Thirst is updated to 26.2 (see 1.21-FG branch)
+            if (THIRST_LOADED)
+            {   return WaterPurity.getPurity(stack);
+            }
             return 0;
         }
 
         public static ItemStack setPurity(ItemStack stack, int purity)
         {
-            // TODO(26.2): restore when Thirst is updated to 26.2 (see 1.21-FG branch)
+            if (THIRST_LOADED)
+            {   stack.set(ThirstComponent.PURITY, purity);
+            }
             return stack;
         }
 
         public static ItemStack setPurityFromBlock(ItemStack item, BlockPos pos, Level level)
         {
-            // TODO(26.2): restore when Thirst is updated to 26.2 (see 1.21-FG branch)
+            if (THIRST_LOADED)
+            {   item.set(ThirstComponent.PURITY, WaterPurity.getBlockPurity(level, pos));
+            }
             return item;
         }
 
         public static ItemStack removePurity(ItemStack stack)
         {
-            // TODO(26.2): restore when Thirst is updated to 26.2 (see 1.21-FG branch)
+            if (THIRST_LOADED)
+            {   stack.remove(ThirstComponent.PURITY);
+            }
             return stack;
         }
     }
@@ -478,7 +492,19 @@ public class CompatManager
             });
         }
 
-        // TODO(26.2): restore Thirst event handler when ported (see 1.21-FG branch)
+        if (THIRST_LOADED)
+        {
+            NeoForge.EVENT_BUS.register(new Object()
+            {
+                @SubscribeEvent
+                public void registerThirstItems(RegisterThirstValueEvent event)
+                {
+                    event.addDrink(ModItems.FILLED_WATERSKIN.value(), 6, 3);
+                    event.addContainer(new ContainerWithPurity(ModItems.WATERSKIN.value(),
+                                                               ModItems.FILLED_WATERSKIN.value()));
+                }
+            });
+        }
 
         if (SERENE_SEASONS_LOADED)
         {

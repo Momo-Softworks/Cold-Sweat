@@ -145,6 +145,7 @@ dependencies {
     implementation "maven.modrinth:glitchcore:${glitchcore_version}"
     compileOnly "maven.modrinth:tough-as-nails:${tough_as_nails_version}"
     compileOnly "maven.modrinth:spoiled:${spoiled_version}"
+    compileOnly "maven.modrinth:thirst-was-reclaimed:${thirst_version}"
 
     implementation "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
 }

@@ -6,25 +6,27 @@
       "modid": "thirst"
     }
   ],
-  "ingredient": [
-    {
-      "items": "cold_sweat:filled_waterskin",
-      "type": "neoforge:components",
-      "components": {
-        "thirst:purity": -1
+  "ingredient": {
+    "neoforge:ingredient_type": "neoforge:compound",
+    "children": [
+      {
+        "neoforge:ingredient_type": "neoforge:components",
+        "items": "cold_sweat:filled_waterskin",
+        "components": {
+          "thirst:purity": -1
+        }
+      },
+      {
+        "neoforge:ingredient_type": "neoforge:components",
+        "items": "cold_sweat:filled_waterskin",
+        "components": {
+          "thirst:purity": 0
+        }
       }
-    },
-    {
-      "items": "cold_sweat:filled_waterskin",
-      "type": "neoforge:components",
-      "components": {
-        "thirst:purity": 0
-      }
-    }
-  ],
+    ]
+  },
   "result": {
     "id": "cold_sweat:filled_waterskin",
-    "type": "neoforge:components",
     "components": {
       "thirst:purity": 2
     }
