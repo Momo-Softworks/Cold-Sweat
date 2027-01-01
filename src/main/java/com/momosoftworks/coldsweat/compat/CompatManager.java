@@ -5,9 +5,12 @@ import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.init.FetchSeasonsModsEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
+import com.momosoftworks.coldsweat.api.temperature.modifier.compat.SereneSeasonsTempModifier;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.common.blockentity.HearthBlockEntity;
 import com.momosoftworks.coldsweat.common.capability.handler.EntityTempManager;
+import com.momosoftworks.coldsweat.common.event.ProcessEquipmentInsulation;
+import com.momosoftworks.coldsweat.compat.curios.EquipableCurio;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.core.init.ModBlocks;
 import com.momosoftworks.coldsweat.core.init.ModItems;
@@ -16,6 +19,7 @@ import com.momosoftworks.coldsweat.data.tag.ModInsulatorTags;
 import com.momosoftworks.coldsweat.data.tag.ModItemTags;
 import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
+import glitchcore.event.EventManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -43,6 +47,13 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
+import sereneseasons.api.season.SeasonChangedEvent;
+import sereneseasons.season.SeasonHooks;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.CuriosCapability;
+import top.theillusivec4.curios.api.event.CurioChangeEvent;
+import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
+import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 
 import java.util.*;
 import java.util.function.UnaryOperator;
@@ -219,8 +230,11 @@ public class CompatManager
     {
         public static boolean hasCurio(LivingEntity player, Item curio)
         {
-            // TODO(26.2): restore when Curios is updated to 26.2 (see 1.21-FG branch)
-            return false;
+            return CURIOS_LOADED
+                && Optional.ofNullable(player.getCapability(CuriosCapability.INVENTORY))
+                           .map(cap -> cap.findFirstCurio(curio))
+                           .map(Optional::isPresent)
+                           .orElse(false);
         }
 
         public static boolean hasCurio(LivingEntity player, ItemStack curio)
@@ -229,8 +243,20 @@ public class CompatManager
 
         public static List<ItemStack> getCurios(LivingEntity entity)
         {
-            // TODO(26.2): restore when Curios is updated to 26.2 (see 1.21-FG branch)
-            return new ArrayList<>();
+            List<ItemStack> curios = new ArrayList<>();
+            if (!CURIOS_LOADED) return curios;
+            Optional.ofNullable(entity.getCapability(CuriosCapability.INVENTORY)).ifPresent(inventory ->
+            {
+                // getEquippedCurios() can return copies, so read the stacks from the slots
+                for (ICurioStacksHandler handler : inventory.getCurios().values())
+                {
+                    IDynamicStackHandler stacks = handler.getStacks();
+                    for (int i = 0; i < stacks.getSlots(); i++)
+                    {   curios.add(stacks.getStackInSlot(i));
+                    }
+                }
+            });
+            return curios;
         }
     }
 
@@ -262,8 +288,7 @@ public class CompatManager
     {
         public static boolean isColdEnoughToSnow(Level level, BlockPos pos)
         {
-            // TODO(26.2): restore when Serene Seasons is updated to 26.2 (see 1.21-FG branch)
-            return false;
+            return SERENE_SEASONS_LOADED && SeasonHooks.coldEnoughToSnowSeasonal(level, level.getBiome(pos), pos, level.getSeaLevel());
         }
     }
 
@@ -426,7 +451,53 @@ public class CompatManager
 
     public static void registerEventHandlers()
     {
-        // TODO(26.2): restore Curios, Thirst and Serene Seasons event handlers when ported (see 1.21-FG branch)
+        if (CURIOS_LOADED)
+        {
+            NeoForge.EVENT_BUS.register(new Object()
+            {
+                @SubscribeEvent
+                public void onCurioChange(CurioChangeEvent.Item event)
+                {   ProcessEquipmentInsulation.updateOnEquipmentChange(event.getEntity());
+                }
+            });
+
+            NeoForge.EVENT_BUS.register(new Object()
+            {
+                @SubscribeEvent
+                public void registerEquipableCurios(LoadRegistriesEvent.Pre event)
+                {
+                    BuiltInRegistries.ITEM.get(ModItemTags.EQUIPABLE_CURIOS).ifPresent(tag ->
+                    {
+                        for (Holder<Item> item : tag)
+                        {
+                            if (CuriosApi.getCurio(item.value().getDefaultInstance()).isPresent()) continue;
+                            CuriosApi.registerCurio(item.value(), new EquipableCurio());
+                        }
+                    });
+                }
+            });
+        }
+
+        // TODO(26.2): restore Thirst event handler when ported (see 1.21-FG branch)
+
+        if (SERENE_SEASONS_LOADED)
+        {
+            // Register event to GlitchCore's stupid redundant proprietary event bus
+            new Object()
+            {
+                public void registerListener()
+                {
+                    EventManager.<SeasonChangedEvent.Standard>addListener(event ->
+                    {
+                        for (Player player : event.getLevel().players())
+                        {
+                            Temperature.getModifier(player, Temperature.Trait.WORLD, SereneSeasonsTempModifier.class)
+                                       .ifPresent(mod -> mod.update(mod.getLastInput(Temperature.Trait.WORLD), player, Temperature.Trait.WORLD));
+                        }
+                    });
+                }
+            }.registerListener();
+        }
     }
 
     public static boolean USING_BACKTANK = false;

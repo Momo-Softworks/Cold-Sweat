@@ -44,7 +44,9 @@
     "MixinSoulFire",
     "MixinTagLoading",
     "MixinTagLoading$DynamicRegistries",
-    "MixinTridentRiptide"
+    "MixinTridentRiptide",
+    "compat.MixinSereneIceMelt",
+    "compat.MixinTaNThermoregulator"
   ],
   "minVersion": "0.8",
   "plugin": "com.momosoftworks.coldsweat.mixin_plugin.ColdSweatMixinPlugin"
