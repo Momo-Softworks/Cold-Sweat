@@ -36,6 +36,11 @@ public class JsonSource<T extends ConfigData> implements ConfigSource<T>
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     @Override
+    public Source type()
+    {   return Source.JSON;
+    }
+
+    @Override
     public List<Holder<T>> read(RegistryHolder<T> registry, @Nullable RegistryAccess registryAccess)
     {
         List<Holder<T>> entries = new ArrayList<>();
@@ -80,8 +85,10 @@ public class JsonSource<T extends ConfigData> implements ConfigSource<T>
     }
 
     @Override
-    public void save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, RegistryAccess registryAccess) throws IOException
-    {   this.writeFile(registry, entry != null ? entry.data().sourceId() : getNewFile(registry, data), data, registryAccess);
+    public String save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, RegistryAccess registryAccess) throws IOException
+    {   String path = entry != null ? entry.data().sourceId() : getNewFile(registry, data);
+        this.writeFile(registry, path, data, registryAccess);
+        return path;
     }
 
     public void writeFile(RegistryHolder<T> registry, String path, T data, RegistryAccess registryAccess) throws IOException

@@ -63,6 +63,7 @@ public class ItemSettingsConfig
                         " • Negation (e.g. \"!minecraft:black_dye\")",
                         "     Useful with lists/tags. Excludes the listed IDs from the setting",
                         "     i.e. \"#forge:dyes,!minecraft:black_dye\" (all dyes EXCEPT black dye)",
+                        " If multiple entries apply to the same thing, the first one is used, unless they were reordered in the config menu",
                         " Settings with \"//v\" will list elements vertically. Removing \"//v\" will list elements in one line",
                         "─────────────────────────────────────────────────────────────────────────");
 

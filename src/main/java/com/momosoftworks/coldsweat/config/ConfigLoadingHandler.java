@@ -41,6 +41,7 @@ import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
@@ -64,6 +65,7 @@ public class ConfigLoadingHandler
 
         ConfigSettings.clear();
         BlockTempRegistry.flush();
+        EntryOrder.load();
 
         // JSON configs (config folder & data resources)
         ColdSweat.LOGGER.info("Gathering registry entries...");
@@ -94,6 +96,15 @@ public class ConfigLoadingHandler
         ColdSweat.LOGGER.info("Loading BlockTemps...");
         TempModifierInit.buildBlockRegistries();
         addJavaBlockTemps(registryAccess);
+        // Java BlockTemps can be reordered like any other entry
+        BlockTempRegistry.sort(ModRegistries.BLOCK_TEMP_DATA.getLoaded(registryAccess));
+
+        try
+        {   EntryOrder.save();
+        }
+        catch (IOException e)
+        {   ColdSweat.LOGGER.error("Failed to save the order of entries from code", e);
+        }
 
         // Fire post-registry-loading event
         NeoForge.EVENT_BUS.post(new LoadRegistriesEvent.Post(registryAccess, loaded));
@@ -116,7 +127,7 @@ public class ConfigLoadingHandler
     public static void decodeEntries(CompoundTag tag, RegistryAccess registryAccess)
     {
         for (RegistryHolder<?> registry : ModRegistries.getRegistries().values())
-        {   registry.decodeEntries(tag.getListOrEmpty(registry.id().toString()), registryAccess);
+        {   registry.decodeEntries(tag.getCompoundOrEmpty(registry.id().toString()), registryAccess);
         }
         fillOptionalHolders(registryAccess);
         ConfigSettings.REGISTRY_SETTINGS.forEach((setting, registry) ->
