@@ -43,7 +43,8 @@ public class ConfigSummary
         int line = 0;
         for (Property property : properties)
         {
-            if (x > 0 && x + separatorWidth + property.iconWidth() + font.width(property.text()) <= maxWidth)
+            int labelWidth = property.label() != null ? font.width(property.label()) : 0;
+            if (x > 0 && x + separatorWidth + labelWidth + property.iconWidth() + font.width(property.text()) <= maxWidth)
             {   texts.add(new Text(x, line, null, SEPARATOR.getVisualOrderText()));
                 x += separatorWidth;
             }
@@ -51,6 +52,10 @@ public class ConfigSummary
             {   if (x > 0) line++;
                 texts.add(new Text(0, line, null, BULLET.getVisualOrderText()));
                 x = font.width(BULLET);
+            }
+            if (property.label() != null)
+            {   texts.add(new Text(x, line, null, property.label().getVisualOrderText()));
+                x += labelWidth;
             }
             int textX = x + property.iconWidth();
             List<IReorderingProcessor> lines = font.split(property.text(), maxWidth - textX);
@@ -97,18 +102,26 @@ public class ConfigSummary
         }
     }
 
+    /**
+     * @param label Shown before the icon, if there is one
+     */
     public static class Property
     {
+        private final ITextComponent label;
         private final ITextComponent text;
         private final int iconWidth;
         private final IconRenderer icon;
 
-        public Property(ITextComponent text, int iconWidth, @Nullable IconRenderer icon)
-        {   this.text = text;
+        public Property(@Nullable ITextComponent label, ITextComponent text, int iconWidth, @Nullable IconRenderer icon)
+        {   this.label = label;
+            this.text = text;
             this.iconWidth = iconWidth;
             this.icon = icon;
         }
 
+        public ITextComponent label()
+        {   return label;
+        }
         public ITextComponent text()
         {   return text;
         }
@@ -117,6 +130,10 @@ public class ConfigSummary
         }
         public IconRenderer icon()
         {   return icon;
+        }
+
+        public Property(ITextComponent text, int iconWidth, @Nullable IconRenderer icon)
+        {   this(null, text, iconWidth, icon);
         }
     }
 
