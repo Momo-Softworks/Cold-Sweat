@@ -18,6 +18,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 import javax.annotation.Nullable;
@@ -38,7 +39,8 @@ public class RegistryHelper
     @EventBusSubscriber
     public static class GetAccessServer
     {
-        @SubscribeEvent
+        // Configs need this to load
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onServerLoading(ServerConfigsLoadedEvent event)
         {   REGISTRY_ACCESS = event.getServer().registryAccess();
         }

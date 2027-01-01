@@ -3,7 +3,6 @@ package com.momosoftworks.coldsweat.core.init;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.registry.BlockTempRegisterEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
-import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.*;
 import com.momosoftworks.coldsweat.api.temperature.modifier.*;
 import com.momosoftworks.coldsweat.compat.CompatManager;
@@ -12,17 +11,11 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 
 @EventBusSubscriber
 public class TempModifierInit
 {
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void fireRegisterModifiers(ServerAboutToStartEvent event)
-    {   TempModifierRegistry.rebuild();
-    }
-
     public static void buildBlockRegistries()
     {
         try { NeoForge.EVENT_BUS.post(new BlockTempRegisterEvent()); }
