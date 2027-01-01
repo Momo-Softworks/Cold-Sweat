@@ -3,6 +3,7 @@ package com.momosoftworks.coldsweat.client.gui.config;
 import net.minecraft.network.chat.TranslatableComponent;
 import com.momosoftworks.coldsweat.client.event.TooltipHandler;
 import com.momosoftworks.coldsweat.client.gui.config.pages.*;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.config.spec.ClientSettingsConfig;
 import com.momosoftworks.coldsweat.core.network.message.SyncConfigSettingsMessage;
 import com.momosoftworks.coldsweat.core.network.message.SyncPreferencesMessage;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.momosoftworks.coldsweat.core.network.ColdSweatPacketHandler;
+import net.minecraft.nbt.CompoundTag;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -42,6 +44,8 @@ public class ConfigScreen
             createTab("items", () -> ModItems.GOAT_FUR, ConfigPageInsulators::new, ConfigPageFoodTemps::new, ConfigPageItemTemps::new, ConfigPageFuelItems::new),
             createTab("world", () -> Items.GRASS_BLOCK, ConfigPageBlockTemps::new, ConfigPageBiomeTemps::new)));
     private static ConfigTab SELECTED_TAB = TABS.get(0);
+    // The settings that were last sent to or received from the server
+    private static CompoundTag SYNCED_SETTINGS = new CompoundTag();
 
     public static final Supplier<Integer> SHIFT_AMOUNT = () -> TooltipHandler.isShiftDown() ? Screen.hasControlDown() ? 100 : 10 : 1;
 
@@ -66,12 +70,21 @@ public class ConfigScreen
         MC.setScreen(tab.createPage(parentScreen));
     }
 
+    public static void onSettingsReceived()
+    {   SYNCED_SETTINGS = ConfigSettings.encode(RegistryHelper.getRegistryAccess());
+    }
+
     public static void saveConfig()
     {
         RegistryAccess registryAccess = RegistryHelper.getRegistryAccess();
         if (Minecraft.getInstance().player != null)
         {
-            ColdSweatPacketHandler.INSTANCE.sendToServer(new SyncConfigSettingsMessage(registryAccess));
+            // This replaces all of the server's settings, so only send it if something was changed
+            CompoundTag settings = ConfigSettings.encode(registryAccess);
+            if (!settings.equals(SYNCED_SETTINGS))
+            {   SYNCED_SETTINGS = settings;
+                ColdSweatPacketHandler.INSTANCE.sendToServer(new SyncConfigSettingsMessage(registryAccess));
+            }
             ColdSweatPacketHandler.INSTANCE.sendToServer(SyncPreferencesMessage.create());
         }
         ClientSettingsConfig.writeAndSave();
