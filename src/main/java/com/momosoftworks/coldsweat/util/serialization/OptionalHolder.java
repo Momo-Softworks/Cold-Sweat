@@ -1,8 +1,13 @@
 package com.momosoftworks.coldsweat.util.serialization;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
+import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 
 import javax.annotation.Nullable;
 import java.util.Objects;
@@ -59,6 +64,22 @@ public class OptionalHolder<T>
         OptionalHolder<T> opt = new OptionalHolder<>(holder.unwrapKey().orElseThrow());
         opt.setValue(holder);
         return opt;
+    }
+
+    /**
+     * Holders without a value are missing from the list
+     */
+    public static <T> RegistryList<T> toIds(NegatableList<Either<TagKey<T>, OptionalHolder<T>>> holders)
+    {
+        return RegistryList.split(holders.map(either -> either.map(tag -> Either.left(Either.left(tag)),
+                                                             holder -> holder.value().<Either<Either<TagKey<T>, T>, ResourceKey<T>>>map(value -> Either.left(Either.right(value.value())))
+                                                                                     .orElseGet(() -> Either.right(holder.key())))));
+    }
+
+    public static <T> NegatableList<Either<TagKey<T>, OptionalHolder<T>>> fromIds(RegistryList<T> ids, Registry<T> registry)
+    {
+        return ids.join().map(either -> either.map(id -> id.mapRight(value -> direct(registry.getResourceKey(value).orElseThrow(), value)),
+                                                   key -> Either.right(lookup(key, k -> Optional.empty()))));
     }
 
     public ResourceKey<T> key()

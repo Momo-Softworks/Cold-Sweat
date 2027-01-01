@@ -20,6 +20,7 @@ import com.momosoftworks.coldsweat.data.codec.configuration.RegistryModifierData
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData.Source;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -58,7 +59,7 @@ public class RegistryHolder<V extends ConfigData>
     private Consumer<List<ConfigEntry<V>>> loadListener = entries -> {};
 
     private ResourceKey<? extends Registry<?>> elementRegistry = null;
-    private Function<V, ? extends NegatableList<?>> elementGetter = null;
+    private Function<V, ? extends RegistryList<?>> idGetter = data -> new RegistryList<>();
 
     public RegistryHolder(ResourceKey<Registry<V>> key, Codec<V> codec)
     {   this.key = key;
@@ -76,11 +77,12 @@ public class RegistryHolder<V extends ConfigData>
 
     /**
      * Allows values of this registry to be bound to elements from the given registry (i.e. configs for blocks/items)<br>
+     * IDs that don't exist are shown as missing in the config menu, and are kept when entries are edited<br>
      * See {@link ModRegistries#INSULATOR_DATA}
      */
-    public <E> RegistryHolder<V> withElements(ResourceKey<Registry<E>> registry, Function<V, NegatableList<Either<TagKey<E>, E>>> getter)
+    public <E> RegistryHolder<V> withElements(ResourceKey<Registry<E>> registry, Function<V, RegistryList<E>> getter)
     {   this.elementRegistry = registry;
-        this.elementGetter = getter;
+        this.idGetter = getter;
         return this;
     }
 
@@ -239,6 +241,14 @@ public class RegistryHolder<V extends ConfigData>
         List<V> loaded = this.getLoaded(null);
         String names = loaded.stream().filter(data -> data.source() != Source.TOML).map(ConfigData::sourceId).collect(Collectors.joining(", "));
         ColdSweat.LOGGER.info("Loaded {} entries for {}{}", loaded.size(), this.id(), names.isEmpty() ? "" : ": [" + names + "]");
+        loaded.forEach(data ->
+        {
+            List<String> missing = new ArrayList<>();
+            this.getIds(data).missing().forEach(key -> missing.add(key.identifier().toString()), key -> missing.add(key.identifier().toString()));
+            if (!missing.isEmpty())
+            {   ColdSweat.LOGGER.warn("{} {} has IDs that don't exist: {}", this.id(), data.sourceId(), missing);
+            }
+        });
         // Print contents of entries from outside of datapacks
         loaded.stream().filter(data -> data.source() == Source.JSON || data.source() == Source.CODE).forEach(data -> ColdSweat.LOGGER.debug("- {}: {}", data.sourceId(), data));
     }
@@ -353,7 +363,14 @@ public class RegistryHolder<V extends ConfigData>
      * @return The items or blocks that the entry is for
      */
     public <E> NegatableList<Either<TagKey<E>, E>> getElements(V data)
-    {   return (NegatableList<Either<TagKey<E>, E>>) elementGetter.apply(data);
+    {   return this.<E>getIds(data).entries();
+    }
+
+    /**
+     * @return All of the entry's elements, including those that don't exist
+     */
+    public <E> RegistryList<E> getIds(V data)
+    {   return (RegistryList<E>) idGetter.apply(data);
     }
 
     /**
@@ -362,7 +379,7 @@ public class RegistryHolder<V extends ConfigData>
     public String getDefaultName(V data)
     {
         String fallback = this.id().getPath().substring(this.id().getPath().lastIndexOf('/') + 1);
-        if (elementGetter == null) return fallback;
+        if (elementRegistry == null) return fallback;
         return this.<Object>getElements(data).first().map(either -> either.map(tag -> tag.location().getPath(),
                                                                                element -> element == null ? "any" : this.<Object>elementRegistry().getKey(element).getPath()))
                    .orElse(fallback).replace('/', '_');

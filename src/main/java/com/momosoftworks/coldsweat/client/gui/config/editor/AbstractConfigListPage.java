@@ -14,6 +14,7 @@ import com.momosoftworks.coldsweat.core.network.message.EditConfigEntryMessage.A
 import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData.Source;
+import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -35,6 +36,7 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -385,14 +387,24 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         List<Component> names = new ArrayList<>();
         registry.<E>getElements(data).forEach(element -> names.add(renderer.getName(element, elementRegistry)),
                                               element -> names.add(Component.literal("!").append(renderer.getName(element, elementRegistry))));
+        NegatableList<ResourceKey<E>> missing = registry.<E>getIds(data).missing();
+        List<Component> missingNames = new ArrayList<>();
+        missing.forEach(key -> missingNames.add(renderer.getMissingName(key)),
+                        key -> missingNames.add(Component.literal("!").withStyle(ChatFormatting.GOLD).append(renderer.getMissingName(key))));
+
+        List<Component> tooltip = new ArrayList<>();
+        for (List<Component> list : List.of(names, missingNames))
+        {
+            tooltip.addAll(list.subList(0, Math.min(list.size(), 8)));
+            if (list.size() > 8)
+            {   tooltip.add(Component.literal("..."));
+            }
+        }
+        names.addAll(missingNames);
         Component name = names.isEmpty() ? Component.translatable("cold_sweat.config.editor.unknown")
                        : names.size() == 1 ? names.get(0)
                        : Component.translatable("cold_sweat.config.entries.more", names.get(0), names.size() - 1);
 
-        List<Component> tooltip = new ArrayList<>(names.subList(0, Math.min(names.size(), 8)));
-        if (names.size() > 8)
-        {   tooltip.add(Component.literal("..."));
-        }
         tooltip.addAll(this.getTooltip(data));
         List<EntryOverride<T, E>> overrides = entry.loaded().map(this::getOverrides).orElse(List.of());
         Map<E, OverrideType> overridden = new LinkedHashMap<>();
@@ -420,7 +432,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         String searchText = Stream.concat(names.stream().map(Component::getString),
                                           icons.stream().map(icon -> renderer.getName(icon).getString() + "\n" + elementRegistry.getKey(icon)))
                                   .collect(Collectors.joining("\n")).toLowerCase(Locale.ROOT);
-        return new Row<>(entry, name, this.getSummary(data), icons, overrides, searchText, tooltip.stream().reduce((a, b) -> a.copy().append(CommonComponents.NEW_LINE).append(b)).orElseThrow());
+        return new Row<>(entry, name, this.getSummary(data), icons, missing.requirements(), overrides, searchText, tooltip.stream().reduce((a, b) -> a.copy().append(CommonComponents.NEW_LINE).append(b)).orElseThrow());
     }
 
     private void addOverrideWarning(List<Component> tooltip, Map<E, OverrideType> overridden, OverrideType type)
@@ -436,7 +448,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         tooltip.add(Component.translatable("cold_sweat.config.entries.overridden." + key, name).withStyle(ChatFormatting.YELLOW));
     }
 
-    private record Row<T extends ConfigData, E>(ConfigEntry<T> entry, Component name, ConfigSummary summary, List<E> icons, List<EntryOverride<T, E>> overrides, String searchText, Component tooltip) {}
+    private record Row<T extends ConfigData, E>(ConfigEntry<T> entry, Component name, ConfigSummary summary, List<E> icons, List<ResourceKey<E>> missingIcons, List<EntryOverride<T, E>> overrides, String searchText, Component tooltip) {}
 
     /**
      * @param element The item or block that is affected
@@ -484,7 +496,7 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
 
             ConfigPanel.render(graphics, this.active && this.isHoveredOrFocused() ? ConfigPanel.Background.HOVERED_PANEL : ConfigPanel.Background.PANEL, this.getX(), this.getY(), panelWidth, this.height, disabled ? 0.5f : 1f);
             int iconY = this.getY() + (this.height - 16) / 2;
-            renderer.render(graphics, row.icons, this.getX() + 5, iconY);
+            renderer.render(graphics, row.icons, row.missingIcons, this.getX() + 5, iconY);
             if (disabled)
             {   graphics.nextStratum();
                 graphics.fill(this.getX() + 5, iconY, this.getX() + 21, iconY + 16, 0xA0202020);

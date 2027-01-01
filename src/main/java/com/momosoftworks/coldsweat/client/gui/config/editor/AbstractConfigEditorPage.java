@@ -17,6 +17,7 @@ import com.momosoftworks.coldsweat.core.network.message.EditConfigEntryMessage;
 import com.momosoftworks.coldsweat.data.RegistryHolder;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.ClientOnlyHelper;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
@@ -32,6 +33,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 
@@ -81,15 +83,16 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
     /**
      * @param entry The entry being edited, or null if it is new
      */
-    public AbstractConfigEditorPage(AbstractConfigListPage<T, E> parentPage, Component title, @Nullable ConfigEntry<T> entry,
-                                    NegatableList<Either<TagKey<E>, E>> elements, boolean canEditElements)
+    public AbstractConfigEditorPage(AbstractConfigListPage<T, E> parentPage, Component title, @Nullable ConfigEntry<T> entry, boolean canEditElements)
     {
         super(parentPage, title);
         this.parentPage = parentPage;
         this.registry = parentPage.getRegistry();
         this.elementRegistry = registry.elementRegistry();
         this.entry = entry;
-        elements.forEach(element -> targets.add(new Target<>(element, false)), element -> targets.add(new Target<>(element, true)));
+        if (entry != null)
+        {   registry.<E>getIds(entry.data()).join().forEach(id -> targets.add(new Target<>(id, false)), id -> targets.add(new Target<>(id, true)));
+        }
         this.canEditElements = canEditElements;
         this.toml = entry == null || entry.data().source() == ConfigData.Source.TOML;
     }
@@ -226,7 +229,7 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
             graphics.pose().pushMatrix();
             graphics.pose().translate(left + 4, previewY + 4);
             graphics.pose().scale(PREVIEW_SCALE, PREVIEW_SCALE);
-            parentPage.renderer.render(graphics, previewElements, 0, 0);
+            parentPage.renderer.render(graphics, previewElements, this.getMissingTargets().requirements(), 0, 0);
             graphics.pose().popMatrix();
 
             if (tooltip.isEmpty()) return;
@@ -251,7 +254,7 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
         this.addEmptySpace(Side.RIGHT, 0.2);
 
         Button addElementButton = new Button.Builder(Component.translatable("cold_sweat.config.editor.add_" + this.getElementName()),
-                                                     button -> this.pickElement(element -> targets.add(new Target<>(Either.right(element), false)))).build();
+                                                     button -> this.pickElement(element -> targets.add(new Target<>(Either.left(Either.right(element)), false)))).build();
         this.addElement("add_element", Side.RIGHT, addElementButton.getHeight(), true, List.of(addElementButton)).onResize(addElementButton::setWidth);
 
         this.addButton("add_tag", Side.RIGHT, () -> Component.translatable("cold_sweat.config.editor.add_tag"), button ->
@@ -266,12 +269,16 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
     private void addTargetLabel(Target<E> target)
     {
         MutableComponent name = target.isTag() ? Component.literal(target.tag)
-                              : Component.literal(target.excluded ? "!" : "").append(parentPage.renderer.getName(Either.right(target.element), elementRegistry));
-        Component id = Component.literal(target.isTag() ? target.tag : target.element == null ? "*" : elementRegistry.getKey(target.element).toString());
+                              : Component.literal(target.excluded ? "!" : "").append(target.missing != null ? parentPage.renderer.getMissingName(target.missing)
+                                                                                                            : parentPage.renderer.getName(Either.right(target.element), elementRegistry));
+        Component id = Component.literal(target.isTag() ? target.tag : target.missing != null ? target.missing.identifier().toString() : target.element == null ? "*" : elementRegistry.getKey(target.element).toString());
 
         ConfigPanel panel = new ConfigPanel();
-        ConfigLabel label = this.createScrollingLabel(name.withStyle(target.isExcluded() ? ChatFormatting.RED : ChatFormatting.WHITE), 7, 8);
-        Button editButton = this.createEditButton(() -> this.pickElement(element -> target.element = element));
+        ConfigLabel label = this.createScrollingLabel(name.withStyle(target.missing != null ? ChatFormatting.GOLD : target.isExcluded() ? ChatFormatting.RED : ChatFormatting.WHITE), 7, 8);
+        Button editButton = this.createEditButton(() -> this.pickElement(element ->
+        {   target.element = element;
+            target.missing = null;
+        }));
         Button removeButton = this.createRemoveButton(() -> targets.remove(target));
         editButton.visible = canEditElements;
         removeButton.visible = canEditElements;
@@ -336,6 +343,7 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
         NegatableList<Either<TagKey<E>, E>> elements = new NegatableList<>();
         for (Target<E> target : targets)
         {
+            if (target.missing != null) continue;
             TagKey<E> tag = target.isTag() ? this.parseTag(target) : null;
             if (target.isTag() && tag == null) continue;
             Either<TagKey<E>, E> element = tag != null ? Either.left(tag) : Either.right(target.element);
@@ -344,6 +352,23 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
             }
         }
         return elements;
+    }
+
+    /**
+     * @return The items or blocks that the config is for, but aren't in the current world
+     */
+    private NegatableList<ResourceKey<E>> getMissingTargets()
+    {
+        NegatableList<ResourceKey<E>> elements = new NegatableList<>();
+        targets.stream().filter(target -> target.missing != null).forEach(target -> elements.add(target.missing, target.excluded));
+        return elements;
+    }
+
+    /**
+     * @return Everything that the config is for, which should be used by {@link #buildConfig()} so that missing items or blocks aren't lost
+     */
+    protected RegistryList<E> getIds()
+    {   return new RegistryList<>(this.getTargets(), this.getMissingTargets());
     }
 
     protected void updatePreview()
@@ -506,7 +531,8 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
         T data = this.buildConfig();
         MutableComponent tooltip = Component.translatable("cold_sweat.config.editor.format.desc");
         ChatFormatting color = ChatFormatting.WHITE;
-        boolean canSave = invalidInputs.isEmpty() && !registry.getElements(data).isEmpty();
+        boolean hasElements = !registry.getIds(data).isEmpty();
+        boolean canSave = invalidInputs.isEmpty() && hasElements;
         if (toml)
         {
             DataResult<List<String>> losses = registry.getTomlLosses(data, RegistryHelper.getRegistryAccess());
@@ -514,7 +540,7 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
             {
                 canSave = false;
                 // An incomplete config isn't a problem with the format
-                if (!registry.getElements(data).isEmpty())
+                if (hasElements)
                 {   color = ChatFormatting.RED;
                     tooltip.append("\n").append(Component.translatable("cold_sweat.config.editor.format.error", losses.error().get().message()).withStyle(color));
                 }
@@ -552,13 +578,18 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E> extends 
         private final String originalTag;
         private String tag;
         private E element;
+        // If present, this is used instead of the element
+        @Nullable
+        private ResourceKey<E> missing;
         private final boolean excluded;
 
-        Target(Either<TagKey<E>, E> element, boolean excluded)
+        Target(Either<Either<TagKey<E>, E>, ResourceKey<E>> id, boolean excluded)
         {
-            this.originalTag = element.left().map(tag -> (excluded ? "!#" : "#") + tag.location()).orElse(null);
+            Optional<Either<TagKey<E>, E>> element = id.left();
+            this.originalTag = element.flatMap(either -> either.left()).map(tag -> (excluded ? "!#" : "#") + tag.location()).orElse(null);
             this.tag = originalTag;
-            this.element = element.right().orElse(null);
+            this.element = element.flatMap(either -> either.right()).orElse(null);
+            this.missing = id.right().orElse(null);
             this.excluded = excluded;
         }
 

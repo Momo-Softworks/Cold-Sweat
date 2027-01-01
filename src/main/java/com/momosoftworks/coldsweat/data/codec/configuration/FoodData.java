@@ -11,6 +11,7 @@ import com.momosoftworks.coldsweat.data.codec.requirement.ItemComponentsRequirem
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
@@ -60,7 +61,7 @@ public class FoodData extends ConfigData implements RequirementHolder
      * Format: {@code ["item_id", temperature, *"{nbt}", *duration, *stackLimit]}
      */
     public static final Codec<FoodData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
-            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> RegistryList.merge(data.item(), ItemRequirement::ids)),
             TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "temperature").forGetter(FoodData::temperature),
             TomlCodec.optionalElement(ItemComponentsRequirement.TOML_CODEC, "nbt", ItemComponentsRequirement.NONE).forGetter(data -> data.item().first().map(ItemRequirement::components).orElse(ItemComponentsRequirement.NONE)),
             TomlCodec.optionalElement(ValueGetter.codec(Codec.INT, 0), "duration", ValueGetter.constant(0)).forGetter(FoodData::duration),
