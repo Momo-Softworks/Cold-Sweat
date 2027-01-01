@@ -41,8 +41,8 @@ public class TempModifierInit
 
         // TODO(26.2): re-enable when Create is updated
         // if (CompatManager.isCreateLoaded())
-        // {   event.register(new com.momosoftworks.coldsweat.api.temperature.block_temp.compat.CreateFluidTankTemp());
-        //     event.register(new com.momosoftworks.coldsweat.api.temperature.block_temp.compat.CreateFluidPipeTemp());
+        // {   event.register(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "create_fluid_tank"), new com.momosoftworks.coldsweat.api.temperature.block_temp.compat.CreateFluidTankTemp());
+        //     event.register(Identifier.fromNamespaceAndPath(ColdSweat.MOD_ID, "create_fluid_pipe"), new com.momosoftworks.coldsweat.api.temperature.block_temp.compat.CreateFluidPipeTemp());
         // }
         ColdSweat.LOGGER.debug("Registered BlockTemps in {}ms", System.currentTimeMillis() - startMS);
     }
