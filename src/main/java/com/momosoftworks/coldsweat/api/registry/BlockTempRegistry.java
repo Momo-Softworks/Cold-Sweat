@@ -8,6 +8,7 @@ import com.momosoftworks.coldsweat.util.math.RegistryMultiMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -25,6 +26,25 @@ public class BlockTempRegistry
         {   return 0;
         }
     };
+
+    private static final Map<BlockTemp, ResourceLocation> IDS = new IdentityHashMap<>();
+
+    public static synchronized void register(ResourceLocation id, BlockTemp blockTemp)
+    {   IDS.put(blockTemp, id);
+        register(blockTemp, false);
+    }
+
+    public static synchronized void registerFirst(ResourceLocation id, BlockTemp blockTemp)
+    {   IDS.put(blockTemp, id);
+        register(blockTemp, true);
+    }
+
+    /**
+     * @return The ID that the BlockTemp was registered with, if it has one
+     */
+    public static synchronized Optional<ResourceLocation> getId(BlockTemp blockTemp)
+    {   return Optional.ofNullable(IDS.get(blockTemp));
+    }
 
     public static synchronized void register(BlockTemp blockTemp)
     {   register(blockTemp, false);
@@ -68,6 +88,7 @@ public class BlockTempRegistry
     {
         MAPPED_BLOCKS.clear();
         BLOCK_TEMPS.clear();
+        IDS.clear();
     }
 
     public static Collection<BlockTemp> getBlockTempsFor(BlockState blockstate)
