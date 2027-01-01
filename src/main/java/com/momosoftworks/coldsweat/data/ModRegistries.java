@@ -72,7 +72,7 @@ public class ModRegistries
     public static final RegistryHolder<BlockTempData> BLOCK_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "block/block_temp"), BlockTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("block", WorldSettingsConfig.BLOCK_TEMPERATURES, BlockTempData.TOML_CODEC)))
             .withElements(Registry.BLOCK_REGISTRY, data -> RegistryList.merge(data.block(), BlockRequirement::ids))
-            .onLoad(entries -> entries.forEach(entry -> entry.loaded().ifPresent(data -> BlockTempRegistry.register(new ConfiguredBlockTemp(data)))))
+            .onLoad(entries -> entries.forEach(entry -> entry.loaded().ifPresent(data -> BlockTempRegistry.register(data.blockTemp().orElseGet(() -> new ConfiguredBlockTemp(data))))))
             .synced();
     public static final RegistryHolder<BiomeTempData> BIOME_TEMP_DATA = createRegistry(new ResourceLocation(ColdSweat.MOD_ID, "world/biome_temp"), BiomeTempData.CODEC)
             .withToml(() -> List.of(new TomlSource<>("temperature", WorldSettingsConfig.BIOME_TEMPERATURES, BiomeTempData.tomlCodec(false), data -> !data.isOffset()),

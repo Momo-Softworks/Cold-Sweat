@@ -161,7 +161,8 @@ public abstract class ConfigData
      * @return Identifies this within its {@link #source()}:<br>
      * - TOML: the ID of the setting, and the index in its list<br>
      * - JSON: the path of the file, relative to the registry's config folder<br>
-     * - DATAPACK: the registry key
+     * - DATAPACK: the registry key<br>
+     * - CODE: the ID it was registered with, or a hash of its contents if it has none
      */
     public String sourceId()
     {   return sourceId;
