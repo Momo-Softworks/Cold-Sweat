@@ -22,7 +22,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -68,7 +67,7 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
     {
         List<EntryOverride<BlockTempData, Block>> overrides = new ArrayList<>();
         Map<Block, List<BlockState>> states = new LinkedHashMap<>();
-        for (Block block : RegistryHelper.mapForgeRegistryTagList(ForgeRegistries.BLOCKS, loaded.block().flatten(BlockRequirement::blocks)))
+        for (Block block : RegistryHelper.getBlocks(loaded.block()))
         {   states.computeIfAbsent(block, b -> b.getStateDefinition().getPossibleStates().stream().filter(state -> matchesState(loaded, state)).toList());
         }
         for (BlockTempData other : this.getRegistry().getLoaded(null))

@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.mojang.datafixers.util.Either;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
@@ -9,11 +10,10 @@ import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
-import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -31,12 +31,12 @@ public class InsulatingMountBuilderJS
 
     public InsulatingMountBuilderJS entities(String... entities)
     {
-        List<EntityType<?>> entList = RegistryHelper.mapForgeRegistryTagList(ForgeRegistries.ENTITY_TYPES, ConfigHelper.getEntityTypes(entities));
+        NegatableList<Either<TagKey<EntityType<?>>, EntityType<?>>> entList = ConfigHelper.getEntityTypes(entities);
         if (entList.isEmpty() && entities.length != 0)
         {   this.entityPredicate.add(EntityRequirement.NONE, true);
         }
         else
-        {   this.entityPredicate.add(new EntityRequirement(entList, null), false);
+        {   this.entityPredicate.add(new EntityRequirement(entList), false);
         }
         return this;
     }
