@@ -16,9 +16,6 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = ColdSweat.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ConfigPostProcessor
 {
-    // Files currently being processed (prevents saves during formatting)
-    public static final Set<String> WRITING_CONFIGS = Collections.synchronizedSet(new HashSet<>());
-
     @SubscribeEvent
     public static void onConfigLoad(ModConfigEvent.Loading event)
     {
@@ -49,18 +46,15 @@ public class ConfigPostProcessor
     }
 
     public static void formatConfig(ModConfig config, int delay)
-    {   TaskScheduler.schedule(() -> formatConfigIfNeeded(config), delay);
+    {   TaskScheduler.schedule(() -> formatFile(config.getFullPath()), delay);
     }
 
-    public static void formatConfigIfNeeded(ModConfig config)
+    /**
+     * Writes lists with one element per line if their comment contains "//v", or in a single line otherwise.<br>
+     * This must be done each time a config is saved, as its formatting is lost
+     */
+    public static synchronized void formatFile(Path filePath)
     {
-        Path filePath = config.getFullPath().toAbsolutePath();
-
-        // Prevent concurrent processing
-        if (WRITING_CONFIGS.contains(filePath.toString()))
-        {   return;
-        }
-
         try
         {   // Check if this file needs processing
             List<String> lines = Files.readAllLines(filePath);
@@ -70,11 +64,11 @@ public class ConfigPostProcessor
             boolean containsVerticalArrays = containsVerticallyFormattedArrays(lines);
 
             if (containsDrillDown || containsVerticalArrays)
-            {   processConfigFormatting(config);
+            {   processConfigFormatting(filePath, lines);
             }
         }
         catch (IOException e)
-        {   ColdSweat.LOGGER.error("Failed to check config file: {}/{}", config.getModId(), config.getFileName(), e);
+        {   ColdSweat.LOGGER.error("Failed to format config file: {}", filePath, e);
         }
     }
 
@@ -100,97 +94,72 @@ public class ConfigPostProcessor
         return false;
     }
 
-    private static void processConfigFormatting(ModConfig config)
+    private static void processConfigFormatting(Path filePath, List<String> lines) throws IOException
     {
-        Path filePath = config.getFullPath().toAbsolutePath();
+        List<String> processedLines = new ArrayList<>();
+        boolean nextArrayShouldDrillDown = false;
 
-        // Mark as being processed to prevent saves
-        markWriting(config);
-        TaskScheduler.schedule(() -> unmarkWriting(config), 10);
+        for (int i = 0; i < lines.size(); i++)
+        {   String line = lines.get(i);
+            String trimmed = line.trim();
 
-        try
-        {   List<String> lines = Files.readAllLines(config.getFullPath());
-            List<String> processedLines = new ArrayList<>();
-            boolean nextArrayShouldDrillDown = false;
-            boolean fileModified = false;
+            // Check for drill_down comment
+            if (trimmed.startsWith("#") && trimmed.contains("//v"))
+            {   nextArrayShouldDrillDown = true;
+                processedLines.add(line);
+                continue;
+            }
 
-            for (int i = 0; i < lines.size(); i++)
-            {   String line = lines.get(i);
-                String trimmed = line.trim();
+            // Skip empty lines and other comments
+            if (trimmed.isEmpty() || (trimmed.startsWith("#") && !trimmed.contains("//v")))
+            {   processedLines.add(line);
+                continue;
+            }
 
-                // Check for drill_down comment
-                if (trimmed.startsWith("#") && trimmed.contains("//v"))
-                {   nextArrayShouldDrillDown = true;
-                    processedLines.add(line);
-                    continue;
-                }
+            // Process array formatting if we're in drill_down mode and this line contains an assignment
+            if (nextArrayShouldDrillDown && line.contains("="))
+            {   ArrayParseResult result = parseCompleteArray(lines, i);
 
-                // Skip empty lines and other comments
-                if (trimmed.isEmpty() || (trimmed.startsWith("#") && !trimmed.contains("//v")))
-                {   processedLines.add(line);
-                    continue;
-                }
+                if (result.isArray)
+                {   // Format the array with drill-down
+                    List<String> formattedLines = formatArrayWithNewlines(result.keyPart, result.arrayContent, getIndentation(line));
+                    processedLines.addAll(formattedLines);
 
-                // Process array formatting if we're in drill_down mode and this line contains an assignment
-                if (nextArrayShouldDrillDown && line.contains("="))
-                {   ArrayParseResult result = parseCompleteArray(lines, i);
-
-                    if (result.isArray)
-                    {   // Format the array with drill-down
-                        List<String> formattedLines = formatArrayWithNewlines(result.keyPart, result.arrayContent, getIndentation(line));
-                        processedLines.addAll(formattedLines);
-
-                        // Skip the lines we just processed
-                        i = result.endIndex;
-                        nextArrayShouldDrillDown = false;
-                        if (lines.get(i).endsWith("]"))
-                        {   fileModified = true;
-                        }
-                    }
-                    else
-                    {   processedLines.add(line);
-                        nextArrayShouldDrillDown = false;
-                    }
-                }
-                // Check if this line starts a vertical array without //v directive (only if not in drill-down mode)
-                else if (line.contains("=") && line.trim().endsWith("= ["))
-                {
-                    VerticalArrayParseResult verticalResult = parseVerticalArray(lines, i);
-                    if (verticalResult.isVerticalArray)
-                    {
-                        // Convert to horizontal format since no //v directive preceded it
-                        String horizontalFormat = formatArrayHorizontally(verticalResult.keyPart, verticalResult.elements, getIndentation(line));
-                        processedLines.add(horizontalFormat);
-                        i = verticalResult.endIndex;
-                        fileModified = true;
-                    }
-                    else
-                    {
-                        processedLines.add(line);
-                    }
+                    // Skip the lines we just processed
+                    i = result.endIndex;
+                    nextArrayShouldDrillDown = false;
                 }
                 else
                 {   processedLines.add(line);
+                    nextArrayShouldDrillDown = false;
                 }
             }
-
-            // Only write the file if we made modifications
-            if (fileModified)
-            {   Files.write(filePath, processedLines);
-                ColdSweat.LOGGER.debug("Formatted config file: {}", config.getFileName());
+            // Check if this line starts a vertical array without //v directive (only if not in drill-down mode)
+            else if (line.contains("=") && line.trim().endsWith("= ["))
+            {
+                VerticalArrayParseResult verticalResult = parseVerticalArray(lines, i);
+                if (verticalResult.isVerticalArray)
+                {
+                    // Convert to horizontal format since no //v directive preceded it
+                    String horizontalFormat = formatArrayHorizontally(verticalResult.keyPart, verticalResult.elements, getIndentation(line));
+                    processedLines.add(horizontalFormat);
+                    i = verticalResult.endIndex;
+                }
+                else
+                {
+                    processedLines.add(line);
+                }
+            }
+            else
+            {   processedLines.add(line);
             }
         }
-        catch (IOException e)
-        {   ColdSweat.LOGGER.error("Failed to process config file: {}", filePath, e);
+
+        // Only write the file if we made modifications
+        if (!processedLines.equals(lines))
+        {   Files.write(filePath, processedLines);
+            ColdSweat.LOGGER.debug("Formatted config file: {}", filePath.getFileName());
         }
-    }
-
-    public static void markWriting(ModConfig config)
-    {   WRITING_CONFIGS.add(config.getFullPath().toString());
-    }
-
-    public static void unmarkWriting(ModConfig config)
-    {   WRITING_CONFIGS.remove(config.getFullPath().toString());
     }
 
     public static void disableUpdates(ModConfig config)

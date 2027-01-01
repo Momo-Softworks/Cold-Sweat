@@ -3977,6 +3977,7 @@ Fixes:
 - Fixed only one item temperature config working at a time if an item had several
 - Fixed the config menu's lists sometimes not updating after saving an entry in singleplayer
 - Fixed IDs that don't exist being removed from a config when it's edited in the config menu
+- Fixed lists marked with "//v" in TOML configs being put on one line when the config menu saves them
 - Fixed some excluded items, blocks, and entities still being treated as part of a config
 - Fixed functions not working as values in KubeJS configs (fuel, temperature, duration, etc.)
 - Fixed modifier immunities and spawn biomes from KubeJS not working until configs are reloaded

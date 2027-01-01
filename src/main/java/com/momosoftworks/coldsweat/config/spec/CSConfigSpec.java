@@ -7,6 +7,7 @@ import com.google.common.base.Joiner;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Splitter;
 import com.google.common.collect.Lists;
+import com.momosoftworks.coldsweat.common.event.ConfigPostProcessor;
 import net.minecraft.util.StringRepresentable;
 import net.minecraftforge.fml.Logging;
 import net.minecraftforge.fml.config.IConfigSpec;
@@ -107,7 +108,11 @@ public class CSConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig> 
     {
         Preconditions.checkNotNull(childConfig, "Cannot save config value without assigned Config object present");
         if (childConfig instanceof FileConfig fileConfig) {
-            fileConfig.save();
+            // Prevents the file from being formatted by another thread while it's being saved
+            synchronized (ConfigPostProcessor.class) {
+                fileConfig.save();
+                ConfigPostProcessor.formatFile(fileConfig.getNioPath());
+            }
         }
     }
 
