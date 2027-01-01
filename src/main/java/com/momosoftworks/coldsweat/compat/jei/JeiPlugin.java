@@ -12,14 +12,12 @@ import com.momosoftworks.coldsweat.core.init.ModBlocks;
 import com.momosoftworks.coldsweat.core.init.ModItems;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
-import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -93,7 +91,7 @@ public class JeiPlugin implements IModPlugin
     public record FuelRecipe(List<ItemStack> inputs, FuelData fuelData)
     {
         public FuelRecipe(FuelData fuelData)
-        {   this(RegistryHelper.mapRegistryTagList(BuiltInRegistries.ITEM, fuelData.item().flatten(ItemRequirement::items)).stream().map(Item::getDefaultInstance).toList(), fuelData);
+        {   this(RegistryHelper.getItems(fuelData.item()).stream().map(Item::getDefaultInstance).toList(), fuelData);
         }
 
         public double getFuel()

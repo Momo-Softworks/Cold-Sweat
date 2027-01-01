@@ -80,10 +80,10 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         BlockTemp blockTemp = blockTempJS.build(function);
         if (blockTemp.getAffectedBlocks().isEmpty()) return;
 
-        BlockTempData blockTempData = new BlockTempData(blockTemp);
+        BlockTempData blockTempData = new BlockTempData(blockTemp, blockTempJS.blocks);
         blockTempData.setConfigType(ConfigData.Type.KUBEJS);
         this.addEntry(ModRegistries.BLOCK_TEMP_DATA, id, blockTempData);
-        ColdSweat.LOGGER.info("Registered KubeJS block temperature for blocks: {}", blockTempJS.blocks);
+        ColdSweat.LOGGER.info("Registered KubeJS block temperature for blocks: {}", blockTemp.getAffectedBlocks());
     }
 
     public void addBlockTemperature(ConfigIdJS id, Double temperature, String units, Consumer<BlockTempBuilderJS> builder)
@@ -514,9 +514,6 @@ public class ModRegistriesEventJS implements KubeStartupEvent
         SpawnBiomeBuilderJS spawnBiomeJS = new SpawnBiomeBuilderJS();
         builder.accept(spawnBiomeJS);
         SpawnBiomeData spawnBiomeData = spawnBiomeJS.build();
-        if (spawnBiomeJS.biomes.isEmpty())
-        {   spawnBiomeJS.biomes.add(null);
-        }
         this.addEntry(ModRegistries.ENTITY_SPAWN_BIOME_DATA, id, spawnBiomeData);
     }
 

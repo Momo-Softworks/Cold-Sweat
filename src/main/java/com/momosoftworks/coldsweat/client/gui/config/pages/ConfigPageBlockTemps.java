@@ -17,7 +17,6 @@ import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -68,7 +67,7 @@ public class ConfigPageBlockTemps extends AbstractConfigListPage<BlockTempData, 
     {
         List<EntryOverride<BlockTempData, Block>> overrides = new ArrayList<>();
         Map<Block, List<BlockState>> states = new LinkedHashMap<>();
-        for (Block block : RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, loaded.block().flatten(BlockRequirement::blocks)))
+        for (Block block : RegistryHelper.getBlocks(loaded.block()))
         {   states.computeIfAbsent(block, b -> b.getStateDefinition().getPossibleStates().stream().filter(state -> matchesState(loaded, state)).toList());
         }
         for (BlockTempData other : this.getRegistry().getLoaded(null))

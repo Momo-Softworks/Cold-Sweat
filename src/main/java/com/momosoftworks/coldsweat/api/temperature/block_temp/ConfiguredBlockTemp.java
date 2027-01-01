@@ -2,11 +2,9 @@ package com.momosoftworks.coldsweat.api.temperature.block_temp;
 
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
-import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement;
 import com.momosoftworks.coldsweat.data.tag.ModBlockTags;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -26,7 +24,7 @@ public class ConfiguredBlockTemp extends SimpleBlockTemp
     public ConfiguredBlockTemp(BlockTempData data)
     {
         super(-data.getMaxEffect(), data.getMaxEffect(), data.getMinTemp(), data.getMaxTemp(), data.range(), data.fade(), data.logarithmic(),
-              RegistryHelper.mapRegistryTagList(BuiltInRegistries.BLOCK, data.block().flatten(BlockRequirement::blocks)).toArray(new Block[0]));
+              RegistryHelper.getBlocks(data.block()).toArray(new Block[0]));
         this.data = data;
     }
 
