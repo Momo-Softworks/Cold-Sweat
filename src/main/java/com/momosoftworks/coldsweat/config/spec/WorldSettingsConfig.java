@@ -164,7 +164,7 @@ public class WorldSettingsConfig
                      " • *units: The units of the temperature (\"f\", \"c\", or \"mc\"). Defaults to Minecraft units (mc))",
                      " • *waterTemp: Offsets the temperature of water in the biome",
                      " • *freezingPoint: Offsets the temperature at which water freezes in the biome",
-                     " • Use \"\" for both lowTemp and highTemp to leave them unchanged. If a biome is listed more than once, each value is taken from the last entry that has it")
+                     " • Use \"\" for both lowTemp and highTemp to leave them unchanged. If a biome is listed more than once, each value is taken from the first entry that has it")
             .defineListAllowEmpty(List.of("Biome Temperature Offsets"), () -> List.of(),
                 it -> it instanceof List<?>);
 
@@ -179,7 +179,7 @@ public class WorldSettingsConfig
                      " • *units: The units of the temperature (\"f\", \"c\", or \"mc\"). Defaults to Minecraft units (mc))",
                      " • *waterTemp: The temperature of water in the biome",
                      " • *freezingPoint: The temperature at which water freezes in the biome",
-                     " • Use \"\" for both lowTemp and highTemp to leave them unchanged. If a biome is listed more than once, each value is taken from the last entry that has it")
+                     " • Use \"\" for both lowTemp and highTemp to leave them unchanged. If a biome is listed more than once, each value is taken from the first entry that has it")
             .defineListAllowEmpty(List.of("Biome Temperatures"), () -> ListBuilder.begin(
                             List.of("minecraft:badlands", 84, 120, "F", 90),
                             List.of("minecraft:bamboo_jungle", 76, 87, "F"),
