@@ -2,8 +2,10 @@ package com.momosoftworks.coldsweat.api.registry;
 
 import com.google.common.collect.Multimap;
 import com.momosoftworks.coldsweat.ColdSweat;
+import com.momosoftworks.coldsweat.api.annotation.Internal;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.ConfiguredBlockTemp;
+import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
 import com.momosoftworks.coldsweat.util.math.RegistryMultiMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -82,6 +84,30 @@ public class BlockTempRegistry
         });
         if (front) BLOCK_TEMPS.add(0, blockTemp);
         else BLOCK_TEMPS.add(blockTemp);
+    }
+
+    /**
+     * Sorts registered BlockTemps by priority
+     * @param order The entries for all BlockTemps, starting with the highest priority
+     */
+    @Internal
+    public static synchronized void sort(List<BlockTempData> order)
+    {
+        // Mapped to either the BlockTemp itself, or the config that it is created from
+        Map<Object, Integer> priorities = new IdentityHashMap<>();
+        for (int i = 0; i < order.size(); i++)
+        {   BlockTempData data = order.get(i);
+            priorities.putIfAbsent(data.blockTemp().isPresent() ? data.blockTemp().get() : data, i);
+        }
+        Comparator<BlockTemp> comparator = Comparator.comparingInt(blockTemp ->
+        {   Object config = blockTemp instanceof ConfiguredBlockTemp ? ((ConfiguredBlockTemp) blockTemp).getData() : blockTemp;
+            return priorities.getOrDefault(blockTemp, priorities.getOrDefault(config, Integer.MAX_VALUE));
+        });
+        BLOCK_TEMPS.sort(comparator);
+        List<Map.Entry<Block, BlockTemp>> blocks = new ArrayList<>(MAPPED_BLOCKS.entries());
+        blocks.sort(Map.Entry.comparingByValue(comparator));
+        MAPPED_BLOCKS.clear();
+        blocks.forEach(entry -> MAPPED_BLOCKS.put(entry.getKey(), entry.getValue()));
     }
 
     public static synchronized void flush()

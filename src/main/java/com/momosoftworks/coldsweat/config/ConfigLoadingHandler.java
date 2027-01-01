@@ -33,6 +33,7 @@ import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
 import net.minecraftforge.fml.network.PacketDistributor;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -57,6 +58,7 @@ public class ConfigLoadingHandler
 
         ConfigSettings.clear();
         BlockTempRegistry.flush();
+        EntryOrder.load();
 
         // JSON configs (config folder & data resources)
         ColdSweat.LOGGER.info("Gathering registry entries...");
@@ -86,6 +88,15 @@ public class ConfigLoadingHandler
         ColdSweat.LOGGER.info("Loading BlockTemps...");
         TempModifierInit.buildBlockRegistries();
         addJavaBlockTemps(registryAccess);
+        // Java BlockTemps can be reordered like any other entry
+        BlockTempRegistry.sort(ModRegistries.BLOCK_TEMP_DATA.getLoaded(registryAccess));
+
+        try
+        {   EntryOrder.save();
+        }
+        catch (IOException e)
+        {   ColdSweat.LOGGER.error("Failed to save the order of entries from code", e);
+        }
 
         // Fire post-registry-loading event
         MinecraftForge.EVENT_BUS.post(new LoadRegistriesEvent.Post(registryAccess, loaded));
@@ -108,7 +119,7 @@ public class ConfigLoadingHandler
     public static void decodeEntries(CompoundNBT tag, DynamicRegistries registryAccess)
     {
         for (RegistryHolder<?> registry : ModRegistries.getRegistries().values())
-        {   registry.decodeEntries(tag.getList(registry.id().toString(), 10), registryAccess);
+        {   registry.decodeEntries(tag.getCompound(registry.id().toString()), registryAccess);
         }
         ConfigSettings.REGISTRY_SETTINGS.forEach((setting, registry) ->
         {   if (registry.isSynced()) setting.load(registryAccess, true);

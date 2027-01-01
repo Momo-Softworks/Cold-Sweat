@@ -69,6 +69,11 @@ public class TomlSource<T extends ConfigData> implements ConfigSource<T>
     }
 
     @Override
+    public Source type()
+    {   return Source.TOML;
+    }
+
+    @Override
     public List<T> read(RegistryHolder<T> registry, @Nullable DynamicRegistries registryAccess)
     {
         List<T> entries = new ArrayList<>();
@@ -93,15 +98,17 @@ public class TomlSource<T extends ConfigData> implements ConfigSource<T>
     }
 
     @Override
-    public void save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, DynamicRegistries registryAccess)
+    public String save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, DynamicRegistries registryAccess)
     {
         List<?> encoded = this.encode(data, registryAccess).getOrThrow(false, error -> {});
         List<List<?>> tomlEntries = new ArrayList<>(config.get());
+        int index = entry != null ? getIndex(entry) : tomlEntries.size();
         if (entry != null)
-        {   tomlEntries.set(getIndex(entry), encoded);
+        {   tomlEntries.set(index, encoded);
         }
         else tomlEntries.add(encoded);
         this.set(tomlEntries);
+        return id + "/" + index;
     }
 
     @Override

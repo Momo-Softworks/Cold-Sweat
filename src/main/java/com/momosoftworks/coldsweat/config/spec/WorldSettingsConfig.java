@@ -92,6 +92,7 @@ public class WorldSettingsConfig
                         " • Negation (e.g. \"!minecraft:jungle_leaves\")",
                         "     Useful with lists/tags. Excludes the listed IDs from the setting",
                         "     i.e. \"#minecraft:leaves,!minecraft:jungle_leaves\" (all leaves EXCEPT jungle leaves)",
+                        " If multiple entries apply to the same thing, the first one is used, unless they were reordered in the config menu",
                         " Settings with \"//v\" will list elements vertically. Removing \"//v\" will list elements in one line",
                         "─────────────────────────────────────────────────────────────────────────");
 

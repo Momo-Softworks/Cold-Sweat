@@ -216,7 +216,6 @@ public abstract class ConfigData
                 && ((ConfigData) obj).requiredMods().equals(this.requiredMods());
     }
 
-    // Ordered as they appear in the config menu
     public enum Source implements StringRepresentable
     {
         TOML("toml"),
