@@ -47,6 +47,7 @@ public class ElementPickerScreen<E> extends Screen
     private String search = "";
     private int scrollRow = 0;
     private boolean draggingScrollbar = false;
+    private double scrollbarGrabOffset = 0;
 
     public ElementPickerScreen(Screen parentScreen, Component title, Registry<E> registry, List<E> elements, ConfigElementRenderer<E> renderer, Consumer<E> onPicked)
     {
@@ -157,7 +158,7 @@ public class ElementPickerScreen<E> extends Screen
             int height = rows * slotHeight;
             int barHeight = this.getScrollbarHeight();
             int barX = this.getScrollbarX();
-            int barY = GRID_TOP + (height - barHeight) * scrollRow / this.getMaxScroll();
+            int barY = (int) this.getScrollbarY();
             boolean highlighted = draggingScrollbar || ConfigScrollbar.isMouseOverHandle(mouseX, mouseY, barX, barY, barHeight);
             ConfigScrollbar.render(graphics, barX, GRID_TOP, height, barY, barHeight, highlighted);
         }
@@ -183,6 +184,12 @@ public class ElementPickerScreen<E> extends Screen
         return font.width(name) <= width ? name : font.plainSubstrByWidth(name, width - font.width("...")) + "...";
     }
 
+    private double getScrollbarY()
+    {
+        int trackHeight = this.getVisibleRows() * this.getSlotHeight() - this.getScrollbarHeight();
+        return GRID_TOP + (double) trackHeight * scrollRow / this.getMaxScroll();
+    }
+
     private int getScrollbarHeight()
     {   int rows = this.getVisibleRows();
         return ConfigScrollbar.getHandleHeight(12, rows * this.getSlotHeight(), (rows + this.getMaxScroll()) * this.getSlotHeight());
@@ -190,8 +197,8 @@ public class ElementPickerScreen<E> extends Screen
 
     private void dragScrollbar(double mouseY)
     {
-        double halfBar = this.getScrollbarHeight() / 2.0;
-        this.setScroll((int) Math.round(CSMath.blend(0, this.getMaxScroll(), mouseY, GRID_TOP + halfBar, GRID_TOP + this.getVisibleRows() * this.getSlotHeight() - halfBar)));
+        int maxBarY = GRID_TOP + this.getVisibleRows() * this.getSlotHeight() - this.getScrollbarHeight();
+        this.setScroll((int) Math.round(CSMath.blend(0, this.getMaxScroll(), mouseY - scrollbarGrabOffset, GRID_TOP, maxBarY)));
     }
 
     @Override
@@ -208,6 +215,7 @@ public class ElementPickerScreen<E> extends Screen
             if (this.getMaxScroll() > 0 && event.x() >= this.getScrollbarX() && event.x() < this.getScrollbarX() + ConfigScrollbar.WIDTH
             && event.y() >= GRID_TOP && event.y() < GRID_TOP + this.getVisibleRows() * this.getSlotHeight())
             {   this.draggingScrollbar = true;
+                this.scrollbarGrabOffset = ConfigScrollbar.getGrabOffset(event.y(), this.getScrollbarY(), this.getScrollbarHeight());
                 this.dragScrollbar(event.y());
                 return true;
             }
