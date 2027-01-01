@@ -6,6 +6,7 @@ import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.placement.Placement;
 import com.momosoftworks.coldsweat.api.util.Temperature;
+import com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.api.insulation.InsulationContext;
 import com.momosoftworks.coldsweat.common.capability.handler.ItemInsulationManager;
@@ -13,8 +14,11 @@ import com.momosoftworks.coldsweat.core.init.AttributeInit;
 import com.momosoftworks.coldsweat.util.serialization.DynamicHolder;
 import com.momosoftworks.coldsweat.util.serialization.RegistryHelper;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
+import com.mojang.blaze3d.matrix.MatrixStack;
 import dev.latvian.kubejs.world.BlockContainerJS;
 import dev.latvian.kubejs.world.WorldJS;
+import net.minecraft.client.renderer.IRenderTypeBuffer;
+import net.minecraft.client.renderer.model.Model;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attribute;
@@ -142,5 +146,15 @@ public class KubeBindings
 
     public static double getTemperatureAt(World level, BlockPos pos)
     {   return WorldHelper.getTemperatureAt(level, pos);
+    }
+
+    /**
+     * Renders a texture on an armor model. Meant to be used in {@code renderArmor()}.<br>
+     * Client types are typed as Object, so this class can load on dedicated servers
+     */
+    public static void renderArmorTexture(Object poseStack, Object buffer, int light, Object model, String texture,
+                                          float red, float green, float blue, float alpha)
+    {   InsulatedArmorLayer.renderArmorTexture((MatrixStack) poseStack, (IRenderTypeBuffer) buffer, light, (Model) model,
+                                               new ResourceLocation(texture), red, green, blue, alpha);
     }
 }
