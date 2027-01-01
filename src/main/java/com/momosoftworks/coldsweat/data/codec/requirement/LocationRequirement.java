@@ -170,7 +170,7 @@ public class LocationRequirement
         if (!this.dimension.test(key -> level.dimension().equals(key)))
         {   return false;
         }
-        if (!this.biome.test(key -> registryAccess.registryOrThrow(Registry.BIOME_REGISTRY).getKey(level.getBiomeManager().getNoiseBiomeAtPosition(pos)).equals(key.location())))
+        if (!this.biome.test(key -> registryAccess.registryOrThrow(Registry.BIOME_REGISTRY).getKey(level.getBiome(pos)).equals(key.location())))
         {   return false;
         }
         if (!this.structure.test(structure ->
