@@ -51,10 +51,10 @@ public class ClientOnlyHelper
     {   ConfigScreen.open(Minecraft.getInstance().screen);
     }
 
-    public static void updateConfigEntries(@Nullable String error)
+    public static void updateConfigEntries(boolean editResponse, @Nullable String error)
     {
         if (Minecraft.getInstance().screen instanceof AbstractConfigListPage<?, ?> page)
-        {   page.onEntriesReceived(error);
+        {   page.onEntriesReceived(editResponse, error);
         }
     }
 

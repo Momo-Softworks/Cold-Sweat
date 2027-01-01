@@ -39,6 +39,8 @@ public class SyncConfigSettingsMessage
     byte[] entries;
     @Nullable
     UUID menuOpener;
+    // Whether this is the response to an edit from the config menu
+    boolean editResponse;
     @Nullable
     String error;
 
@@ -47,21 +49,23 @@ public class SyncConfigSettingsMessage
     }
 
     public SyncConfigSettingsMessage(@Nullable UUID menuOpener, RegistryAccess registryAccess)
-    {   this(ConfigSettings.encode(registryAccess), encodeEntries(registryAccess), menuOpener, null);
+    {   this(ConfigSettings.encode(registryAccess), encodeEntries(registryAccess), menuOpener, false, null);
     }
 
-    private SyncConfigSettingsMessage(CompoundTag values, byte[] entries, @Nullable UUID menuOpener, @Nullable String error)
+    private SyncConfigSettingsMessage(CompoundTag values, byte[] entries, @Nullable UUID menuOpener, boolean editResponse, @Nullable String error)
     {   this.configValues = values;
         this.entries = entries;
         this.menuOpener = menuOpener;
+        this.editResponse = editResponse;
         this.error = error;
     }
 
     /**
-     * @param error Displayed in the config menu, to tell the player why an edit failed
+     * Sent to the player that edited an entry in the config menu
+     * @param error Displayed in the menu, to tell the player why the edit failed. Null if it succeeded
      */
-    public static SyncConfigSettingsMessage error(String error, RegistryAccess registryAccess)
-    {   return new SyncConfigSettingsMessage(ConfigSettings.encode(registryAccess), encodeEntries(registryAccess), null, error);
+    public static SyncConfigSettingsMessage editResponse(@Nullable String error, RegistryAccess registryAccess)
+    {   return new SyncConfigSettingsMessage(ConfigSettings.encode(registryAccess), encodeEntries(registryAccess), null, true, error);
     }
 
     private static byte[] encodeEntries(RegistryAccess registryAccess)
@@ -82,13 +86,14 @@ public class SyncConfigSettingsMessage
         buffer.writeNbt(message.configValues);
         buffer.writeByteArray(message.entries);
         buffer.writeOptional(Optional.ofNullable(message.menuOpener), FriendlyByteBuf::writeUUID);
+        buffer.writeBoolean(message.editResponse);
         buffer.writeOptional(Optional.ofNullable(message.error), FriendlyByteBuf::writeUtf);
     }
 
     public static SyncConfigSettingsMessage decode(FriendlyByteBuf buffer)
     {
         return new SyncConfigSettingsMessage(buffer.readNbt(), buffer.readByteArray(), buffer.readOptional(FriendlyByteBuf::readUUID).orElse(null),
-                                             buffer.readOptional(FriendlyByteBuf::readUtf).orElse(null));
+                                             buffer.readBoolean(), buffer.readOptional(FriendlyByteBuf::readUtf).orElse(null));
     }
 
     public static void handle(SyncConfigSettingsMessage message, Supplier<NetworkEvent.Context> contextSupplier)
@@ -123,7 +128,7 @@ public class SyncConfigSettingsMessage
                 catch (Exception e)
                 {   ColdSweat.LOGGER.error("Failed to decode config settings from server: ", e);
                 }
-                ClientOnlyHelper.updateConfigEntries(message.error);
+                ClientOnlyHelper.updateConfigEntries(message.editResponse, message.error);
                 if (message.menuOpener != null && message.menuOpener.equals(ClientOnlyHelper.getClientPlayer().getUUID()))
                 {   ClientOnlyHelper.openConfigScreen();
                 }
