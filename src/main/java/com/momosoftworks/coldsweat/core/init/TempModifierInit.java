@@ -3,7 +3,6 @@ package com.momosoftworks.coldsweat.core.init;
 import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.registry.BlockTempRegisterEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.TempModifierRegisterEvent;
-import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.*;
 import com.momosoftworks.coldsweat.api.temperature.modifier.*;
 import com.momosoftworks.coldsweat.compat.CompatManager;
@@ -21,18 +20,12 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
 
 @Mod.EventBusSubscriber
 public class TempModifierInit
 {
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void fireRegisterModifiers(FMLServerAboutToStartEvent event)
-    {   TempModifierRegistry.rebuild();
-    }
-
     public static void buildBlockRegistries()
     {
         try { MinecraftForge.EVENT_BUS.post(new BlockTempRegisterEvent()); }

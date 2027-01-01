@@ -35,6 +35,7 @@ public class RegistryHelper
     @Mod.EventBusSubscriber
     public static class GetAccessServer
     {
+        // Configs need this to load
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onServerLoading(FMLServerAboutToStartEvent event)
         {   REGISTRY_ACCESS = event.getServer().registryAccess();

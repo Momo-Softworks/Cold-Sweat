@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.event.core.registry.AddRegistriesEvent;
 import com.momosoftworks.coldsweat.api.event.core.registry.LoadRegistriesEvent;
 import com.momosoftworks.coldsweat.api.registry.BlockTempRegistry;
+import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.BlockTemp;
 import com.momosoftworks.coldsweat.api.temperature.block_temp.ConfiguredBlockTemp;
 import com.momosoftworks.coldsweat.config.ConfigEntry.State;
@@ -40,6 +41,7 @@ public class ConfigLoadingHandler
 {
     public static final Multimap<RegistryHolder<?>, RegistryModifierData<?>> REGISTRY_MODIFIERS = new RegistryMultiMap<>();
 
+    // Entity spawns are added after this
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void loadConfigsEvent(FMLServerAboutToStartEvent event)
     {
@@ -50,6 +52,9 @@ public class ConfigLoadingHandler
 
     public static void loadConfigs(DynamicRegistries registryAccess)
     {
+        // Configs can refer to TempModifiers
+        TempModifierRegistry.rebuild();
+
         ConfigSettings.clear();
         BlockTempRegistry.flush();
 
