@@ -46,6 +46,9 @@ public class ValueGetter<T>
     {   return getter;
     }
 
+    // Represents functions from code, which can't be encoded
+    public static final String CUSTOM = "custom";
+
     public T get(Map<String, Object> sources)
     {   return getter.apply(sources);
     }
@@ -111,7 +114,7 @@ public class ValueGetter<T>
     }
 
     public static <T> ValueGetter<T> of(Function<Map<String, Object>, T> getter)
-    {   return new ValueGetter<>(Type.EXPRESSION, "custom", getter);
+    {   return new ValueGetter<>(Type.EXPRESSION, CUSTOM, getter);
     }
 
     public static <T> Codec<ValueGetter<T>> codec(Codec<T> valueCodec, T defaultValue)
@@ -130,6 +133,10 @@ public class ValueGetter<T>
             public <A> DataResult<Pair<ValueGetter<Optional<T>>, A>> decode(DynamicOps<A> ops, A input)
             {
                 Optional<String> stringOpt = ops.getStringValue(input).result();
+                // Clients know that the value varies, but not what it is
+                if (stringOpt.filter(CUSTOM::equals).isPresent())
+                {   return DataResult.success(Pair.of(ValueGetter.of(sources -> Optional.empty()), input));
+                }
                 if (stringOpt.isPresent() && stringOpt.get().contains("{"))
                 {
                     String s = stringOpt.get();

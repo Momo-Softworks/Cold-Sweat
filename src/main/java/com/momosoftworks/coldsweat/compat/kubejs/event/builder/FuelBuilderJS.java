@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
+import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
 import com.momosoftworks.coldsweat.data.codec.configuration.FuelData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.ItemRequirement;
@@ -11,8 +12,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class FuelBuilderJS
@@ -35,11 +34,11 @@ public class FuelBuilderJS
         return this;
     }
 
-    public FuelBuilderJS fuel(Function<Map<String, Object>, Integer> function)
-    {   this.fuel = ValueGetter.of(function);
+    public FuelBuilderJS fuel(ValueFunctionJS.ToInt function)
+    {   this.fuel = ValueFunctionJS.ToInt.getter(function);
         return this;
     }
-    public FuelBuilderJS fuel(int temperature)
+    public FuelBuilderJS fuel(Integer temperature)
     {   this.fuel = ValueGetter.constant(temperature);
         return this;
     }

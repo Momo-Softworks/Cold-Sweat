@@ -9,6 +9,7 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.EnumHelper;
 import com.momosoftworks.coldsweat.util.serialization.StringRepresentable;
 import net.minecraft.nbt.*;
@@ -187,11 +188,19 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                 }
             }
             CompoundNBT resultTag = elementTag;
-            Optional<T> result = codec.parse(NBTDynamicOps.INSTANCE, resultTag).result();
+            // Functions from code would be lost
+            Optional<T> result = containsFunction(resultTag) ? Optional.empty() : codec.parse(NBTDynamicOps.INSTANCE, resultTag).result();
             return result.orElseGet(() ->
                    {   ColdSweat.LOGGER.error("Failed to apply registry modification of type {} with data {} to data {}", type, this.data, resultTag);
                        return element;
                    });
+        }
+
+        private static boolean containsFunction(INBT tag)
+        {
+            if (tag instanceof CompoundNBT) return ((CompoundNBT) tag).getAllKeys().stream().anyMatch(key -> containsFunction(((CompoundNBT) tag).get(key)));
+            if (tag instanceof ListNBT) return ((ListNBT) tag).stream().anyMatch(Operation::containsFunction);
+            return tag instanceof StringNBT && tag.getAsString().equals(ValueGetter.CUSTOM);
         }
 
         /**
