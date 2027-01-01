@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -34,7 +35,8 @@ public class BlockTempBuilderJS
     public Temperature.Units units = Temperature.Units.MC;
     public boolean logarithmic = false;
     public Map<String, Object> state = new HashMap<>();
-    public Predicate<BlockContainerJS> predicate = blockInstance -> true;
+    @Nullable
+    public Predicate<BlockContainerJS> predicate = null;
 
     public BlockTempBuilderJS()
     {}
@@ -121,9 +123,8 @@ public class BlockTempBuilderJS
 
     public BlockTemp build(Function function)
     {
-        BlockRequirement.StateRequirement stateRequirement = new BlockRequirement.StateRequirement(state);
         return new SimpleBlockTemp(-maxEffect, maxEffect, minTemperature, maxTemperature, range, fade,
-                                   logarithmic, RegistryHelper.mapForgeRegistryTagList(ForgeRegistries.BLOCKS, blocks).toArray(new Block[0]))
+                                   logarithmic, new BlockRequirement.StateRequirement(state), RegistryHelper.mapForgeRegistryTagList(ForgeRegistries.BLOCKS, blocks).toArray(new Block[0]))
         {
             @Override
             public double getTemperature(Level level, LivingEntity entity, BlockState state, BlockPos pos, double distance)
@@ -132,7 +133,7 @@ public class BlockTempBuilderJS
 
             @Override
             public boolean isValid(Level level, BlockPos pos, BlockState state)
-            {   return this.hasBlock(state.getBlock()) && predicate.test(new BlockContainerJS(level, pos)) && stateRequirement.test(state);
+            {   return super.isValid(level, pos, state) && this.hasBlock(state.getBlock()) && (predicate == null || predicate.test(new BlockContainerJS(level, pos)));
             }
         };
     }
