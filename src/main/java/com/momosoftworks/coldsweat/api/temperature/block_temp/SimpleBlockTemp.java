@@ -1,5 +1,6 @@
 package com.momosoftworks.coldsweat.api.temperature.block_temp;
 
+import com.momosoftworks.coldsweat.data.codec.requirement.BlockRequirement.StateRequirement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -18,8 +19,14 @@ public abstract class SimpleBlockTemp extends BlockTemp
     protected final double range;
     protected final boolean fade;
     protected final boolean logarithmic;
+    protected final StateRequirement stateRequirement;
 
     public SimpleBlockTemp(double minEffect, double maxEffect, double minTemp, double maxTemp, double range, boolean fade, boolean logarithmic, Block... blocks)
+    {   this(minEffect, maxEffect, minTemp, maxTemp, range, fade, logarithmic, StateRequirement.NONE, blocks);
+    }
+
+    public SimpleBlockTemp(double minEffect, double maxEffect, double minTemp, double maxTemp, double range, boolean fade, boolean logarithmic,
+                           StateRequirement stateRequirement, Block... blocks)
     {
         super(blocks);
         this.minEffect = minEffect;
@@ -29,6 +36,16 @@ public abstract class SimpleBlockTemp extends BlockTemp
         this.range = range;
         this.fade = fade;
         this.logarithmic = logarithmic;
+        this.stateRequirement = stateRequirement;
+    }
+
+    public StateRequirement getStateRequirement()
+    {   return this.stateRequirement;
+    }
+
+    @Override
+    public boolean isValid(Level level, BlockPos pos, BlockState state)
+    {   return this.stateRequirement.test(state);
     }
 
     @Override
