@@ -5,11 +5,13 @@ import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.core.ConfigSpec;
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.core.file.FileConfig;
+import com.momosoftworks.coldsweat.common.event.ConfigPostProcessor;
 import net.minecraftforge.common.ForgeConfigSpec;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.*;
 
@@ -17,6 +19,21 @@ import java.util.*;
 public class MixinForgeConfigSpec
 {
     @Shadow(remap = false) private Map<List<String>, String> levelComments;
+    @Shadow(remap = false) private Config childConfig;
+
+    @Inject(method = "save()V", at = @At(value = "HEAD"), remap = false, cancellable = true)
+    private void saveWithFormatting(CallbackInfo ci)
+    {
+        if (!(childConfig instanceof FileConfig)) return;
+        FileConfig config = (FileConfig) childConfig;
+        if (!config.getNioPath().toString().contains("coldsweat")) return;
+        // Prevents the file from being formatted by another thread while it's being saved
+        synchronized (ConfigPostProcessor.class)
+        {   config.save();
+            ConfigPostProcessor.formatFile(config.getNioPath());
+        }
+        ci.cancel();
+    }
 
     @Inject(method = "correct(Lcom/electronwill/nightconfig/core/UnmodifiableConfig;Lcom/electronwill/nightconfig/core/CommentedConfig;Ljava/util/LinkedList;Ljava/util/List;Lcom/electronwill/nightconfig/core/ConfigSpec$CorrectionListener;Lcom/electronwill/nightconfig/core/ConfigSpec$CorrectionListener;Z)I",
             at = @At(value = "HEAD"), remap = false, cancellable = true)
@@ -261,5 +278,22 @@ public class MixinForgeConfigSpec
         String normalized2 = str2.replaceAll("\\s+", " ").trim();
 
         return normalized1.equals(normalized2);
+    }
+
+    /**
+     * Saves through {@link ForgeConfigSpec#save()}, which ConfigValue has its own copy of
+     */
+    @Mixin(ForgeConfigSpec.ConfigValue.class)
+    public static class SaveValue
+    {
+        @Shadow(remap = false) private ForgeConfigSpec spec;
+
+        @Inject(method = "save()V", at = @At(value = "HEAD"), remap = false, cancellable = true)
+        private void saveSpec(CallbackInfo ci)
+        {
+            if (spec == null) return;
+            spec.save();
+            ci.cancel();
+        }
     }
 }
