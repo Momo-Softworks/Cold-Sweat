@@ -1,2 +1,9 @@
-+coldsweat.api
-+coldsweat.config.ConfigSettings
++com.momosoftworks.coldsweat.api
++com.momosoftworks.coldsweat.common.capability.handler
++com.momosoftworks.coldsweat.config.ConfigSettings
++com.momosoftworks.coldsweat.data.codec
++com.momosoftworks.coldsweat.util.serialization.DynamicHolder
++com.momosoftworks.coldsweat.util.serialization.RegistryHelper
++com.momosoftworks.coldsweat.util.world.WorldHelper
++com.momosoftworks.coldsweat.client.gui.tooltip.ClientInsulationTooltip
++com.momosoftworks.coldsweat.client.renderer.layer.InsulatedArmorLayer
