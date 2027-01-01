@@ -198,10 +198,10 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E extends IFo
         this.clearFilterButton = this.addRenderableWidget(new ImageButton(left + width - 20, PAGE_HEADER_Y, 20, 20, 168, 0, 20, TEXTURE, button -> this.setFilter(null)));
         WidgetTooltip.set(clearFilterButton, new TranslatableComponent("cold_sweat.config.entries.overrides.clear"));
 
-        this.resetOrderButton = this.addRenderableWidget(new ImageButton(left + width - ADD_BUTTON_WIDTH - 22, HEADER_Y, 20, 20, 48, 0, 20, TEXTURE, button -> this.resetOrder()));
+        this.resetOrderButton = this.addRenderableWidget(new ImageButton(left + width - 20, HEADER_Y, 20, 20, 48, 0, 20, TEXTURE, button -> this.resetOrder()));
         WidgetTooltip.set(resetOrderButton, new TranslatableComponent("cold_sweat.config.entries.order.reset"));
 
-        Button addButton = new Button(left + width - ADD_BUTTON_WIDTH, HEADER_Y, ADD_BUTTON_WIDTH, 20, new TranslatableComponent("cold_sweat.config.entries.add"), button ->
+        Button addButton = new Button(left + width - ADD_BUTTON_WIDTH - 22, HEADER_Y, ADD_BUTTON_WIDTH, 20, new TranslatableComponent("cold_sweat.config.entries.add"), button ->
         {   if (!waiting) this.minecraft.setScreen(this.createEditor(null));
         });
         addButton.active = hasPermission(true);
