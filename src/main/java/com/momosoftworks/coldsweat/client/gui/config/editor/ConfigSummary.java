@@ -32,7 +32,8 @@ public record ConfigSummary(List<Property> properties)
         int line = 0;
         for (Property property : properties)
         {
-            if (x > 0 && x + separatorWidth + property.iconWidth() + font.width(property.text()) <= maxWidth)
+            int labelWidth = property.label() != null ? font.width(property.label()) : 0;
+            if (x > 0 && x + separatorWidth + labelWidth + property.iconWidth() + font.width(property.text()) <= maxWidth)
             {   texts.add(new Text(x, line, null, SEPARATOR.getVisualOrderText()));
                 x += separatorWidth;
             }
@@ -40,6 +41,10 @@ public record ConfigSummary(List<Property> properties)
             {   if (x > 0) line++;
                 texts.add(new Text(0, line, null, BULLET.getVisualOrderText()));
                 x = font.width(BULLET);
+            }
+            if (property.label() != null)
+            {   texts.add(new Text(x, line, null, property.label().getVisualOrderText()));
+                x += labelWidth;
             }
             int textX = x + property.iconWidth();
             List<FormattedCharSequence> lines = font.split(property.text(), maxWidth - textX);
@@ -71,7 +76,15 @@ public record ConfigSummary(List<Property> properties)
         }
     }
 
-    public record Property(Component text, int iconWidth, @Nullable IconRenderer icon) {}
+    /**
+     * @param label Shown before the icon, if there is one
+     */
+    public record Property(@Nullable Component label, Component text, int iconWidth, @Nullable IconRenderer icon)
+    {
+        public Property(Component text, int iconWidth, @Nullable IconRenderer icon)
+        {   this(null, text, iconWidth, icon);
+        }
+    }
 
     // A piece of a wrapped summary. The property is only set if its icon is on this line.
     private record Text(int x, int line, @Nullable Property property, FormattedCharSequence text) {}

@@ -12,6 +12,8 @@ import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.ConfigHelper;
 import com.momosoftworks.coldsweat.util.serialization.EnumHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 
@@ -106,6 +108,15 @@ public class FuelData extends ConfigData implements RequirementHolder
         @Override
         public String getSerializedName()
         {   return name;
+        }
+
+        public MutableComponent getStylizedName()
+        {   return Component.translatable("cold_sweat.config.fuel.type." + name);
+        }
+
+        // Negative values are cold fuel in the hearth
+        public boolean isCold(int fuel)
+        {   return this == ICEBOX || this == HEARTH && fuel < 0;
         }
 
         public static FuelType byName(String name)
