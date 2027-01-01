@@ -3955,6 +3955,7 @@ Technical Changes:
   - Biomes can be picked from a searchable list
   - Each biome has an icon made from a real piece of its terrain. Icons are generated in the background, and saved with the world
 * Added a page for item temperatures to the config menu
+* Added a page for fuel items to the config menu
 - Tag text boxes in the config menu now suggest matching tags as you type
 - Improved the look of the config menu's lists, panels, and scroll bars
 - Long descriptions of entries in the config menu now wrap instead of being cut off
