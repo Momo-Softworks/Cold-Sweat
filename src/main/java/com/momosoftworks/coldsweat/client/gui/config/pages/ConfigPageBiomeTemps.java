@@ -89,11 +89,6 @@ public class ConfigPageBiomeTemps extends AbstractConfigListPage<BiomeTempData, 
     }
 
     @Override
-    protected boolean prefersLastToml()
-    {   return true;
-    }
-
-    @Override
     protected Screen createEditor(@Nullable ConfigEntry<BiomeTempData> entry)
     {   return new BiomeTempEditorPage(this, entry, entry != null ? entry.data() : null);
     }
