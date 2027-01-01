@@ -1,6 +1,9 @@
 package com.momosoftworks.coldsweat.data;
 
 import com.google.common.base.Suppliers;
+import com.google.common.collect.Streams;
+import com.google.common.hash.Hashing;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Either;
@@ -12,10 +15,12 @@ import com.momosoftworks.coldsweat.api.annotation.Internal;
 import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.config.ConfigEntry.State;
 import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
 import com.momosoftworks.coldsweat.config.source.ConfigSource;
 import com.momosoftworks.coldsweat.config.source.DatapackSource;
 import com.momosoftworks.coldsweat.config.source.JsonSource;
 import com.momosoftworks.coldsweat.config.source.TomlSource;
+import com.momosoftworks.coldsweat.data.codec.configuration.BlockTempData;
 import com.momosoftworks.coldsweat.data.codec.configuration.RegistryModifierData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData.Source;
@@ -36,6 +41,7 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -49,6 +55,9 @@ import java.util.stream.Collectors;
 public class RegistryHolder<V extends ConfigData>
 {
     @Nullable private volatile List<ConfigEntry<V>> entries = null; // Null until configs are loaded
+    // Marks IDs that were generated for entries added by code
+    private static final String HASH_PREFIX = "#";
+
     private final ResourceKey<Registry<V>> key;
     private final Codec<V> codec;
     private final Codec<V> streamCodec;
@@ -171,7 +180,7 @@ public class RegistryHolder<V extends ConfigData>
         holders.stream().map(RegistryHelper::getKey).filter(disabled::contains).forEach(id -> overrides.put(DatapackSource.getOverrideFile(id), id));
         Set<ResourceLocation> overridden = holders.stream().map(Holder::value).filter(data -> data.source() == Source.JSON).map(data -> overrides.get(data.sourceId())).filter(Objects::nonNull).collect(Collectors.toSet());
 
-        int codeIndex = 0;
+        Set<String> codeIds = new HashSet<>();
         for (Holder<V> holder : holders)
         {
             V data = holder.value();
@@ -180,7 +189,7 @@ public class RegistryHolder<V extends ConfigData>
             {   data.setSource(Source.DATAPACK, overrides.get(data.sourceId()).toString());
             }
             else if (data.source() == Source.CODE)
-            {   data.setSource(Source.CODE, (data.configType() == ConfigData.Type.KUBEJS ? "kubejs/" : "event/") + codeIndex++);
+            {   this.assignCodeId(data, codeIds, registryAccess);
             }
             V loaded = this.applyModifiers(holder).map(Holder::value).orElse(null);
             ResourceLocation id = RegistryHelper.getKey(holder);
@@ -260,14 +269,60 @@ public class RegistryHolder<V extends ConfigData>
     }
 
     /**
-     * Adds entries that are only listed, and aren't loaded by the registry
+     * Adds entries from code that are only listed, and aren't loaded by the registry
+     * @param first Entries that are used before all others
+     * @param last Entries that are used after all others
      */
     @Internal
-    public void addEntries(List<ConfigEntry<V>> added)
+    public void addCodeEntries(List<ConfigEntry<V>> first, List<ConfigEntry<V>> last, RegistryAccess registryAccess)
     {
-        List<ConfigEntry<V>> entries = new ArrayList<>(this.entries());
-        entries.addAll(added);
+        Set<String> codeIds = this.entries().stream().map(ConfigEntry::data).filter(data -> data.source() == Source.CODE).map(ConfigData::sourceId).collect(Collectors.toSet());
+        List<ConfigEntry<V>> entries = new ArrayList<>(first);
+        entries.addAll(last);
+        entries.forEach(entry -> this.assignCodeId(entry.data(), codeIds, registryAccess));
+        entries.addAll(first.size(), this.entries());
         this.entries = List.copyOf(entries);
+    }
+
+    // Entries that were added without an ID are identified by their contents
+    private void assignCodeId(V data, Set<String> usedIds, RegistryAccess registryAccess)
+    {
+        boolean hasId = !data.sourceId().isEmpty() && !data.sourceId().startsWith(HASH_PREFIX);
+        String id = hasId ? data.sourceId() : HASH_PREFIX + this.getContentHash(data, registryAccess);
+        String uniqueId = id;
+        for (int i = 2; !usedIds.add(uniqueId); i++)
+        {   uniqueId = id + "-" + i;
+        }
+        data.setSource(Source.CODE, uniqueId);
+        if (uniqueId.equals(id)) return;
+        if (hasId)
+        {   ColdSweat.LOGGER.error("{} has multiple entries with the ID \"{}\"", this.id(), id);
+        }
+        else ColdSweat.LOGGER.warn("{} has multiple entries from code that look the same, so their order might change. Register them with IDs to prevent this: {}", this.id(), data);
+    }
+
+    private String getContentHash(V data, RegistryAccess registryAccess)
+    {
+        JsonObject json = this.toJson(data, registryAccess).result().orElseGet(JsonObject::new);
+        String type = "";
+        if (data instanceof BlockTempData blockTemp && blockTemp.blockTemp().isPresent())
+        {   type = blockTemp.blockTemp().get().getClass().getName();
+            // This is the default, so it changes with the setting
+            if (blockTemp.range() == ConfigSettings.BLOCK_RANGE.get()) json.remove("range");
+        }
+        return Hashing.sha256().hashString(type + toSortedString(json), StandardCharsets.UTF_8).toString().substring(0, 16);
+    }
+
+    // Some lists are made from sets, which don't have a consistent order
+    private static String toSortedString(JsonElement json)
+    {
+        if (json instanceof JsonObject object)
+        {   return object.entrySet().stream().map(entry -> entry.getKey() + ":" + toSortedString(entry.getValue())).sorted().collect(Collectors.joining(",", "{", "}"));
+        }
+        if (json instanceof JsonArray array)
+        {   return Streams.stream(array).map(RegistryHolder::toSortedString).sorted().collect(Collectors.joining(",", "[", "]"));
+        }
+        return json.toString();
     }
 
     public ListTag encodeEntries(RegistryAccess registryAccess)

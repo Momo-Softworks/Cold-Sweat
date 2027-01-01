@@ -24,6 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 
+import javax.annotation.Nullable;
+import java.util.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +45,9 @@ public class BlockTempData extends ConfigData implements IForgeRegistryEntry<Blo
     final NegatableList<EntityRequirement> entity;
     final boolean logarithmic;
     final Optional<TagKey<BlockTempData>> effectGroup;
+    // Only exists on the server
+    @Nullable
+    private BlockTemp blockTemp = null;
 
     public BlockTempData(NegatableList<BlockRequirement> block, ValueGetter<Double> temperature, double range,
                          double maxEffect, boolean fade, WorldTempRequirement maxTemp, WorldTempRequirement minTemp,
@@ -83,6 +88,7 @@ public class BlockTempData extends ConfigData implements IForgeRegistryEntry<Blo
              ValueGetter.constant(0.0), blockTemp.range(), blockTemp.maxEffect(),
              blockTemp.fade(), new WorldTempRequirement(blockTemp.maxTemperature()), new WorldTempRequirement(blockTemp.minTemperature()), Temperature.Units.MC,
              new NegatableList<>(), new NegatableList<>(), blockTemp.logarithmic(), Optional.empty());
+        this.blockTemp = blockTemp;
     }
 
     public static final Codec<BlockTempData> CODEC = createCodec(RecordCodecBuilder.create(instance -> instance.group(
@@ -184,6 +190,19 @@ public class BlockTempData extends ConfigData implements IForgeRegistryEntry<Blo
     }
     public double getMinTemp()
     {   return minTemp.get(this.units);
+    }
+
+    /**
+     * @return The BlockTemp that this represents, if it is from code. This isn't known by the client
+     */
+    public Optional<BlockTemp> blockTemp()
+    {   return Optional.ofNullable(blockTemp);
+    }
+
+    @Override
+    public void copyMetadata(ConfigData other)
+    {   super.copyMetadata(other);
+        this.blockTemp = ((BlockTempData) other).blockTemp;
     }
 
     @Override

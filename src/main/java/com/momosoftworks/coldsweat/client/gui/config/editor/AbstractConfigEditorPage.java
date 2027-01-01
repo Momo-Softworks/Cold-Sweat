@@ -385,8 +385,11 @@ public abstract class AbstractConfigEditorPage<T extends ConfigData, E extends I
     private boolean overridesToml(ConfigEntry<T> other)
     {
         T data = other.data();
-        // Java BlockTemps have a lower priority than TOML
-        if (data.source() == ConfigData.Source.TOML || data.source() == ConfigData.Source.CODE && data.sourceId().startsWith("java/")) return false;
+        if (data.source() == ConfigData.Source.TOML) return false;
+        // Some entries from code have a lower priority than TOML
+        List<ConfigEntry<T>> entries = registry.entries();
+        boolean hasToml = entries.stream().anyMatch(e -> e.data().source() == ConfigData.Source.TOML);
+        if (hasToml && entries.subList(0, entries.indexOf(other)).stream().anyMatch(e -> e.data().source() == ConfigData.Source.TOML)) return false;
         // The entry being edited will be replaced
         if (entry != null && data.source() == entry.data().source() && data.sourceId().equals(entry.data().sourceId())) return false;
         return other.loaded().filter(this::canOverride).map(loaded -> !Collections.disjoint(previewElements, RegistryHelper.mapRegistryTagList(elementRegistry, registry.<E>getElements(loaded)))).orElse(false);
