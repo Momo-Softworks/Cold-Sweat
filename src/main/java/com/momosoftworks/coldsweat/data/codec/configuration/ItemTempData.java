@@ -13,6 +13,7 @@ import com.momosoftworks.coldsweat.data.codec.util.AttributeModifierMap;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.IntegerBounds;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.RegistryList;
 import com.momosoftworks.coldsweat.data.codec.util.TomlCodec;
 import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import java.util.Map;
@@ -87,7 +88,7 @@ public class ItemTempData extends ConfigData implements RequirementHolder
      * Format: {@code ["item_id", temperature, "slots", "trait", *"{nbt}", *maxEffect, *hideIfUnmet]}
      */
     public static final Codec<ItemTempData> TOML_CODEC = TomlCodec.create(instance -> instance.group(
-            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> data.item().merge(ItemRequirement::items)),
+            TomlCodec.element(ConfigHelper.ITEM_LIST_CODEC, "item_id").forGetter(data -> RegistryList.merge(data.item(), ItemRequirement::ids)),
             TomlCodec.element(ValueGetter.codec(ExtraCodecs.DOUBLE, 0.0), "temperature").forGetter(ItemTempData::temperature),
             TomlCodec.element(TomlCodec.commaSeparated(SlotType.CODEC), "slots").forGetter(data -> data.slots().stream().flatMap(slot -> slot.right().stream()).toList()),
             TomlCodec.element(Temperature.Trait.CODEC, "trait").forGetter(ItemTempData::trait),
