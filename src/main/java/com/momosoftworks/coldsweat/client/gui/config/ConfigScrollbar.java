@@ -25,6 +25,14 @@ public class ConfigScrollbar
     {   return mouseX >= x && mouseX < x + WIDTH && mouseY >= handleY && mouseY < handleY + handleHeight;
     }
 
+    /**
+     * @return The distance from the top of the handle to the mouse, to be kept while dragging.<br>
+     * If the handle wasn't clicked, its center moves to the mouse
+     */
+    public static double getGrabOffset(double mouseY, double handleY, int handleHeight)
+    {   return mouseY >= handleY && mouseY < handleY + handleHeight ? mouseY - handleY : handleHeight / 2.0;
+    }
+
     public static void render(GuiGraphics graphics, int x, int y, int trackHeight, int handleY, int handleHeight, boolean highlighted)
     {
         ConfigPanel.render(graphics, ConfigPanel.Background.SCROLLBAR, x, y, WIDTH, trackHeight);
