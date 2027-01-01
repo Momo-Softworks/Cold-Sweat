@@ -124,6 +124,7 @@ public class SyncConfigSettingsMessage
                     if (SyncType.ONE_WAY.canReceive())
                     {   ConfigLoadingHandler.decodeEntries(NbtIo.readCompressed(new ByteArrayInputStream(message.entries)), registryAccess);
                     }
+                    ClientOnlyHelper.onSettingsReceived();
                 }
                 catch (Exception e)
                 {   ColdSweat.LOGGER.error("Failed to decode config settings from server: ", e);
