@@ -148,11 +148,11 @@ public class EditConfigEntryMessage implements CustomPacketPayload
             // Sends the new entries to all players on the next tick
             ConfigLoadingHandler.loadConfigs(registryAccess);
             // Singleplayer servers don't tick while the config menu is open, so update the player's menu now
-            PacketDistributor.sendToPlayer(player, new SyncConfigSettingsMessage(registryAccess));
+            PacketDistributor.sendToPlayer(player, SyncConfigSettingsMessage.editResponse(null, registryAccess));
         }
         catch (Exception e)
         {   ColdSweat.LOGGER.error("Error changing {} config", registry.id(), e);
-            PacketDistributor.sendToPlayer(player, SyncConfigSettingsMessage.error(String.valueOf(e.getMessage()), registryAccess));
+            PacketDistributor.sendToPlayer(player, SyncConfigSettingsMessage.editResponse(String.valueOf(e.getMessage()), registryAccess));
         }
     }
 
