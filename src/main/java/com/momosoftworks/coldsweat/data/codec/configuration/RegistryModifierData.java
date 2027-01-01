@@ -9,6 +9,7 @@ import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.NbtRequirement;
 import com.momosoftworks.coldsweat.data.codec.util.ExtraCodecs;
 import com.momosoftworks.coldsweat.data.codec.util.NegatableList;
+import com.momosoftworks.coldsweat.data.codec.util.ValueGetter;
 import com.momosoftworks.coldsweat.util.serialization.EnumHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -182,11 +183,19 @@ public class RegistryModifierData<T extends ConfigData> extends ConfigData
                 }
             }
             CompoundTag resultTag = elementTag;
-            Optional<T> result = codec.parse(NbtOps.INSTANCE, resultTag).result();
+            // Functions from code would be lost
+            Optional<T> result = containsFunction(resultTag) ? Optional.empty() : codec.parse(NbtOps.INSTANCE, resultTag).result();
             return result.orElseGet(() ->
                    {   ColdSweat.LOGGER.error("Failed to apply registry modification of type {} with data {} to data {}", type, this.data, resultTag);
                        return element;
                    });
+        }
+
+        private static boolean containsFunction(Tag tag)
+        {
+            if (tag instanceof CompoundTag compound) return compound.getAllKeys().stream().anyMatch(key -> containsFunction(compound.get(key)));
+            if (tag instanceof ListTag list) return list.stream().anyMatch(Operation::containsFunction);
+            return tag instanceof StringTag string && string.getAsString().equals(ValueGetter.CUSTOM);
         }
 
         /**

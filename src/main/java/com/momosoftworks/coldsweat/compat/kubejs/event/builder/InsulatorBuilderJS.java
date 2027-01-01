@@ -5,6 +5,7 @@ import com.momosoftworks.coldsweat.api.insulation.ConfiguredInsulation;
 import com.momosoftworks.coldsweat.api.insulation.Insulation;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.compat.kubejs.util.KubeHelper;
+import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
 import com.momosoftworks.coldsweat.config.legacy.LegacyInsulation;
 import com.momosoftworks.coldsweat.data.codec.configuration.InsulatorData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
@@ -26,7 +27,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class InsulatorBuilderJS
@@ -161,9 +161,9 @@ public class InsulatorBuilderJS
         return this;
     }
 
-    public InsulatorBuilderJS hideIfUnmet(Function<Map<String, Object>, Boolean> function)
+    public InsulatorBuilderJS hideIfUnmet(ValueFunctionJS.ToBoolean function)
     {
-        this.hideIfUnmet = ValueGetter.of(function);
+        this.hideIfUnmet = ValueFunctionJS.ToBoolean.getter(function);
         return this;
     }
     public InsulatorBuilderJS hideIfUnmet(boolean hideIfUnmet)

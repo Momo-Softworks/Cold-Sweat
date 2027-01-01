@@ -6,6 +6,7 @@ import com.momosoftworks.coldsweat.ColdSweat;
 import com.momosoftworks.coldsweat.api.registry.TempModifierRegistry;
 import com.momosoftworks.coldsweat.api.util.Temperature;
 import com.momosoftworks.coldsweat.compat.kubejs.util.KubeHelper;
+import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
 import com.momosoftworks.coldsweat.data.codec.configuration.ItemTempData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
@@ -26,7 +27,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class ItemTempBuilderJS
@@ -64,38 +64,38 @@ public class ItemTempBuilderJS
         return this;
     }
 
-    public ItemTempBuilderJS temperature(Function<Map<String, Object>, Double> getter)
-    {   this.temperature = ValueGetter.of(getter);
+    public ItemTempBuilderJS temperature(ValueFunctionJS.ToDouble getter)
+    {   this.temperature = ValueFunctionJS.ToDouble.getter(getter);
         return this;
     }
-    public ItemTempBuilderJS temperature(double temperature)
+    public ItemTempBuilderJS temperature(Double temperature)
     {   this.temperature = ValueGetter.constant(temperature);
         return this;
     }
 
-    public ItemTempBuilderJS maxEffect(Function<Map<String, Object>, Double> getter)
-    {   this.maxEffect = ValueGetter.of(getter);
+    public ItemTempBuilderJS maxEffect(ValueFunctionJS.ToDouble getter)
+    {   this.maxEffect = ValueFunctionJS.ToDouble.getter(getter);
         return this;
     }
-    public ItemTempBuilderJS maxEffect(double maxEffect)
+    public ItemTempBuilderJS maxEffect(Double maxEffect)
     {   this.maxEffect = ValueGetter.constant(maxEffect);
         return this;
     }
 
-    public ItemTempBuilderJS maxTemp(Function<Map<String, Object>, Double> getter)
-    {   this.maxTemp = ValueGetter.of(getter);
+    public ItemTempBuilderJS maxTemp(ValueFunctionJS.ToDouble getter)
+    {   this.maxTemp = ValueFunctionJS.ToDouble.getter(getter);
         return this;
     }
-    public ItemTempBuilderJS maxTemp(double maxTemp)
+    public ItemTempBuilderJS maxTemp(Double maxTemp)
     {   this.maxTemp = ValueGetter.constant(maxTemp);
         return this;
     }
 
-    public ItemTempBuilderJS minTemp(Function<Map<String, Object>, Double> getter)
-    {   this.minTemp = ValueGetter.of(getter);
+    public ItemTempBuilderJS minTemp(ValueFunctionJS.ToDouble getter)
+    {   this.minTemp = ValueFunctionJS.ToDouble.getter(getter);
         return this;
     }
-    public ItemTempBuilderJS minTemp(double minTemp)
+    public ItemTempBuilderJS minTemp(Double minTemp)
     {   this.minTemp = ValueGetter.constant(minTemp);
         return this;
     }
@@ -158,15 +158,15 @@ public class ItemTempBuilderJS
         immuneTempModifiers.put(ResourceLocation.parse(modifierId), immunity);
         return this;
     }
-    public ItemTempBuilderJS immuneToModifier(String modifierId, Function<Map<String, Object>, Double> immunity)
-    {   return immuneToModifier(modifierId, ValueGetter.of(immunity));
+    public ItemTempBuilderJS immuneToModifier(String modifierId, ValueFunctionJS.ToDouble immunity)
+    {   return immuneToModifier(modifierId, ValueFunctionJS.ToDouble.getter(immunity));
     }
-    public ItemTempBuilderJS immuneToModifier(String modifierId, double immunity)
+    public ItemTempBuilderJS immuneToModifier(String modifierId, Double immunity)
     {   return immuneToModifier(modifierId, ValueGetter.constant(immunity));
     }
 
-    public ItemTempBuilderJS hideIfUnmet(Function<Map<String, Object>, Boolean> hideIfUnmet)
-    {   this.hideIfUnmet = ValueGetter.of(hideIfUnmet);
+    public ItemTempBuilderJS hideIfUnmet(ValueFunctionJS.ToBoolean hideIfUnmet)
+    {   this.hideIfUnmet = ValueFunctionJS.ToBoolean.getter(hideIfUnmet);
         return this;
     }
     public ItemTempBuilderJS hideIfUnmet(boolean hideIfUnmet)

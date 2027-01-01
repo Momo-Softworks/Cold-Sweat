@@ -2,6 +2,7 @@ package com.momosoftworks.coldsweat.compat.kubejs.event.builder;
 
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import com.momosoftworks.coldsweat.api.util.Temperature;
+import com.momosoftworks.coldsweat.compat.kubejs.util.ValueFunctionJS;
 import com.momosoftworks.coldsweat.data.codec.configuration.FoodData;
 import com.momosoftworks.coldsweat.data.codec.impl.ConfigData;
 import com.momosoftworks.coldsweat.data.codec.requirement.EntityRequirement;
@@ -21,7 +22,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class FoodBuilderJS
@@ -48,29 +48,29 @@ public class FoodBuilderJS
         return this;
     }
 
-    public FoodBuilderJS temperature(Function<Map<String, Object>, Double> getter)
-    {   this.temperature = new ValueGetter<>(ValueGetter.Type.EXPRESSION, "custom", getter);
+    public FoodBuilderJS temperature(ValueFunctionJS.ToDouble getter)
+    {   this.temperature = ValueFunctionJS.ToDouble.getter(getter);
         return this;
     }
-    public FoodBuilderJS temperature(double temperature)
+    public FoodBuilderJS temperature(Double temperature)
     {   this.temperature = ValueGetter.constant(temperature);
         return this;
     }
 
-    public FoodBuilderJS duration(Function<Map<String, Object>, Integer> getter)
-    {   this.duration = new ValueGetter<>(ValueGetter.Type.EXPRESSION, "custom", getter);
+    public FoodBuilderJS duration(ValueFunctionJS.ToInt getter)
+    {   this.duration = ValueFunctionJS.ToInt.getter(getter);
         return this;
     }
-    public FoodBuilderJS duration(int duration)
+    public FoodBuilderJS duration(Integer duration)
     {   this.duration = ValueGetter.constant(duration);
         return this;
     }
 
-    public FoodBuilderJS stackLimit(Function<Map<String, Object>, Integer> getter)
-    {   this.stackLimit = new ValueGetter<>(ValueGetter.Type.EXPRESSION, "custom", getter);
+    public FoodBuilderJS stackLimit(ValueFunctionJS.ToInt getter)
+    {   this.stackLimit = ValueFunctionJS.ToInt.getter(getter);
         return this;
     }
-    public FoodBuilderJS stackLimit(int stackLimit)
+    public FoodBuilderJS stackLimit(Integer stackLimit)
     {   this.stackLimit = ValueGetter.constant(stackLimit);
         return this;
     }
