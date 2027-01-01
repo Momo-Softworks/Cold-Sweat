@@ -194,12 +194,12 @@ public abstract class AbstractConfigListPage<T extends ConfigData, E> extends Ab
         this.clearFilterButton = this.addRenderableWidget(new ImageButton(left + width - 20, PAGE_HEADER_Y, 20, 20, 168, 0, 20, TEXTURE, button -> this.setFilter(null)));
         clearFilterButton.setTooltip(Tooltip.create(Component.translatable("cold_sweat.config.entries.overrides.clear")));
 
-        this.resetOrderButton = this.addRenderableWidget(new ImageButton(left + width - ADD_BUTTON_WIDTH - 22, HEADER_Y, 20, 20, 48, 0, 20, TEXTURE, button -> this.resetOrder()));
+        this.resetOrderButton = this.addRenderableWidget(new ImageButton(left + width - 20, HEADER_Y, 20, 20, 48, 0, 20, TEXTURE, button -> this.resetOrder()));
         resetOrderButton.setTooltip(Tooltip.create(Component.translatable("cold_sweat.config.entries.order.reset")));
 
         Button addButton = new Button.Builder(Component.translatable("cold_sweat.config.entries.add"), button ->
         {   if (!waiting) this.minecraft.setScreen(this.createEditor(null));
-        }).pos(left + width - ADD_BUTTON_WIDTH, HEADER_Y).size(ADD_BUTTON_WIDTH, 20).build();
+        }).pos(left + width - ADD_BUTTON_WIDTH - 22, HEADER_Y).size(ADD_BUTTON_WIDTH, 20).build();
         addButton.active = hasPermission(true);
         if (!addButton.active)
         {   addButton.setTooltip(Tooltip.create(Component.translatable("cold_sweat.config.require_op")));
