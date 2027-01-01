@@ -72,6 +72,7 @@ public abstract class AbstractConfigPage extends Screen
     @Nullable
     private Side draggedScrollbar = null;
     private int pageButtonRight = 0;
+    private final List<ImageButton> pageButtons = new ArrayList<>();
     protected Button bottomButton;
 
     public AbstractConfigPage(Screen parentScreen)
@@ -105,6 +106,13 @@ public abstract class AbstractConfigPage extends Screen
      */
     public boolean showNavigation()
     {   return true;
+    }
+
+    /**
+     * @return Whether to show the buttons that switch between the tab's pages
+     */
+    protected boolean showPageButtons()
+    {   return this.showNavigation() && ConfigScreen.getSelectedTab().getPageCount() > 1;
     }
 
     protected Component getBottomButtonText()
@@ -652,6 +660,7 @@ public abstract class AbstractConfigPage extends Screen
         this.setDragging(false);
         this.draggedScrollbar = null;
         this.elements.values().forEach(List::clear);
+        this.pageButtons.clear();
 
         this.bottomButton = this.addRenderableWidget(new Button(this.width / 2 - BOTTOM_BUTTON_WIDTH / 2, this.height - BOTTOM_BUTTON_Y_OFFSET, BOTTOM_BUTTON_WIDTH, 20, this.getBottomButtonText(), button -> this.onDonePressed())
         );
@@ -685,10 +694,10 @@ public abstract class AbstractConfigPage extends Screen
         // Page buttons, at the right edge of the page's content
         this.pageButtonRight = this.getColumnX(Side.LEFT) + this.getColumnWidth();
         if (currentTab.getCurrentPage() < currentTab.getPageCount() - 1)
-        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 108, 0, 20, TEXTURE, button -> this.changePage(1)));
+        {   pageButtons.add(this.addRenderableWidget(new ImageButton(pageButtonRight - 20, PAGE_HEADER_Y, 20, 20, 108, 0, 20, TEXTURE, button -> this.changePage(1))));
         }
         if (currentTab.getCurrentPage() > 0)
-        {   this.addRenderableWidget(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 128, 0, 20, TEXTURE, button -> this.changePage(-1)));
+        {   pageButtons.add(this.addRenderableWidget(new ImageButton(pageButtonRight - 64, PAGE_HEADER_Y, 20, 20, 128, 0, 20, TEXTURE, button -> this.changePage(-1))));
         }
     }
 
@@ -709,12 +718,14 @@ public abstract class AbstractConfigPage extends Screen
         GuiGraphics graphics = new GuiGraphics(poseStack);
         this.renderBackground(poseStack);
         this.layoutElements();
+        boolean showPageButtons = this.showPageButtons();
+        this.pageButtons.forEach(button -> button.visible = showPageButtons);
 
         if (this.showNavigation())
         {
             // Page Number
             ConfigTab tab = ConfigScreen.getSelectedTab();
-            if (tab.getPageCount() > 1)
+            if (showPageButtons)
             {   graphics.drawCenteredString(this.font, (tab.getCurrentPage() + 1) + "/" + tab.getPageCount(), pageButtonRight - 32, PAGE_HEADER_Y + 6, 0xFFFFFF);
             }
         }
@@ -853,7 +864,8 @@ public abstract class AbstractConfigPage extends Screen
         for (Widget renderable : List.copyOf(this.renderables))
         {
             if (renderable instanceof GuiEventListener listener && listener.mouseClicked(mouseX, mouseY, button))
-            {   this.setFocused(listener);
+            {   // The clicked widget may have removed itself
+                this.setFocused(this.children().contains(listener) ? listener : null);
                 return true;
             }
         }
