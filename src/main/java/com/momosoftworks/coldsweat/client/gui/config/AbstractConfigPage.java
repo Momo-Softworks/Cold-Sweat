@@ -367,6 +367,11 @@ public abstract class AbstractConfigPage extends Screen
         }
     }
 
+    protected void moveElement(Side side, int from, int to)
+    {   List<ConfigGuiElement> list = this.elements.get(side);
+        list.add(to, list.remove(from));
+    }
+
     @Nullable
     public ConfigGuiElement getElement(String id)
     {   return this.elements.values().stream().flatMap(List::stream).filter(element -> element.id().equals(id)).findFirst().orElse(null);
@@ -389,6 +394,10 @@ public abstract class AbstractConfigPage extends Screen
     {
         if (this.getScrollSide(side) != side) return 0;
         return Math.max(0, this.getContentBottom(this.isStacked() ? Side.RIGHT : side) - this.getViewBottom());
+    }
+
+    protected int getScroll(Side side)
+    {   return this.scroll.get(side);
     }
 
     protected void setScroll(Side side, int amount)

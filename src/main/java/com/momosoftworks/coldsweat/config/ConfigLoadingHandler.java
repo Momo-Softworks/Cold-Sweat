@@ -26,7 +26,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -41,6 +40,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
@@ -64,6 +64,7 @@ public class ConfigLoadingHandler
 
         ConfigSettings.clear();
         BlockTempRegistry.flush();
+        EntryOrder.load();
 
         // JSON configs (config folder & data resources)
         ColdSweat.LOGGER.info("Gathering registry entries...");
@@ -94,6 +95,15 @@ public class ConfigLoadingHandler
         ColdSweat.LOGGER.info("Loading BlockTemps...");
         TempModifierInit.buildBlockRegistries();
         addJavaBlockTemps(registryAccess);
+        // Java BlockTemps can be reordered like any other entry
+        BlockTempRegistry.sort(ModRegistries.BLOCK_TEMP_DATA.getLoaded(registryAccess));
+
+        try
+        {   EntryOrder.save();
+        }
+        catch (IOException e)
+        {   ColdSweat.LOGGER.error("Failed to save the order of entries from code", e);
+        }
 
         // Fire post-registry-loading event
         NeoForge.EVENT_BUS.post(new LoadRegistriesEvent.Post(registryAccess, loaded));
@@ -116,7 +126,7 @@ public class ConfigLoadingHandler
     public static void decodeEntries(CompoundTag tag, RegistryAccess registryAccess)
     {
         for (RegistryHolder<?> registry : ModRegistries.getRegistries().values())
-        {   registry.decodeEntries(tag.getList(registry.id().toString(), Tag.TAG_COMPOUND), registryAccess);
+        {   registry.decodeEntries(tag.getCompound(registry.id().toString()), registryAccess);
         }
         fillOptionalHolders(registryAccess);
         ConfigSettings.REGISTRY_SETTINGS.forEach((setting, registry) ->

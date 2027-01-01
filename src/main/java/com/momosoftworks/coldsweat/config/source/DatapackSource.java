@@ -39,6 +39,11 @@ public class DatapackSource<T extends ConfigData> implements ConfigSource<T>
     }
 
     @Override
+    public Source type()
+    {   return Source.DATAPACK;
+    }
+
+    @Override
     public List<Holder<T>> read(RegistryHolder<T> registry, @Nullable RegistryAccess registryAccess)
     {
         List<Holder<T>> entries = new ArrayList<>();
@@ -61,13 +66,14 @@ public class DatapackSource<T extends ConfigData> implements ConfigSource<T>
     }
 
     @Override
-    public void save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, RegistryAccess registryAccess) throws IOException
+    public String save(RegistryHolder<T> registry, @Nullable ConfigEntry<T> entry, T data, RegistryAccess registryAccess) throws IOException
     {
         if (entry == null)
         {   throw new IllegalArgumentException("Datapack entries can't be created");
         }
         overrides.writeFile(registry, getOverrideFile(getId(entry)), data, registryAccess);
         setDisabled(registry, getId(entry), true, registryAccess);
+        return entry.data().sourceId();
     }
 
     /**
