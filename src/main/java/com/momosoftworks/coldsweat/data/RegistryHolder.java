@@ -16,6 +16,7 @@ import com.momosoftworks.coldsweat.config.ConfigEntry;
 import com.momosoftworks.coldsweat.config.ConfigEntry.State;
 import com.momosoftworks.coldsweat.config.ConfigLoadingHandler;
 import com.momosoftworks.coldsweat.config.ConfigSettings;
+import com.momosoftworks.coldsweat.config.EntryOrder;
 import com.momosoftworks.coldsweat.config.source.ConfigSource;
 import com.momosoftworks.coldsweat.config.source.DatapackSource;
 import com.momosoftworks.coldsweat.config.source.JsonSource;
@@ -46,6 +47,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Defines a type of config that can be defined via TOML, JSON, datapacks, or code.<br>
@@ -61,6 +63,7 @@ public class RegistryHolder<V extends ConfigData>
     private final Codec<V> codec;
     private final Codec<V> streamCodec;
     private boolean synced = false;
+    private volatile boolean reordered = false;
 
     private final JsonSource<V> jsonSource = new JsonSource<>();
     private final DatapackSource<V> datapackSource = new DatapackSource<>(jsonSource);
@@ -128,7 +131,14 @@ public class RegistryHolder<V extends ConfigData>
     }
 
     /**
-     * @return All of the registry's entries, including those that are disabled.<br>
+     * @return Whether the entries were reordered in the config menu
+     */
+    public boolean isReordered()
+    {   return reordered;
+    }
+
+    /**
+     * @return All of the registry's entries, including those that are disabled. The first ones have the highest priority.<br>
      * On the client, this is empty for registries that aren't {@link #synced() synced}
      */
     public List<ConfigEntry<V>> entries()
@@ -166,6 +176,7 @@ public class RegistryHolder<V extends ConfigData>
     public void load(Collection<Holder<V>> holders, RegistryAccess registryAccess)
     {
         List<ConfigEntry<V>> entries = new ArrayList<>();
+        List<ConfigEntry<V>> codeEntries = new ArrayList<>();
         holders = holders.stream().filter(holder -> holder.value().areRequiredModsLoaded()).toList();
 
         // Datapack entries that were disabled in the config menu, mapped to the files that override them
@@ -194,10 +205,12 @@ public class RegistryHolder<V extends ConfigData>
                         : loaded == null ? State.LOCKED
                         : State.ACTIVE;
             // User-defined entries are shown as they are in the file
-            entries.add(new ConfigEntry<>(this, state, id != null && loaded != null ? loaded : data, loaded));
+            (data.source() == Source.CODE ? codeEntries : entries).add(new ConfigEntry<>(this, state, id != null && loaded != null ? loaded : data, loaded));
         }
+        entries.addAll(this.sortCodeEntries(codeEntries, registryAccess));
         // TOML has the lowest priority, so datapacks and scripts can override it
         entries.addAll(this.readToml(registryAccess));
+        entries = this.sortEntries(entries, registryAccess);
 
         loadListener.accept(entries);
         this.entries = List.copyOf(entries);
@@ -271,11 +284,94 @@ public class RegistryHolder<V extends ConfigData>
     public void addCodeEntries(List<ConfigEntry<V>> first, List<ConfigEntry<V>> last, RegistryAccess registryAccess)
     {
         Set<String> codeIds = this.entries().stream().map(ConfigEntry::data).filter(data -> data.source() == Source.CODE).map(ConfigData::sourceId).collect(Collectors.toSet());
-        List<ConfigEntry<V>> entries = new ArrayList<>(first);
-        entries.addAll(last);
-        entries.forEach(entry -> this.assignCodeId(entry.data(), codeIds, registryAccess));
-        entries.addAll(first.size(), this.entries());
-        this.entries = List.copyOf(entries);
+        Stream.of(first, last).flatMap(List::stream).forEach(entry -> this.assignCodeId(entry.data(), codeIds, registryAccess));
+        List<ConfigEntry<V>> entries = new ArrayList<>(this.sortCodeEntries(first, registryAccess));
+        entries.addAll(this.entries());
+        entries.addAll(this.sortCodeEntries(last, registryAccess));
+        this.entries = List.copyOf(this.sortEntries(entries, registryAccess));
+    }
+
+    // Applies the order from the config menu
+    private List<ConfigEntry<V>> sortEntries(List<ConfigEntry<V>> entries, RegistryAccess registryAccess)
+    {
+        List<String> order = EntryOrder.getEntries(this.id());
+        this.reordered = !order.isEmpty();
+        return reordered ? EntryOrder.sort(entries, this.getOrderKeys(entries, registryAccess), order) : entries;
+    }
+
+    // Entries from code stay in the order that they were first loaded
+    private List<ConfigEntry<V>> sortCodeEntries(List<ConfigEntry<V>> entries, RegistryAccess registryAccess)
+    {
+        List<String> keys = this.getOrderKeys(entries, registryAccess);
+        List<String> order = EntryOrder.getCode(this.id());
+        if (!order.containsAll(keys))
+        {   order = EntryOrder.merge(order, keys);
+            EntryOrder.setCode(this.id(), order);
+        }
+        return EntryOrder.sort(entries, keys, order);
+    }
+
+    private List<String> getOrderKeys(List<ConfigEntry<V>> entries, RegistryAccess registryAccess)
+    {   return EntryOrder.numberDuplicates(entries.stream().map(entry -> this.getOrderKey(entry.data(), entry.data().source(), entry.data().sourceId(), registryAccess)).toList());
+    }
+
+    // TOML entries are identified by their contents, because their position in the list can change
+    private String getOrderKey(V data, Source source, String sourceId, RegistryAccess registryAccess)
+    {   return EntryOrder.getKey(source, source == Source.TOML ? sourceId.substring(0, sourceId.indexOf('/') + 1) + HASH_PREFIX + this.getContentHash(data, registryAccess) : sourceId);
+    }
+
+    /**
+     * Changes the priority of an entry. Configs must be reloaded afterward.
+     * @param next The entry to place it before, or null to move it to the end
+     */
+    public void move(ConfigEntry<V> entry, @Nullable ConfigEntry<V> next, RegistryAccess registryAccess) throws IOException
+    {
+        if (entry == next) return;
+        List<String> keys = this.getOrderKeys(this.entries(), registryAccess);
+        List<String> order = this.getFullOrder(keys);
+        String key = keys.get(this.entries().indexOf(entry));
+        order.remove(key);
+        order.add(next != null ? order.indexOf(keys.get(this.entries().indexOf(next))) : order.size(), key);
+        EntryOrder.setEntries(this.id(), order);
+        EntryOrder.save();
+    }
+
+    /**
+     * Restores the default order of the registry's entries. Configs must be reloaded afterward.
+     */
+    public void resetOrder() throws IOException
+    {   EntryOrder.reset(this.id());
+        EntryOrder.save();
+    }
+
+    // Includes entries that aren't currently loaded. TOML entries are only missing if they were changed or deleted
+    private List<String> getFullOrder(List<String> keys)
+    {   return EntryOrder.merge(keys, EntryOrder.getEntries(this.id()).stream().filter(key -> keys.contains(key) || !EntryOrder.isToml(key)).toList());
+    }
+
+    // Keeps an entry's place in the order after it is edited
+    private void updateOrder(@Nullable ConfigEntry<V> entry, @Nullable String newKey, RegistryAccess registryAccess)
+    {
+        if (!this.isReordered()) return;
+        List<String> keys = this.getOrderKeys(this.entries(), registryAccess);
+        List<String> order = this.getFullOrder(keys);
+        int index = 0;
+        if (entry != null)
+        {   index = order.indexOf(keys.get(this.entries().indexOf(entry)));
+            order.remove(index);
+        }
+        // New TOML entries have the lowest priority, and new JSON entries have the highest
+        else if (EntryOrder.isToml(newKey))
+        {   index = order.stream().filter(EntryOrder::isToml).reduce((a, b) -> b).map(order::indexOf).orElse(order.size() - 1) + 1;
+        }
+        if (newKey != null) order.add(index, newKey);
+        EntryOrder.setEntries(this.id(), order);
+        try
+        {   EntryOrder.save();
+        }
+        catch (IOException e)
+        {   ColdSweat.LOGGER.error("Failed to save the order of {} entries", this.id(), e);
+        }
     }
 
     // Entries that were added without an ID are identified by their contents
@@ -319,31 +415,35 @@ public class RegistryHolder<V extends ConfigData>
         return json.toString();
     }
 
-    public ListTag encodeEntries(RegistryAccess registryAccess)
+    public CompoundTag encodeEntries(RegistryAccess registryAccess)
     {
         ListTag list = new ListTag();
         for (ConfigEntry<V> entry : this.entries())
         {   entry.encode(registryAccess).resultOrPartial(error -> ColdSweat.LOGGER.error("Error encoding {} {}: {}", this.id(), entry.data().sourceId(), error))
                  .ifPresent(list::add);
         }
-        return list;
+        CompoundTag tag = new CompoundTag();
+        tag.put("entries", list);
+        tag.putBoolean("reordered", reordered);
+        return tag;
     }
 
     /**
      * Replaces the client's entries with those from the server
      */
-    public void decodeEntries(ListTag list, RegistryAccess registryAccess)
+    public void decodeEntries(CompoundTag registryTag, RegistryAccess registryAccess)
     {
         if (!synced)
         {   this.entries = null;
             return;
         }
         List<ConfigEntry<V>> entries = new ArrayList<>();
-        for (Tag tag : list)
+        for (Tag tag : registryTag.getList("entries", Tag.TAG_COMPOUND))
         {   ConfigEntry.decode(this, (CompoundTag) tag, registryAccess)
                        .resultOrPartial(error -> ColdSweat.LOGGER.error("Error decoding {} {}: {}", this.id(), ((CompoundTag) tag).getCompound("data").getCompound("metadata").getString("source_id"), error))
                        .ifPresent(entries::add);
         }
+        this.reordered = registryTag.getBoolean("reordered");
         this.entries = List.copyOf(entries);
     }
 
@@ -359,10 +459,13 @@ public class RegistryHolder<V extends ConfigData>
                                : current == null || current instanceof TomlSource ? jsonSource
                                : current;
         // The new entry is written before the old one is removed, so nothing is lost if this fails
-        target.save(this, current == target ? entry : null, data, registryAccess);
+        String sourceId = target.save(this, current == target ? entry : null, data, registryAccess);
         if (current != null && current != target)
         {   current.remove(entry, registryAccess);
         }
+        // Some data might have been lost or rounded if it was stored as TOML
+        V saved = target instanceof TomlSource<V> source ? source.encode(data, registryAccess).flatMap(encoded -> source.decode(encoded, registryAccess)).result().orElse(data) : data;
+        this.updateOrder(entry, this.getOrderKey(saved, target.type(), sourceId, registryAccess), registryAccess);
     }
 
     /**
@@ -371,6 +474,8 @@ public class RegistryHolder<V extends ConfigData>
     public void remove(ConfigEntry<V> entry, RegistryAccess registryAccess) throws IOException
     {   this.checkUnchanged(entry, registryAccess);
         this.getSource(entry).remove(entry, registryAccess);
+        // Datapack entries are only disabled
+        if (entry.data().source() != Source.DATAPACK) this.updateOrder(entry, null, registryAccess);
     }
 
     /**

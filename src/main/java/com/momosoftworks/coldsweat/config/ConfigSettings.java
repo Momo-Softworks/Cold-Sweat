@@ -1061,7 +1061,8 @@ public class ConfigSettings
 
     /**
      * Adds a setting that is filled from a registry's entries, where each key has the value with the highest priority:<br>
-     * The config folder, then datapacks, then "default" datapack entries, then scripts and events, then TOML. The first entry in a TOML list is used over later ones.
+     * The config folder, then datapacks, then "default" datapack entries, then scripts and events, then TOML. The first entry in a TOML list is used over later ones.<br>
+     * Entries that were reordered in the config menu use that order instead.
      * @param filter Chooses which entries are used
      * @param keyGetter The keys that each entry is assigned to
      * @param codec Only used to display the setting. May be null
