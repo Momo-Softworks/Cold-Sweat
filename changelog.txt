@@ -3953,6 +3953,8 @@ Technical Changes:
 2.5-b01b
 * Added a page for biome temperatures to the config menu
   - Biomes can be picked from a searchable list
+  - New entries start with the biome's existing temperatures
+  - Blank temperatures show the value that will be used instead
   - Each biome has an icon made from a real piece of its terrain. Icons are generated in the background, and saved with the world
 * Added a page for item temperatures to the config menu
 * Added a page for fuel items to the config menu
@@ -3974,13 +3976,16 @@ Technical Changes:
 * (26.1.2, 26.4) Re-added compatibility with Curios, Serene Seasons, and Tough As Nails' thermoregulator
 * (26.1.2) Re-added compatibility with KubeJS, Spoiled, and Thirst Was Reclaimed
 * Updated the default configs to match the latest versions of other mods. This only affects newly created config files:
-  - (1.19+) Added temperatures for new biomes from Biomes O' Plenty, Atmospheric, Environmental, and Terralith
+  - (1.19+) Added temperatures for new biomes from Atmospheric, Terralith, and William Wythers' Overhauled Overworld
   - (1.20+) Added temperatures for new biomes from Oh The Biomes We've Gone
   - (1.18, 1.21+) Added temperatures for new biomes from Regions Unexplored
+  - (1.21+) Added temperatures for new biomes from Biomes O' Plenty
+  - Removed temperatures for modded biomes that were already close to the biome's natural temperature
   - Removed or renamed biomes and items that no longer exist in these mods
 
 Fixes:
 * Fixed biome offsets not affecting water temperature and freezing point
+- Fixed water changing temperature throughout the day in biomes without a configured water temperature
 * (1.18, 1.20, 1.21) Fixed default temperatures for Expanded Ecosphere's biomes not being added
 - Fixed the chest slot not having a name in item temperature tooltips
 - Fixed only one item temperature config working at a time if an item had several
