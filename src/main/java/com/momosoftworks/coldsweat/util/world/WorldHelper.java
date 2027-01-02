@@ -732,9 +732,11 @@ public abstract class WorldHelper
         pos = sublevelToWorld(level, pos);
         Holder<Biome> biome = level.getBiome(pos);
         double biomeTemp = getBiomeTemperature(level, biome);
+        // Water stays the same temperature throughout the day
+        double averageTemp = CSMath.averagePair(getBiomeTemperatureRange(level, biome));
         // Use configured water temp for biome
         double waterTemp = BiomeTempData.getFirst(ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome), BiomeTempData::getWaterTemp)
-                                        .orElseGet(() -> getDefaultWaterTemp(biomeTemp));
+                                        .orElseGet(() -> getDefaultWaterTemp(averageTemp));
         double waterOffset = BiomeTempData.getFirst(ConfigSettings.BIOME_OFFSETS.get(level.registryAccess()).get(biome), BiomeTempData::getWaterTemp).orElse(0d);
         return waterTemp + waterOffset - biomeTemp;
     }
