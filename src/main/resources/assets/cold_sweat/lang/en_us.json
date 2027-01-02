@@ -301,6 +301,7 @@
   "cold_sweat.config.biome_temp.offset.desc":             "Makes this config apply an offset to the biome's existing temperature, instead of replacing it.",
   "cold_sweat.config.biome_temp.disabled":                "Disable",
   "cold_sweat.config.biome_temp.disabled.desc":           "Disables this biome from affecting temperature at all. Nearby biomes' temperatures will be used instead.",
+  "cold_sweat.config.biome_temp.varies":                  "Varies",
   "cold_sweat.config.biome_temp.temp.summary":            "Temperature: %s",
   "cold_sweat.config.biome_temp.temp_range.summary":      "%s ~ %s %s",
   "cold_sweat.config.biome_temp.water_temp.summary":      "Water: %s",
