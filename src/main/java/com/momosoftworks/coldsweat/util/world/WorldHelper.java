@@ -674,14 +674,22 @@ public abstract class WorldHelper
      */
     public static Pair<Double, Double> getBiomeTemperatureRange(RegistryAccess registryAccess, Holder<Biome> biome)
     {
-        double variance = 1 / Math.max(1, 2 + biome.value().getModifiedClimateSettings().downfall() * 2);
-        double baseTemp = biome.value().getBaseTemperature();
-
         Pair<Double, Double> biomeTemp = BiomeTempData.getFirst(ConfigSettings.BIOME_TEMPS.get(registryAccess).get(biome), BiomeTempData::getTemps)
-                                                      .orElse(Pair.of(baseTemp - variance, baseTemp + variance));
+                                                      .orElseGet(() -> getDefaultTemperatureRange(biome));
         Pair<Double, Double> configOffset = BiomeTempData.getFirst(ConfigSettings.BIOME_OFFSETS.get(registryAccess).get(biome), BiomeTempData::getTemps)
                                                          .orElse(Pair.of(0d, 0d));
         return CSMath.addPairs(biomeTemp, configOffset);
+    }
+
+    /**
+     * Calculates the min and max temperature of the biome from its climate, ignoring configs.
+     * @return A pair of the min and max temperature of the biome
+     */
+    public static Pair<Double, Double> getDefaultTemperatureRange(Holder<Biome> biome)
+    {
+        double variance = 1 / Math.max(1, 2 + biome.value().getModifiedClimateSettings().downfall() * 2);
+        double baseTemp = biome.value().getBaseTemperature();
+        return Pair.of(baseTemp - variance, baseTemp + variance);
     }
 
     /**
@@ -759,9 +767,13 @@ public abstract class WorldHelper
         double biomeTemp = CSMath.averagePair(getBiomeTemperatureRange(level, biome));
         // Use configured freezing point for biome
         double freezingPoint = BiomeTempData.getFirst(ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(biome), BiomeTempData::getFreezingPoint)
-                                            .orElseGet(() -> CSMath.blend(0, 0.4, biomeTemp, 1, 0));
+                                            .orElseGet(() -> getDefaultFreezingPoint(biomeTemp));
         double freezingOffset = BiomeTempData.getFirst(ConfigSettings.BIOME_OFFSETS.get(level.registryAccess()).get(biome), BiomeTempData::getFreezingPoint).orElse(0d);
         return freezingPoint + freezingOffset;
+    }
+
+    public static double getDefaultFreezingPoint(double biomeTemp)
+    {   return CSMath.blend(0, 0.4, biomeTemp, 1, 0);
     }
 
     /**
